@@ -362,10 +362,11 @@ For example, memory_db would be set by adding `memory_db = true` under the line 
 
 #### voice
 
-| Setting    | Type   | Default                            | Description                                                                                                                |
-|------------|--------|------------------------------------|----------------------------------------------------------------------------------------------------------------------------|
-| `vad`      | string | rnnoise if enabled, gate otherwise | Method used for voice activity detection. Changeable in UI                                                                 |
-| `backends` | string | empty                              | Change backend priority when initializing miniaudio: `wasapi;dsound;winmm;coreaudio;sndio;audio4;oss;pulseaudio;alsa;jack` |
+| Setting      | Type    | Default                            | Description                                                                                                                |
+|--------------|---------|------------------------------------|----------------------------------------------------------------------------------------------------------------------------|
+| `vad`        | string  | rnnoise if enabled, gate otherwise | Method used for voice activity detection. Changeable in UI                                                                 |
+| `backends`   | string  | empty                              | Change backend priority when initializing miniaudio: `wasapi;dsound;winmm;coreaudio;sndio;audio4;oss;pulseaudio;alsa;jack` |
+| `ghost_mode` | boolean | false                              | Never report speaking, so other clients do not draw the green ring. See [GHOST_MODE.md](GHOST_MODE.md)                     |
 
 #### windows
 

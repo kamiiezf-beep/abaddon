@@ -405,7 +405,13 @@ void DiscordVoiceClient::HandleGatewaySessionDescription(const VoiceGatewayMessa
     VoiceSpeakingMessage msg;
     msg.Delay = 0;
     msg.SSRC = m_ssrc;
-    msg.Speaking = VoiceSpeakingType::Microphone;
+    // Bit 0 of this flag is what every other client draws the green speaking
+    // ring from - the gateway relays it, and nothing about audio delivery
+    // depends on it, because the RTP stream is keyed by SSRC. Ghost mode sends
+    // 0 instead of 1, so the ring stays dark while the voice arrives untouched.
+    msg.Speaking = Abaddon::Get().GetSettings().GhostMode
+        ? VoiceSpeakingType::None
+        : VoiceSpeakingType::Microphone;
     m_ws.Send(msg);
 
     m_udp.SendEncrypted({ 0xF8, 0xFF, 0xFE });

@@ -139,6 +139,9 @@ struct VoiceSessionDescriptionData {
 };
 
 enum class VoiceSpeakingType {
+    // Not an active speaking flag. Discord's gateway accepts 0 and relays it;
+    // nothing about audio delivery reads it, because RTP is keyed by SSRC.
+    None = 0,
     Microphone = 1 << 0,
     Soundshare = 1 << 1,
     Priority = 1 << 2,
