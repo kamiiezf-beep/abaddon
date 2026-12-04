@@ -1,0 +1,358 @@
+/*
+ * Slate - dark violet theme for Abaddon
+ *
+ * Overrides only. Loaded after res/css/main.css so every layout rule from the
+ * stock sheet survives and only colours change. Apply with themes/apply.ps1,
+ * which concatenates the two files into css/main.css.
+ */
+
+/* ---- base surfaces ---- */
+
+.app-window {
+    background-color: #0e1014;
+    color: #e7eaf0;
+}
+
+.app-popup {
+    background-color: #12151b;
+    border: 1px solid #262c38;
+}
+
+.app-window headerbar,
+.app-window .titlebar {
+    background-color: #12151b;
+    border-bottom: 1px solid #1e242e;
+    color: #e7eaf0;
+    box-shadow: none;
+}
+
+.app-window headerbar:backdrop,
+.app-window .titlebar:backdrop {
+    background-color: #12151b;
+    color: #5b6478;
+}
+
+/* ---- lists and sidebars ---- */
+
+.channel-list {
+    background-color: #12151b;
+    border-right: 1px solid #1e242e;
+}
+
+.channel-list row,
+.channel-list list,
+.channel-list listview {
+    background-color: transparent;
+    color: #8790a3;
+    border-radius: 6px;
+}
+
+.channel-list row:hover {
+    background-color: #171b23;
+    color: #e7eaf0;
+}
+
+.channel-list .view:selected,
+.channel-list row:selected {
+    background-color: #1d222c;
+    color: #ffffff;
+    box-shadow: inset 3px 0 0 #7c5cff;
+}
+
+.guild-list-scroll,
+.classic-guild-list {
+    background-color: #0e1014;
+}
+
+.classic-guild-list > row {
+    background: none;
+    color: #8790a3;
+}
+
+.classic-guild-list-guild.has-unread,
+.classic-guild-list-folder.has-unread stack {
+    background: radial-gradient(7px circle at left, #7c5cff 50%, transparent 20%);
+}
+
+/* ---- messages ---- */
+
+.messages,
+.messages list,
+.messages scrolledwindow,
+.messages viewport {
+    background-color: #0e1014;
+}
+
+.messages row {
+    background-color: transparent;
+}
+
+.message-container {
+    padding: 2px 8px 2px 8px;
+    border-radius: 6px;
+}
+
+.message-container:hover {
+    background-color: rgba(255, 255, 255, 0.025);
+}
+
+.message-container-author {
+    color: #e7eaf0;
+    font-weight: 600;
+}
+
+.message-container-timestamp {
+    color: #5b6478;
+}
+
+.message-container-extra {
+    color: #8790a3;
+    background-color: #1d222c;
+    border-radius: 4px;
+    padding: 0 4px 0 4px;
+}
+
+.message-text,
+.message-text text {
+    color: #d3d8e2;
+    background: inherit;
+}
+
+.message-text.pending {
+    color: rgba(211, 216, 226, 0.45);
+}
+
+.message-text.failed {
+    color: #ff6161;
+}
+
+.message-reply {
+    border-left: 2px solid #7c5cff;
+    color: #8790a3;
+    opacity: 0.85;
+}
+
+/* ---- embeds, attachments, reactions ---- */
+
+.embed {
+    background-color: #171b23;
+    border: 1px solid #262c38;
+    border-left: 3px solid #7c5cff;
+    border-radius: 8px;
+}
+
+.embed-author {
+    color: #8790a3;
+}
+
+.embed-title {
+    color: #e7eaf0;
+    font-weight: 600;
+}
+
+.embed-description {
+    color: #b9c0cd;
+}
+
+.embed-footer {
+    color: #5b6478;
+}
+
+.message-attachment-box {
+    border: 1px solid #262c38;
+    border-radius: 6px;
+    background-color: #171b23;
+    color: #b9c0cd;
+}
+
+.reaction-box {
+    border: 1px solid #262c38;
+    background-color: #171b23;
+    color: #8790a3;
+    border-radius: 8px;
+}
+
+.reaction-box:hover {
+    border-color: #3a4354;
+}
+
+.reaction-box.reacted {
+    border: 1px solid #7c5cff;
+    background-color: rgba(124, 92, 255, 0.16);
+    color: #a78bfa;
+}
+
+/* ---- composer ---- */
+
+.message-input {
+    background-color: #12151b;
+    border-top: 1px solid #1e242e;
+    border-radius: 0;
+}
+
+.message-input textview,
+.message-input textview text {
+    background-color: #171b23;
+    color: #e7eaf0;
+    border-radius: 8px;
+}
+
+.message-input.replying {
+    border-top: 1px solid #7c5cff;
+}
+
+.completer {
+    background-color: #12151b;
+    border: 1px solid #262c38;
+    border-radius: 8px;
+}
+
+.completer-entry {
+    background-color: transparent;
+    color: #b9c0cd;
+}
+
+.completer-entry:hover,
+.completer-entry:selected {
+    background-color: #1d222c;
+    color: #ffffff;
+}
+
+/* ---- status dots ---- */
+
+.status-indicator.online { color: #35d0ba; }
+.status-indicator.idle   { color: #f5a524; }
+.status-indicator.dnd    { color: #ff6161; }
+.status-indicator.offline{ color: #5b6478; }
+
+/* ---- profiles ---- */
+
+.profile-main-container {
+    background-color: #12151b;
+}
+
+.profile-username {
+    color: #ffffff;
+    font-weight: 650;
+}
+
+.profile-username-nondisplay,
+.profile-notes-label,
+.profile-connections {
+    color: #8790a3;
+}
+
+.profile-connection {
+    border: 1px solid #262c38;
+    background-color: #171b23;
+    border-radius: 8px;
+}
+
+/* ---- mentions ---- */
+
+.classic-mention-overlay:selected {
+    color: #ffffff;
+    background-color: rgba(124, 92, 255, 0.35);
+}
+
+/* ---- dialogs, entries, buttons ---- */
+
+dialog,
+.dialog-vbox {
+    background-color: #12151b;
+    color: #e7eaf0;
+}
+
+entry,
+spinbutton,
+combobox,
+dropdown {
+    background-color: #171b23;
+    color: #e7eaf0;
+    border: 1px solid #262c38;
+    border-radius: 8px;
+    box-shadow: none;
+}
+
+entry:focus,
+entry:focus-within {
+    border-color: #7c5cff;
+    box-shadow: none;
+}
+
+button {
+    background-image: none;
+    background-color: #171b23;
+    color: #e7eaf0;
+    border: 1px solid #262c38;
+    border-radius: 8px;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+button:hover {
+    background-color: #1d222c;
+    border-color: #3a4354;
+}
+
+button:active,
+button:checked {
+    background-color: #1d222c;
+    border-color: #7c5cff;
+}
+
+button.suggested-action {
+    background-image: none;
+    background-color: #7c5cff;
+    border-color: #7c5cff;
+    color: #ffffff;
+}
+
+button.suggested-action:hover {
+    background-color: #8b6dff;
+}
+
+button.destructive-action {
+    background-image: none;
+    background-color: rgba(255, 97, 97, 0.12);
+    border-color: rgba(255, 97, 97, 0.4);
+    color: #ff6161;
+}
+
+/* ---- scrollbars ---- */
+
+scrollbar {
+    background-color: transparent;
+    border: none;
+}
+
+scrollbar slider {
+    background-color: #2b3341;
+    border-radius: 8px;
+    border: none;
+    min-width: 6px;
+    min-height: 6px;
+}
+
+scrollbar slider:hover {
+    background-color: #3a4354;
+}
+
+/* ---- misc ---- */
+
+tooltip {
+    background-color: #1d222c;
+    color: #e7eaf0;
+    border: 1px solid #262c38;
+    border-radius: 6px;
+}
+
+separator {
+    background-color: #1e242e;
+}
+
+selection,
+*:selected {
+    background-color: #7c5cff;
+    color: #ffffff;
+}

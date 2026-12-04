@@ -1,0 +1,284 @@
+/*
+ * Abyss - pure-black OLED theme for Abaddon
+ *
+ * Overrides only. Loaded after res/css/main.css so every layout rule from the
+ * stock sheet survives and only colours change. Apply with themes/apply.ps1.
+ */
+
+/* ---- base surfaces ---- */
+
+.app-window {
+    background-color: #000000;
+    color: #dfe4ec;
+}
+
+.app-popup {
+    background-color: #06080b;
+    border: 1px solid #1b212b;
+}
+
+.app-window headerbar,
+.app-window .titlebar {
+    background-color: #000000;
+    border-bottom: 1px solid #141a22;
+    color: #dfe4ec;
+    box-shadow: none;
+}
+
+/* ---- lists and sidebars ---- */
+
+.channel-list {
+    background-color: #06080b;
+    border-right: 1px solid #141a22;
+}
+
+.channel-list row,
+.channel-list list,
+.channel-list listview {
+    background-color: transparent;
+    color: #7c8698;
+    border-radius: 4px;
+}
+
+.channel-list row:hover {
+    background-color: #0f141b;
+    color: #dfe4ec;
+}
+
+.channel-list .view:selected,
+.channel-list row:selected {
+    background-color: #131a23;
+    color: #ffffff;
+    box-shadow: inset 3px 0 0 #35d0ba;
+}
+
+.guild-list-scroll,
+.classic-guild-list {
+    background-color: #000000;
+}
+
+.classic-guild-list-guild.has-unread,
+.classic-guild-list-folder.has-unread stack {
+    background: radial-gradient(7px circle at left, #35d0ba 50%, transparent 20%);
+}
+
+/* ---- messages ---- */
+
+.messages,
+.messages list,
+.messages scrolledwindow,
+.messages viewport {
+    background-color: #000000;
+}
+
+.message-container:hover {
+    background-color: rgba(255, 255, 255, 0.02);
+}
+
+.message-container-author {
+    color: #dfe4ec;
+    font-weight: 600;
+}
+
+.message-container-timestamp {
+    color: #4d5666;
+}
+
+.message-container-extra {
+    color: #7c8698;
+    background-color: #131a23;
+    border-radius: 3px;
+    padding: 0 4px 0 4px;
+}
+
+.message-text,
+.message-text text {
+    color: #c3cad6;
+    background: inherit;
+}
+
+.message-text.pending {
+    color: rgba(195, 202, 214, 0.4);
+}
+
+.message-text.failed {
+    color: #ff5c5c;
+}
+
+.message-reply {
+    border-left: 2px solid #35d0ba;
+    color: #7c8698;
+    opacity: 0.8;
+}
+
+/* ---- embeds, attachments, reactions ---- */
+
+.embed {
+    background-color: #080b10;
+    border: 1px solid #1b212b;
+    border-left: 3px solid #35d0ba;
+    border-radius: 4px;
+}
+
+.embed-author {
+    color: #7c8698;
+}
+
+.embed-title {
+    color: #dfe4ec;
+    font-weight: 600;
+}
+
+.embed-description {
+    color: #a7b0bf;
+}
+
+.embed-footer {
+    color: #4d5666;
+}
+
+.message-attachment-box {
+    border: 1px solid #1b212b;
+    background-color: #080b10;
+    color: #a7b0bf;
+}
+
+.reaction-box {
+    border: 1px solid #1b212b;
+    background-color: #080b10;
+    color: #7c8698;
+}
+
+.reaction-box.reacted {
+    border: 1px solid #35d0ba;
+    background-color: rgba(53, 208, 186, 0.14);
+    color: #35d0ba;
+}
+
+/* ---- composer ---- */
+
+.message-input {
+    background-color: #06080b;
+    border-top: 1px solid #141a22;
+}
+
+.message-input textview,
+.message-input textview text {
+    background-color: #0f141b;
+    color: #dfe4ec;
+}
+
+.message-input.replying {
+    border-top: 1px solid #35d0ba;
+}
+
+.completer {
+    background-color: #06080b;
+    border: 1px solid #1b212b;
+}
+
+.completer-entry:hover,
+.completer-entry:selected {
+    background-color: #131a23;
+    color: #ffffff;
+}
+
+/* ---- status dots ---- */
+
+.status-indicator.online { color: #35d0ba; }
+.status-indicator.idle   { color: #f5a524; }
+.status-indicator.dnd    { color: #ff5c5c; }
+.status-indicator.offline{ color: #4d5666; }
+
+/* ---- profiles ---- */
+
+.profile-main-container {
+    background-color: #06080b;
+}
+
+.profile-username {
+    color: #ffffff;
+}
+
+.profile-connection {
+    border: 1px solid #1b212b;
+    background-color: #080b10;
+}
+
+/* ---- dialogs, entries, buttons ---- */
+
+dialog,
+.dialog-vbox {
+    background-color: #06080b;
+    color: #dfe4ec;
+}
+
+entry,
+spinbutton,
+combobox,
+dropdown {
+    background-color: #0f141b;
+    color: #dfe4ec;
+    border: 1px solid #1b212b;
+    box-shadow: none;
+}
+
+entry:focus,
+entry:focus-within {
+    border-color: #35d0ba;
+}
+
+button {
+    background-image: none;
+    background-color: #0f141b;
+    color: #dfe4ec;
+    border: 1px solid #1b212b;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+button:hover {
+    background-color: #151c26;
+}
+
+button.suggested-action {
+    background-image: none;
+    background-color: #35d0ba;
+    border-color: #35d0ba;
+    color: #04120f;
+}
+
+button.destructive-action {
+    background-image: none;
+    background-color: rgba(255, 92, 92, 0.12);
+    border-color: rgba(255, 92, 92, 0.4);
+    color: #ff5c5c;
+}
+
+/* ---- scrollbars ---- */
+
+scrollbar slider {
+    background-color: #1f2733;
+    border-radius: 6px;
+    border: none;
+    min-width: 6px;
+    min-height: 6px;
+}
+
+scrollbar slider:hover {
+    background-color: #2b3543;
+}
+
+/* ---- misc ---- */
+
+tooltip {
+    background-color: #131a23;
+    color: #dfe4ec;
+    border: 1px solid #1b212b;
+}
+
+selection,
+*:selected {
+    background-color: #35d0ba;
+    color: #04120f;
+}
