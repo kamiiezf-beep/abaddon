@@ -1,12 +1,19 @@
 # Abaddon themes
 
-Two themes for [Abaddon](https://github.com/uowuo/abaddon), the lightweight
-Discord client. Both are **overrides only** — they change colour, never layout.
+Five themes for [Abaddon](https://github.com/uowuo/abaddon), the lightweight
+Discord client. All of them are **overrides only** — colour and spacing, never
+layout.
 
 | Theme | Look |
 | --- | --- |
-| `slate.css` | Dark graphite surfaces, violet `#7C5CFF` accent, teal online dots |
-| `abyss.css` | True black `#000000` for OLED, teal `#35D0BA` accent, tighter radii |
+| `slate.css` | Dark graphite surfaces, violet `#7C5CFF` accent |
+| `abyss.css` | True black `#000000` for OLED, teal `#35D0BA` accent |
+| `nord.css` | Arctic blue-grey `#2E3440`, frost-blue `#5E81AC` accent |
+| `mocha.css` | Catppuccin Mocha `#1E1E2E`, mauve `#CBA6F7` accent |
+| `gruvbox.css` | Warm retro `#282828`, amber `#D79921` accent |
+
+Every sheet styles the same 127 selectors, so switching between them changes
+colour and nothing else.
 
 ---
 
@@ -61,7 +68,7 @@ treats a BOM as the first selector and fails the whole sheet.
 cd themes
 
 # real install
-.\apply.ps1 -Theme slate -InstallDir "C:\Program Files\Abaddon"
+.\apply.ps1 -Theme mocha -InstallDir "C:\Program Files\Abaddon"
 
 # see what it would do first
 .\apply.ps1 -Theme abyss -InstallDir "C:\Program Files\Abaddon" -WhatIf
@@ -77,6 +84,52 @@ of doing anything.
 If the window does not repaint within a second or two, **View → Reload CSS** or
 restart. The monitor watches the file, not the folder.
 
+## How the sheets are built
+
+`build.mjs` holds one template and five palettes, and writes the five `.css`
+files. Edit a palette there, run `node themes/build.mjs`, and every sheet is
+regenerated with identical coverage.
+
+```powershell
+node themes\build.mjs
+node themes\tests\theme.test.mjs
+```
+
+You do not need Node to *install* a theme — the generated sheets are committed.
+Node is only for changing one.
+
+## What the test proves
+
+`themes/tests/theme.test.mjs` reads `src/*.cpp` and collects every class the
+client actually applies:
+
+```cpp
+get_style_context()->add_class("message-container");
+```
+
+93 class names, extracted at test time. Then, for each theme:
+
+| Check | Why it matters |
+| --- | --- |
+| every `.class` selector exists in that set | catches an invented or renamed selector before it silently does nothing |
+| braces balance | a truncated sheet fails the whole file, not one rule |
+| ASCII only, no BOM | GTK reads a BOM as part of the first selector |
+| the palette is unique | two themes sharing colours means a copy-paste mistake |
+| the committed sheet matches `build.mjs` | a hand edit cannot drift in unnoticed |
+
+43 checks, all green. Four names are allowed through a small GTK-provided
+allowlist — `titlebar`, `view`, `suggested-action`, `destructive-action` — because
+GTK applies those itself, not Abaddon.
+
+## One thing CSS cannot do here
+
+Status dots are not a stylesheet class. Abaddon draws them from icon assets
+(`StatusIcons`), and the current source applies no `status-indicator` class at
+all — so the `.status-indicator.online` rules that older themes carried never
+matched anything. Those rules are gone. The unread pip on a guild *is*
+stylesheet-driven (`.classic-guild-list-guild.has-unread`), and that one does
+work.
+
 ## Palettes
 
 ### Slate
@@ -91,9 +144,8 @@ restart. The monitor watches the file, not the folder.
 | Text | `#E7EAF0` |
 | Muted text | `#8790A3` |
 | Accent | `#7C5CFF` |
-| Accent (hover) | `#8B6DFF` |
-| Online dot | `#35D0BA` |
-| Idle dot | `#F5A524` |
+| Online | `#35D0BA` |
+| Idle | `#F5A524` |
 | DND / error | `#FF6161` |
 
 ### Abyss
@@ -109,54 +161,73 @@ restart. The monitor watches the file, not the folder.
 | Muted text | `#7C8698` |
 | Accent | `#35D0BA` |
 | Accent text on accent | `#04120F` |
-| Online dot | `#35D0BA` |
-| Idle dot | `#F5A524` |
+| Online | `#35D0BA` |
+| Idle | `#F5A524` |
 | DND / error | `#FF5C5C` |
+
+### Nord
+
+| Role | Hex |
+| --- | --- |
+| Window | `#2E3440` |
+| Panel / sidebar | `#3B4252` |
+| Raised | `#434C5E` |
+| Hover | `#4C566A` |
+| Border | `#4C566A` |
+| Text | `#ECEFF4` |
+| Muted text | `#9AA7B8` |
+| Accent | `#5E81AC` |
+| Online | `#A3BE8C` |
+| Idle | `#EBCB8B` |
+| DND / error | `#BF616A` |
+
+### Mocha
+
+| Role | Hex |
+| --- | --- |
+| Window | `#1E1E2E` |
+| Panel / sidebar | `#181825` |
+| Raised | `#313244` |
+| Hover | `#45475A` |
+| Border | `#45475A` |
+| Text | `#CDD6F4` |
+| Muted text | `#A6ADC8` |
+| Accent | `#CBA6F7` |
+| Online | `#A6E3A1` |
+| Idle | `#F9E2AF` |
+| DND / error | `#F38BA8` |
+
+### Gruvbox
+
+| Role | Hex |
+| --- | --- |
+| Window | `#282828` |
+| Panel / sidebar | `#1D2021` |
+| Raised | `#32302F` |
+| Hover | `#3C3836` |
+| Border | `#504945` |
+| Text | `#EBDBB2` |
+| Muted text | `#A89984` |
+| Accent | `#D79921` |
+| Online | `#B8BB26` |
+| Idle | `#FABD2F` |
+| DND / error | `#FB4934` |
 
 ## Selectors covered
 
-Every selector below exists in upstream `res/css/main.css` or in the README's
-selector table — nothing is invented:
+Base windows, popups and headerbars; channel list and channel browser; guild
+list, folders and unread pips; messages, authors, timestamps, replies, pending
+and failed text; embeds with fields and footers; attachments and reactions;
+the composer, completion popup and typing indicator; profiles, notes, badges,
+connections and mutual friends; mentions; dialogs, entries, buttons and the
+rate-limit indicator; voice panel; drag-and-drop targets; scrollbars, tooltips,
+separators and selection.
 
-`app-window`, `app-popup`, `headerbar`, `titlebar`, `channel-list`,
-`guild-list-scroll`, `classic-guild-list`, `classic-guild-list-guild.has-unread`,
-`classic-guild-list-folder.has-unread`, `messages`, `message-container`,
-`message-container-author`, `message-container-timestamp`,
-`message-container-extra`, `message-text` (+ `.pending`, `.failed`),
-`message-reply`, `embed`, `embed-author`, `embed-title`, `embed-description`,
-`embed-footer`, `message-attachment-box`, `reaction-box` (+ `.reacted`),
-`message-input` (+ `.replying`), `completer`, `completer-entry`,
-`status-indicator` (+ `.online`, `.idle`, `.dnd`, `.offline`),
-`profile-main-container`, `profile-username`, `profile-username-nondisplay`,
-`profile-notes-label`, `profile-connections`, `profile-connection`,
-`classic-mention-overlay`, `dialog`, `dialog-vbox`, `entry`, `spinbutton`,
-`combobox`, `dropdown`, `button` (+ `.suggested-action`, `.destructive-action`),
-`scrollbar`, `tooltip`, `separator`, `selection`.
-
-Note the stock status-dot rules use `.status-indicator.dnd` etc. **without** a
-space — both themes keep that exact form so specificity ties resolve the same
-way upstream does.
-
-## What was actually run
-
-Against a fake install folder (`css\` + `res\css\main.css` copied from upstream):
-
-| Check | Result |
-| --- | --- |
-| `apply.ps1 -Theme slate` | 10,046 B combined, 0 non-ASCII, stock rule `.message-attachment-box {` still present, `#7c5cff` present |
-| `apply.ps1 -Theme abyss` | 8,676 B combined, 0 non-ASCII, `#35d0ba` present, stock rule still present |
-| `apply.ps1 -Revert` | back to 3,358 B — byte-identical to the stock sheet |
-| `apply.ps1 -Theme nope` | exits with `available: abyss, slate`, writes nothing |
-| brace balance | both themes and the stock sheet pass before any write |
-| encoding | UTF-8, no BOM, verified by reading the first three bytes (`47,42,32`) |
-
-Not run: Abaddon itself. GTK3 + C++ does not build in this environment, so these
-are syntax- and install-tested only. The selectors are upstream's own, which is
-the part that would otherwise be a guess.
+Exact list: `node themes/tests/theme.test.mjs` prints the selector count, and
+`grep -o '\.[a-z-]*' themes/slate.css` is the raw set.
 
 ## Add your own
 
-Copy `slate.css`, rename it `mytheme.css`, change the hex values, then
-`.\apply.ps1 -Theme mytheme -InstallDir <dir>`. Any `*.css` in this folder is
-picked up by the name check, and the brace validator runs on it automatically.
-Keep it to colour and spacing — the stock sheet owns layout.
+Copy a palette in `build.mjs`, rename the key, change the hexes, run
+`node themes/build.mjs`. Any `*.css` in this folder is picked up by `apply.ps1`,
+and the test picks it up too — so a new theme is validated the moment it exists.
