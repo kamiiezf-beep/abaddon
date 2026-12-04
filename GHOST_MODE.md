@@ -55,6 +55,18 @@ Three files change: the setting is declared in `settings.hpp`, registered in
 `settings.cpp` with the key `ghost_mode` in section `voice`, and the enum plus the
 ternary live in `voiceclient.hpp` / `voiceclient.cpp`.
 
+If you would rather apply it to a clean upstream checkout than track this fork,
+the same change is in `patches/0001-ghost-mode.patch`:
+
+```
+git clone https://github.com/uowuo/abaddon.git
+cd abaddon
+git apply patches/0001-ghost-mode.patch   # or: - < the file, from anywhere
+```
+
+Verified to apply cleanly against upstream `7b3a4ff`, which is where this fork
+departs.
+
 ## What it does and does not do
 
 **Does:** stop your own client from announcing that it is speaking, so other

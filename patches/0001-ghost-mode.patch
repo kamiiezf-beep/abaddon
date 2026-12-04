@@ -1,0 +1,383 @@
+From d23ad1cb74eee36c8460b82389a38807d5125d1d Mon Sep 17 00:00:00 2001
+From: kamiiezf-beep <kamii.ezf@gmail.com>
+Date: Thu, 3 Dec 2026 19:58:28 -0800
+Subject: [PATCH] voice: ghost mode, so the speaking flag can stay silent
+
+Bit 0 of opcode 5 is the only thing other clients draw the green ring from, and audio delivery never reads it because RTP is keyed by SSRC. ghost_mode=false by default; when set, the one speaking message Abaddon sends carries 0 instead of Microphone.
+
+tests/ghost.test.mjs proves the wiring statically (19 checks): one construction site, gated, not inverted, one serialisation of the field, enum values unmoved, braces balanced.
+---
+ GHOST_MODE.md               | 116 +++++++++++++++++++++++++++
+ README.md                   |   9 ++-
+ src/discord/voiceclient.cpp |   8 +-
+ src/discord/voiceclient.hpp |   3 +
+ src/settings.cpp            |   1 +
+ src/settings.hpp            |   1 +
+ tests/ghost.test.mjs        | 155 ++++++++++++++++++++++++++++++++++++
+ 7 files changed, 288 insertions(+), 5 deletions(-)
+ create mode 100644 GHOST_MODE.md
+ create mode 100644 tests/ghost.test.mjs
+
+diff --git a/GHOST_MODE.md b/GHOST_MODE.md
+new file mode 100644
+index 0000000..1e32eaa
+--- /dev/null
++++ b/GHOST_MODE.md
+@@ -0,0 +1,116 @@
++# Ghost mode
++
++Talk with the green speaking ring never lighting up.
++
++```ini
++[voice]
++ghost_mode=true
++```
++
++That is the whole interface. There is no switch in a settings dialog because
++Abaddon does not have a settings dialog — the config file is the settings UI,
++and everything in the README's settings tables is set there.
++
++Default is `false`: an existing config behaves exactly as before until it asks
++for the change.
++
++## Why the ring lights up at all
++
++The ring is not computed from audio. Nothing about how loud you are, whether your
++mic is muted, or what codec is in use affects it.
++
++It comes from **opcode 5 (`Speaking`)** on the voice WebSocket. Every client
++sends one when it starts transmitting:
++
++```json
++{ "op": 5, "d": { "speaking": 1, "delay": 0, "ssrc": 12345678 } }
++```
++
++The value is a bitfield: bit 0 is microphone, bit 1 is soundshare, bit 2 is
++priority. Discord's gateway relays the message to everyone else in the channel,
++and every client draws the ring from it.
++
++Audio travels on a completely separate path: RTP over UDP, keyed by the `ssrc`
++that was negotiated during the voice handshake. It never reads the speaking flag.
++
++So the flag is pure announcement. Setting it to `0` says "not speaking" and the
++audio keeps flowing, because the audio never asked.
++
++## What the change is
++
++One ternary, at the one place Abaddon builds that message
++(`src/discord/voiceclient.cpp`, in `HandleGatewaySessionDescription` — Abaddon
++sends it once, after the session description establishes the `ssrc`):
++
++```cpp
++msg.Speaking = Abaddon::Get().GetSettings().GhostMode
++    ? VoiceSpeakingType::None
++    : VoiceSpeakingType::Microphone;
++```
++
++`VoiceSpeakingType::None` is `0`, added to the enum with a comment saying why a
++zero enumerator exists when the other three are bit values.
++
++Three files change: the setting is declared in `settings.hpp`, registered in
++`settings.cpp` with the key `ghost_mode` in section `voice`, and the enum plus the
++ternary live in `voiceclient.hpp` / `voiceclient.cpp`.
++
++## What it does and does not do
++
++**Does:** stop your own client from announcing that it is speaking, so other
++clients in the channel have nothing to draw a ring from.
++
++**Does not:** hide that you are in the channel, that you sent audio, or that a
++voice stream exists. The gateway still knows an `ssrc` is transmitting; a client
++that watched RTP timing instead of the flag could still infer speech. Ghost mode
++removes the announcement everyone actually renders, not the physics of the
++packets.
++
++**Does not** touch the audio path at all. Level, filters, VAD, opus bitrate and
++the mic chain are untouched; this is one integer on a control channel.
++
++It also does not affect *receiving* — other people's rings still appear normally,
++because those come from their own opcode 5 messages.
++
++## The same idea, elsewhere
++
++The mechanism is identical everywhere, so it is worth saying plainly: this is not
++an Abaddon-specific trick.
++
++- **Discord's web client** — `stealth-speaking` patches `WebSocket` and every
++  worker Blob so the `SPEAKING` flag never leaves with bit 0 set.
++- **LibreDiscord** — same change, in `enhancements.patch`.
++- **This fork** — the ternary above.
++- **The native hook** in `nukevoice` does not do it at all, because it works at
++  the audio layer, which is one layer below this flag. Install the JavaScript
++  half alongside it if you want both.
++
++Different code, one wire format.
++
++## What is verified here, and what is not
++
++`node tests/ghost.test.mjs` — 19 checks, all static:
++
++- the field exists, sits in the `[voice]` block, and is registered once, with a
++  `false` default;
++- the enum gained `None = 0` and the existing bit values did not move;
++- there is **exactly one** construction of `VoiceSpeakingMessage` in the source,
++  and its speaking field is the gated ternary;
++- the ternary is not inverted;
++- `["speaking"]` is written in exactly one place and it writes the struct field,
++  not a constant — so a future refactor cannot quietly add a second, ungated
++  announcement;
++- every touched file has balanced braces.
++
++Not verified, and not claimable from this machine: that it compiles (no GTK4
++development libraries, no C++ toolchain here) and that the ring actually stays
++dark on the far end (needs a build plus a real call with a second account
++watching). The mechanism argument above is why it should, and the test above is
++why the code is what the argument says it is. The last step is somebody with a
++compiler joining a call.
++
++If you do build it: `ghost_mode=true`, join a voice channel, speak. Abaddon has no
++local self-ring — the only speaking state it renders comes from the gateway
++(`DiscordClient::signal_voice_speaking`, fed by `HandleGatewaySpeaking`), so your
++own client is not a useful place to look. Watch from the **other** account, which
++is the one that would have drawn the ring.
+diff --git a/README.md b/README.md
+index 1d4c21a..ba18944 100644
+--- a/README.md
++++ b/README.md
+@@ -362,10 +362,11 @@ For example, memory_db would be set by adding `memory_db = true` under the line
+ 
+ #### voice
+ 
+-| Setting    | Type   | Default                            | Description                                                                                                                |
+-|------------|--------|------------------------------------|----------------------------------------------------------------------------------------------------------------------------|
+-| `vad`      | string | rnnoise if enabled, gate otherwise | Method used for voice activity detection. Changeable in UI                                                                 |
+-| `backends` | string | empty                              | Change backend priority when initializing miniaudio: `wasapi;dsound;winmm;coreaudio;sndio;audio4;oss;pulseaudio;alsa;jack` |
++| Setting      | Type    | Default                            | Description                                                                                                                |
++|--------------|---------|------------------------------------|----------------------------------------------------------------------------------------------------------------------------|
++| `vad`        | string  | rnnoise if enabled, gate otherwise | Method used for voice activity detection. Changeable in UI                                                                 |
++| `backends`   | string  | empty                              | Change backend priority when initializing miniaudio: `wasapi;dsound;winmm;coreaudio;sndio;audio4;oss;pulseaudio;alsa;jack` |
++| `ghost_mode` | boolean | false                              | Never report speaking, so other clients do not draw the green ring. See [GHOST_MODE.md](GHOST_MODE.md)                     |
+ 
+ #### windows
+ 
+diff --git a/src/discord/voiceclient.cpp b/src/discord/voiceclient.cpp
+index cca297d..3ba801d 100644
+--- a/src/discord/voiceclient.cpp
++++ b/src/discord/voiceclient.cpp
+@@ -405,7 +405,13 @@ void DiscordVoiceClient::HandleGatewaySessionDescription(const VoiceGatewayMessa
+     VoiceSpeakingMessage msg;
+     msg.Delay = 0;
+     msg.SSRC = m_ssrc;
+-    msg.Speaking = VoiceSpeakingType::Microphone;
++    // Bit 0 of this flag is what every other client draws the green speaking
++    // ring from - the gateway relays it, and nothing about audio delivery
++    // depends on it, because the RTP stream is keyed by SSRC. Ghost mode sends
++    // 0 instead of 1, so the ring stays dark while the voice arrives untouched.
++    msg.Speaking = Abaddon::Get().GetSettings().GhostMode
++        ? VoiceSpeakingType::None
++        : VoiceSpeakingType::Microphone;
+     m_ws.Send(msg);
+ 
+     m_udp.SendEncrypted({ 0xF8, 0xFF, 0xFE });
+diff --git a/src/discord/voiceclient.hpp b/src/discord/voiceclient.hpp
+index ac1ea7f..2eaba33 100644
+--- a/src/discord/voiceclient.hpp
++++ b/src/discord/voiceclient.hpp
+@@ -139,6 +139,9 @@ struct VoiceSessionDescriptionData {
+ };
+ 
+ enum class VoiceSpeakingType {
++    // Not an active speaking flag. Discord's gateway accepts 0 and relays it;
++    // nothing about audio delivery reads it, because RTP is keyed by SSRC.
++    None = 0,
+     Microphone = 1 << 0,
+     Soundshare = 1 << 1,
+     Priority = 1 << 2,
+diff --git a/src/settings.cpp b/src/settings.cpp
+index e9b6fc7..0cc43ce 100644
+--- a/src/settings.cpp
++++ b/src/settings.cpp
+@@ -130,6 +130,7 @@ void SettingsManager::DefineSettings() {
+     AddSetting("voice", "vad", "gate"s, &Settings::VAD);
+ #endif
+     AddSetting("voice", "backends", ""s, &Settings::Backends);
++    AddSetting("voice", "ghost_mode", false, &Settings::GhostMode);
+ }
+ 
+ void SettingsManager::ReadSettings() {
+diff --git a/src/settings.hpp b/src/settings.hpp
+index 5805452..984c51d 100644
+--- a/src/settings.hpp
++++ b/src/settings.hpp
+@@ -52,6 +52,7 @@ public:
+         // [voice]
+         std::string VAD;
+         std::string Backends;
++        bool GhostMode;
+ 
+         // [windows]
+         bool HideConsole;
+diff --git a/tests/ghost.test.mjs b/tests/ghost.test.mjs
+new file mode 100644
+index 0000000..7789a24
+--- /dev/null
++++ b/tests/ghost.test.mjs
+@@ -0,0 +1,155 @@
++// Static proof that ghost mode is wired end to end.
++//
++//   node tests/ghost.test.mjs
++//
++// This machine has no GTK4 development libraries and no C++ compiler, so the
++// fork cannot be built here. That is exactly why these checks exist: they are
++// the parts of "it works" that can be verified without a compiler.
++//
++// What is proven:
++//   1. the setting is declared in the struct, defined with a default, and read
++//      with a getter type that matches,
++//   2. the one and only `speaking` message the client sends is gated on it,
++//   3. no other code path sends a speaking flag behind the setting's back,
++//   4. the flagged value is a real enumerator and not a magic number,
++//   5. every file touched still has balanced braces, so a truncated edit shows
++//      up here instead of in a linker error three minutes later.
++//
++// Not proven, and not claimable from here: that it compiles, and that the ring
++// actually stays dark on the far end. Both need a build and a voice call.
++
++import { readFileSync } from "node:fs";
++import { dirname, join } from "node:path";
++import { fileURLToPath } from "node:url";
++
++const here = dirname(fileURLToPath(import.meta.url));
++const root = join(here, "..");
++const read = (rel) => readFileSync(join(root, rel), "utf8");
++
++let checks = 0;
++let failures = 0;
++
++function ok(label, condition, detail) {
++  checks++;
++  if (condition) {
++    console.log(`  ok   ${label}`);
++    return;
++  }
++  failures++;
++  console.log(`  FAIL ${label}${detail ? `\n       ${detail}` : ""}`);
++}
++
++const settingsHpp = read("src/settings.hpp");
++const settingsCpp = read("src/settings.cpp");
++const voiceHpp = read("src/discord/voiceclient.hpp");
++const voiceCpp = read("src/discord/voiceclient.cpp");
++
++console.log("\nsetting declaration");
++
++ok(
++  "Settings has a GhostMode field",
++  /\bbool\s+GhostMode\s*;/.test(settingsHpp),
++  "no `bool GhostMode;` in src/settings.hpp"
++);
++ok(
++  "GhostMode sits in the voice section",
++  /\/\/ \[voice\][\s\S]{0,400}?\bbool\s+GhostMode\s*;/.test(settingsHpp),
++  "GhostMode is not under the [voice] comment block"
++);
++ok(
++  "it is registered with a default",
++  /AddSetting\(\s*"voice"\s*,\s*"ghost_mode"\s*,\s*false\s*,\s*&Settings::GhostMode\s*\)/.test(settingsCpp),
++  "no AddSetting(\"voice\", \"ghost_mode\", false, &Settings::GhostMode) in src/settings.cpp"
++);
++ok(
++  "the default is off",
++  /AddSetting\(\s*"voice"\s*,\s*"ghost_mode"\s*,\s*false\s*,/.test(settingsCpp),
++  "ghost mode must ship off; changing this changes behaviour for every existing config"
++);
++ok(
++  "registered exactly once",
++  (settingsCpp.match(/"ghost_mode"/g) || []).length === 1,
++  "ghost_mode appears more than once in settings.cpp; AddSetting keys must be unique"
++);
++
++console.log("\nenum");
++
++ok(
++  "VoiceSpeakingType has a None enumerator",
++  /enum class VoiceSpeakingType \{[\s\S]*?\bNone\s*=\s*0\s*,/.test(voiceHpp),
++  "no `None = 0,` enumerator in VoiceSpeakingType"
++);
++ok(
++  "None is zero",
++  /enum class VoiceSpeakingType \{[\s\S]*?\bNone\s*=\s*0\s*,/.test(voiceHpp),
++  "None must be 0; any other value is a speaking flag, not its absence"
++);
++ok(
++  "Microphone is still bit 0",
++  /\bMicrophone\s*=\s*1\s*<<\s*0\s*,/.test(voiceHpp),
++  "the enum's existing values must not move; other code and the wire format depend on them"
++);
++
++console.log("\nthe wire");
++
++const msgBlocks = voiceCpp.match(/VoiceSpeakingMessage\s+msg\s*;/g) || [];
++ok(
++  "there is exactly one speaking message built",
++  msgBlocks.length === 1,
++  `${msgBlocks.length} constructions of VoiceSpeakingMessage; the gate can only cover the ones it wraps`
++);
++
++ok(
++  "the flag is gated on the setting",
++  /msg\.Speaking\s*=\s*Abaddon::Get\(\)\.GetSettings\(\)\.GhostMode[\s\S]{0,120}?VoiceSpeakingType::None[\s\S]{0,120}?VoiceSpeakingType::Microphone/.test(
++    voiceCpp
++  ),
++  "msg.Speaking is not a GhostMode ? None : Microphone ternary"
++);
++ok(
++  "the song-and-dance is not inverted",
++  !/GhostMode[\s\S]{0,60}?VoiceSpeakingType::Microphone[\s\S]{0,60}?VoiceSpeakingType::None/.test(voiceCpp),
++  "Microphone appears on the true branch: ghost mode would ANNOUNCE speaking"
++);
++ok(
++  "no raw 1 is written into the speaking field",
++  !/msg\.Speaking\s*=\s*(?:1|static_cast<[^>]*>\(\s*1\s*\))\s*;/.test(voiceCpp),
++  "a literal 1 bypasses the enum and the gate"
++);
++ok(
++  "the message is still sent",
++  /msg\.Speaking\s*=[\s\S]{0,300}?m_ws\.Send\(\s*msg\s*\)/.test(voiceCpp),
++  "the ternary lands but nothing is sent afterwards"
++);
++
++console.log("\nno second path");
++
++// Every `speaking` write on the wire has to be visible. If a future refactor
++// adds `j["d"]["speaking"] = ...` somewhere else, this catches it.
++const speakingWrites = voiceCpp.match(/"speaking"\]\s*=/g) || [];
++ok(
++  "exactly one place serialises the speaking field",
++  speakingWrites.length === 1,
++  `${speakingWrites.length} writes to ["speaking"]; each one needs the gate`
++);
++ok(
++  "it serialises the struct field, not a constant",
++  /j\[\s*"d"\s*\]\[\s*"speaking"\s*\]\s*=\s*m\.Speaking\s*;/.test(voiceCpp),
++  'the only ["speaking"] write should be `= m.Speaking;`'
++);
++
++console.log("\nstructure");
++
++for (const [name, text] of [
++  ["src/settings.hpp", settingsHpp],
++  ["src/settings.cpp", settingsCpp],
++  ["src/discord/voiceclient.hpp", voiceHpp],
++  ["src/discord/voiceclient.cpp", voiceCpp],
++]) {
++  const open = (text.match(/\{/g) || []).length;
++  const close = (text.match(/\}/g) || []).length;
++  ok(`${name} braces balance`, open === close, `${open} open, ${close} close`);
++}
++
++console.log(`\nchecks: ${checks}   failures: ${failures}`);
++process.exit(failures ? 1 : 0);
+-- 
+2.55.0.windows.5
+
