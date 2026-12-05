@@ -48,8 +48,21 @@ if [ "${CLEAN:-0}" = "1" ]; then
     rm -rf "$BUILD"
 fi
 
+# CMAKE_POLICY_VERSION_MINIMUM exists for exactly one reason here:
+# subprojects/ixwebsocket declares cmake_minimum_required(VERSION 3.4.1), and
+# CMake 4.0 removed compatibility with anything below 3.5 - it is a hard
+# configure error, not a warning. MSYS2 ships cmake 4.5.1 and has no
+# ixwebsocket package, so find_package(IXWebSocket QUIET) fails and the build
+# always takes the submodule path. Without this flag the first configure dies
+# with "Compatibility with CMake < 3.5 has been removed from CMake".
+#
+# 3.5 is the floor CMake 4 accepts. It does not change how anything compiles,
+# only which policy defaults an old CMakeLists is read against. The other
+# submodules are already fine: keychain 3.12.4, mlspp 3.13, libdave/cpp 3.20,
+# top level 3.16. Drop the flag once ixwebsocket bumps its minimum.
 cmake -S "$ROOT" -B "$BUILD" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
     -DCMAKE_C_FLAGS_RELEASE="-O2 -DNDEBUG" \
     -DCMAKE_CXX_FLAGS_RELEASE="-O2 -DNDEBUG"
 

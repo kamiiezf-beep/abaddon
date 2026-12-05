@@ -396,6 +396,13 @@ pwsh tests/run-all.ps1 -WithCompiler   # also compiles the recorder and parses i
 | `tests/patch.test.ps1` | 7 | every patch still applies to the upstream commit it names |
 | `tests/closure.test.ps1` | 29 | the bundler's `ldd` classifier, run against synthetic output |
 | `tests/launcher.test.ps1` | 41 | runs the generated `run.bat` with `cmd.exe` from another folder |
+| `tests/buildflags.test.ps1` | 36 | the MSYS2-only shell scripts: flags, toolchain coupling, line endings |
+
+451 checks. The shell scripts that only run inside MSYS2 cannot be executed
+here, so that last suite checks what is true about them without a build: which
+flags the configure passes, whether every tool the preflight insists on is
+actually installed by the installer, and whether they survive a Windows
+checkout.
 
 None of it builds Abaddon. That needs GTK, and still needs MSYS2 or the VS C++
 workload — `ci/build-standalone.sh` is the one command that does it.

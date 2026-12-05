@@ -85,6 +85,25 @@ the mic chain are untouched; this is one integer on a control channel.
 It also does not affect *receiving* — other people's rings still appear normally,
 because those come from their own opcode 5 messages.
 
+### The flag is latched, not live
+
+Worth being precise about, because it changes what ghost mode is: Abaddon sends
+opcode 5 exactly once, inside `HandleHello` when the voice connection
+establishes, and never again for the life of the call. Stock Abaddon therefore
+announces "speaking" at connect and then never updates it — the ring is on from
+the moment you join until you leave, whether or not you make a sound.
+
+That means this is not a per-utterance mute. Ghost mode sends
+`VoiceSpeakingType::None` (0) in that one message instead of `Microphone` (1),
+so the indicator is simply never lit. The behaviour a user sees is exactly what
+the feature promises; the mechanism is a latch, not a live stream.
+
+It also means the change is one integer at one call site. There is no timer, no
+state to keep in sync with the audio path, and nothing that can fall out of sync
+with what the mic is doing — which is the reason it cannot interfere with audio
+transmission. A future version that sends speaking transitions properly would
+need the gate applied at every send, not just this one.
+
 ## The same idea, elsewhere
 
 The mechanism is identical everywhere, so it is worth saying plainly: this is not

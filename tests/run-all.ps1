@@ -87,6 +87,17 @@ if (Test-Path $launcherTest) {
     )
 }
 
+# The two shell scripts only ever run inside MSYS2, so nothing here executes
+# them. What is checkable offline is what they contain: the configure flags,
+# the tools the preflight insists on against the packages that provide them,
+# and whether they survive a Windows checkout.
+$buildflagsTest = Join-Path $here "buildflags.test.ps1"
+if (Test-Path $buildflagsTest) {
+    Invoke-Step "build scripts" (Join-Path $PSHOME "powershell.exe") @(
+        "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", (Resolve-Path $buildflagsTest).Path
+    )
+}
+
 if ($WithCompiler) {
     Invoke-Step "recorder harness" (Join-Path $PSHOME "powershell.exe") @(
         "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",

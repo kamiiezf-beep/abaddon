@@ -132,6 +132,46 @@ newline. 29 checks, mutation-tested: making the runtime copyable, removing the
 `read` EOF guard, always exiting 0, and no longer special-casing `/usr` each
 produce failures.
 
+**The CMake 4 policy floor** was found before the first build, and measured
+rather than assumed. `subprojects/ixwebsocket` pins
+`cmake_minimum_required(VERSION 3.4.1)`. CMake 4.0 did not deprecate that, it
+removed it: anything below 3.5 is a hard configure error. MSYS2 ships cmake
+4.5.1 and has no `ixwebsocket` package, so `find_package(IXWebSocket QUIET)`
+always fails and line 29 always takes the submodule path.
+
+Reproduced here with cmake 4.4.3 on a two-line tree that mirrors the shape
+(`project(... NONE)` plus an `add_subdirectory` of a child pinned to 3.4.1):
+
+```
+# no flag
+CMake Error at old/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 has been removed from CMake.
+  Or, add -DCMAKE_POLICY_VERSION_MINIMUM=3.5 to try configuring anyway.
+exit 1
+
+# with -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+CMake Warning (deprecated) ... -- Configuring done -- Generating done
+exit 0
+```
+
+`build-standalone.sh` now passes that flag, and the other submodules were
+checked against their pinned commits: keychain 3.12.4, mlspp 3.13, libdave/cpp
+3.20, top level 3.16. All safe. The flag is a compatibility default, not a
+change to how anything compiles, and the comment above it says to drop it once
+ixwebsocket bumps its minimum.
+
+**The shell scripts themselves** are covered by `tests/buildflags.test.ps1`
+(36 checks), which needs no MSYS2 because none of what it checks requires one:
+the configure passes the policy flag and the floor is at least 3.5; the flag is
+on the same `cmake` invocation as `-S`, since a flag on another line does
+nothing; the comment still names ixwebsocket, so the next person does not delete
+it as cargo cult; every tool in the preflight `for tool in ...` loop maps to a
+package the installer installs — `pkg-config` to `pkgconf`, `gcc` to the
+toolchain group, `rustc` to `mingw-w64-x86_64-rust`; no duplicate or
+version-suffixed package names; the toolchain is requested as a group because
+that is what it is; submodules are initialised before the configure rather than
+after it. Mutation-tested five ways.
+
 The rest is checked by reading, not running:
 
 - `bash -n` on all three scripts — they parse.
@@ -147,6 +187,16 @@ The rest is checked by reading, not running:
 - every `find_package(... REQUIRED)` in `CMakeLists.txt` is reachable from a
   package `msys-install-deps.sh` installs, directly or through
   `mingw-w64-x86_64-curl`.
+- every package name in `msys-install-deps.sh` resolves against the live
+  `repo.msys2.org` index — 17 of 18 as `.pkg.tar.zst` files, and
+  `mingw-w64-x86_64-toolchain` as a pacman **group** (listed under `/groups`,
+  no package page; it has no file of its own, which is why the index search
+  misses it). Version numbers observed on the day: cmake 4.5.1, ninja 1.13.2,
+  gtkmm3 3.24.10, libhandy 1.8.3, libsodium 1.0.22, opus 1.6.1, curl 8.23.0,
+  openssl 4.1.1, zlib 1.4, sqlite3 3.54.1, nlohmann-json 3.12.0, spdlog 1.17.0,
+  rust 1.99.1, ca-certificates 20261123. MSYS2 ships no `ixwebsocket`,
+  `keychain`, `mlspp` or `libdave`, so all four always build from their
+  submodules; it does ship `rnnoise` and `libsodium`.
 
 What that does **not** cover: whether the build configures, whether the DLL
 closure is complete, whether the theme renders, whether the app opens. Those
@@ -157,6 +207,7 @@ need the first real run.
 | Symptom | Likely cause |
 | --- | --- |
 | `missing gcc` / `missing pkg-config` | `msys-install-deps.sh` was not run, or you are in the MSYS shell rather than MINGW64 |
+| `Compatibility with CMake < 3.5 has been removed` | cmake is 4.x and `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` was dropped from `build-standalone.sh` |
 | configure cannot find a submodule target | `git submodule update --init --recursive` did not run; `build-standalone.sh` does it, a plain `cmake` does not |
 | `unresolved dependencies for ...` | a package is half-installed. `pacman -S --needed` again |
 | window opens with no icons or fonts | `run.bat` was not used, so the working directory is wrong |
