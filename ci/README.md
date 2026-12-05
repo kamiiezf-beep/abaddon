@@ -27,6 +27,7 @@ JOBS=4 bash ci/build-standalone.sh
 | `msys-install-deps.sh` | `pacman -S --needed` for the GTK/gtkmm/opus/sodium/rust set, then verifies each tool is on PATH |
 | `build-standalone.sh` | checks the toolchain, initialises submodules, configures Ninja, builds, calls the bundler |
 | `make-msys2-release.sh` | stages `dist/Abaddon` from the exe plus everything it needs |
+| `classify-ldd.sh` | decides what one `ldd` line means: copy, Windows system, missing, msys runtime, unknown |
 | `msys-deps.txt` | the old hand-maintained DLL list. **Not used any more** — the bundler derives the set from `ldd` |
 
 ## Why the DLL list is derived rather than listed
@@ -39,11 +40,20 @@ missing file at a time.
 every `/mingw64` dependency, then `ldd` each of those, until the queue is empty.
 The set is whatever the toolchain actually produced.
 
-Two guards on that walk:
+Every line goes through `ci/classify-ldd.sh`, which returns one decision per
+dependency and exits non-zero if any of them is not placeable. The earlier
+version selected with `awk '/=> \/mingw64/ { print $3 }'` and silently ignored
+everything else — and a dependency that *resolves* but is ignored is the worst
+case there is: the build succeeds, the bundle looks complete, and the app dies
+on a stranger's machine. A `/usr/bin/msys-2.0.dll` dependency did exactly that.
+It is now fatal at build time.
+
+Three guards on that walk:
 
 - **`not found` is fatal.** A dependency `ldd` cannot resolve means the bundle
   would be incomplete. The script prints which DLL and exits, rather than
   shipping a folder that breaks somewhere else.
+- **an msys-runtime or unplaceable path is fatal**, for the same reason.
 - **the queue is keyed by basename**, so a DLL reached by two paths is copied
   once and does not loop.
 
@@ -55,7 +65,7 @@ Two guards on that walk:
 | `res/` | icons, emoji, stock css. `Platform::FindResourceFolder()` returns `"."`, so this must sit next to the exe |
 | `fonts/` | `Platform::SetupFonts()` builds a fontconfig from `.\fonts\fonts.template.conf`. Twemoji is 7.4 MB and is copied here only — the duplicate under `res/fonts` is removed |
 | `css/main.css` | stock `res/css/main.css` with the chosen theme appended. BOM-free: GTK reads a BOM as part of the first selector and drops the sheet |
-| `lib/gdk-pixbuf-2.0/` | image loaders plus a cache generated with **relative** paths, so the folder survives being moved |
+| `lib/gdk-pixbuf-2.0/` | image loaders plus a cache generated with **relative** paths, so the folder survives being moved. The bundler fails the build if the generated cache contains a drive letter, because a canonicalised path means every icon disappears the first time the folder is moved |
 | `share/glib-2.0/schemas` | `gschemas.compiled`, pointed at by `GSETTINGS_SCHEMA_DIR` |
 | `share/icons/Adwaita` | menu and dialog icons |
 | `share/themes/Abaddon-<theme>` | the same palette as a GTK theme, so popovers and file choosers match the app |
@@ -113,6 +123,14 @@ The same file also walks the dependency list in both directions: every
 `CMakeLists.txt` maps to a package `msys-install-deps.sh` installs, and nothing
 in that list is installed that CMake does not ask for (tools like `cmake` and
 `ninja` excepted — they build the thing rather than link into it).
+
+**The closure classifier** is executed too. `ci/classify-ldd.sh` is POSIX
+shell, so `tests/closure.test.ps1` feeds it synthetic `ldd` output — a clean
+mingw closure, a `not found`, an msys-runtime dependency, a dependency from
+nowhere, an empty input, a CRLF input, and a final line with no trailing
+newline. 29 checks, mutation-tested: making the runtime copyable, removing the
+`read` EOF guard, always exiting 0, and no longer special-casing `/usr` each
+produce failures.
 
 The rest is checked by reading, not running:
 

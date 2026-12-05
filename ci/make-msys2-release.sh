@@ -61,6 +61,10 @@ cp -f "$EXE" "$OUT/abaddon.exe"
 # ldd on the exe, then on every dll that lands, until nothing new resolves.
 # This is why the bundle does not need a hand-written dependency list: the set
 # is derived from the binaries, so a package bump cannot silently drop a dll.
+#
+# Every line of ldd output is classified by ci/classify-ldd.sh before anything
+# is copied. Selecting with a pattern and ignoring the rest is how a bundle ends
+# up complete-looking and dead on a clean machine.
 
 declare -A SEEN=()
 queue=("$OUT/abaddon.exe")
@@ -72,17 +76,15 @@ while [ ${#queue[@]} -gt 0 ]; do
 
     deps="$(ldd "$current" 2>/dev/null || true)"
 
-    # A dll that ldd cannot resolve is a bundle that dies on the clean machine
-    # with a dialog box instead of here with a line of text. Fail now.
-    missing="$(printf '%s\n' "$deps" | awk '/not found/ { print $1 }')"
-    if [ -n "$missing" ]; then
-        echo "unresolved dependencies for $current:" >&2
-        printf '%s\n' "$missing" | sed 's/^/  /' >&2
-        echo "the bundle would be incomplete. fix the msys2 packages first." >&2
+    if ! decisions="$(printf '%s\n' "$deps" | bash "$ROOT/ci/classify-ldd.sh")"; then
+        echo "unusable dependencies for $(basename "$current"):" >&2
+        printf '%s\n' "$decisions" | grep -v '^copy' | sed 's/^/  /' >&2
+        echo "the bundle would not run on a clean machine. fix the msys2 packages first." >&2
         exit 1
     fi
 
-    while IFS= read -r dll; do
+    while IFS=$'\t' read -r kind dll; do
+        [ "$kind" = "copy" ] || continue
         [ -z "$dll" ] && continue
         base="$(basename "$dll")"
         [ -n "${SEEN[$base]:-}" ] && continue
@@ -90,7 +92,7 @@ while [ ${#queue[@]} -gt 0 ]; do
         cp -f "$dll" "$OUT/$base"
         count=$((count + 1))
         queue+=("$OUT/$base")
-    done < <(printf '%s\n' "$deps" | awk '/=> \/mingw64/ { print $3 }')
+    done <<< "$decisions"
 done
 
 echo "  $count dlls"
@@ -124,9 +126,17 @@ mkdir -p "$OUT/css"
 # The cache is generated from relative paths and the launcher cds to the bundle
 # root, so the folder survives being moved to another machine or drive letter.
 
-PIXBUF_VERSION="$(ls -1 "$MINGW/lib/gdk-pixbuf-2.0" | head -n 1)"
+PIXBUF_VERSION="$(ls -1 "$MINGW/lib/gdk-pixbuf-2.0" 2>/dev/null | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' || true)"
 if [ -z "$PIXBUF_VERSION" ]; then
     echo "no gdk-pixbuf version folder under $MINGW/lib/gdk-pixbuf-2.0" >&2
+    exit 1
+fi
+# Two version folders would mean picking one at random and copying loaders that
+# do not match the libgdk_pixbuf the closure just picked up.
+if [ "$(printf '%s\n' "$PIXBUF_VERSION" | wc -l)" -ne 1 ]; then
+    echo "more than one gdk-pixbuf version under $MINGW/lib/gdk-pixbuf-2.0:" >&2
+    printf '%s\n' "$PIXBUF_VERSION" | sed 's/^/  /' >&2
+    echo "remove the stale one, or pin the version here." >&2
     exit 1
 fi
 mkdir -p "$OUT/lib/gdk-pixbuf-2.0/$PIXBUF_VERSION/loaders"
@@ -141,6 +151,19 @@ cp -f "$MINGW/lib/gdk-pixbuf-2.0/$PIXBUF_VERSION/loaders/"*.dll \
     done
     gdk-pixbuf-query-loaders.exe $loaders > lib/gdk-pixbuf-2.0/loaders.cache
 )
+
+# The relative-path trick above only works if the tool echoes what it was given.
+# If a future gdk-pixbuf canonicalises the argument, the cache would carry this
+# machine's absolute path and every icon would vanish the moment the folder was
+# moved or copied to another drive - with no error, because the loaders are
+# still there, just at a path that no longer exists. Catch it while it is still
+# a build failure.
+if grep -qE '"[A-Za-z]:[\\/]|"/mingw64/' "$OUT/lib/gdk-pixbuf-2.0/loaders.cache"; then
+    echo "the loaders cache contains absolute paths:" >&2
+    grep -nE '"[A-Za-z]:[\\/]|"/mingw64/' "$OUT/lib/gdk-pixbuf-2.0/loaders.cache" | sed 's/^/  /' >&2
+    echo "the bundle would lose every icon when moved. rewrite them relative first." >&2
+    exit 1
+fi
 
 # ---- schemas ---------------------------------------------------------------
 
