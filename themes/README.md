@@ -1,19 +1,22 @@
 # Abaddon themes
 
-Five themes for [Abaddon](https://github.com/uowuo/abaddon), the lightweight
-Discord client. All of them are **overrides only** — colour and spacing, never
-layout.
+Six themes for [Abaddon](https://github.com/uowuo/abaddon), the lightweight
+Discord client. All of them are **overrides only** — colour, shape and spacing,
+never layout. Every sheet carries the same premium layer: corner radii, hover
+transitions, tighter channel rows and a minimal message layout, on top of the
+palette.
 
 | Theme | Look |
 | --- | --- |
+| `onyx.css` | True black `#000000` with a champagne `#E8C87A` accent — the premium sheet |
 | `slate.css` | Dark graphite surfaces, violet `#7C5CFF` accent |
 | `abyss.css` | True black `#000000` for OLED, teal `#35D0BA` accent |
 | `nord.css` | Arctic blue-grey `#2E3440`, frost-blue `#5E81AC` accent |
 | `mocha.css` | Catppuccin Mocha `#1E1E2E`, mauve `#CBA6F7` accent |
 | `gruvbox.css` | Warm retro `#282828`, amber `#D79921` accent |
 
-Every sheet styles the same 127 selectors, so switching between them changes
-colour and nothing else.
+Every sheet styles the same 181 selectors, so switching between them changes the
+palette and nothing else.
 
 ---
 
@@ -86,9 +89,9 @@ restart. The monitor watches the file, not the folder.
 
 ## How the sheets are built
 
-`build.mjs` holds one template and five palettes, and writes the five `.css`
-files. Edit a palette there, run `node themes/build.mjs`, and every sheet is
-regenerated with identical coverage.
+`build.mjs` holds one template, one premium layer and six palettes, and writes
+the six `.css` files. Edit a palette there, run `node themes/build.mjs`, and
+every sheet is regenerated with identical coverage.
 
 ```powershell
 node themes\build.mjs
@@ -97,6 +100,26 @@ node themes\tests\theme.test.mjs
 
 You do not need Node to *install* a theme — the generated sheets are committed.
 Node is only for changing one.
+
+## The premium layer
+
+Colour alone still reads like a Linux app. `premium()` in `build.mjs` appends the
+same block to every palette, and it is what makes the sheet look paid for:
+
+| Layer | What it does |
+| --- | --- |
+| shape | 8–12 px radii on messages, embeds, reactions, buttons, entries, completers, profiles, menus; 10 px on popups |
+| motion | 110–130 ms `ease-out` transitions on `background-color`, `color`, `border-color` and `box-shadow` — hover states fade instead of snapping |
+| channel list | 7 px rows with 2 px inner padding, rounded selection, a 2 px accent bar instead of a 3 px slab |
+| messages | 3 px/10 px padding, bold author, timestamps at 55% opacity that come to full opacity on row hover, pill reactions |
+| composer | rounded textview with inner padding and an accent focus ring |
+| scrollbars | 4 px rounded sliders, quiet until hovered |
+| GTK internals | menus, popovers and menubars styled by element so the context menu matches the app |
+
+Nothing in the layer changes a size class, reorders a widget, or hides a control.
+Every rule lands after the stock sheet, so a layout rule it does not mention
+survives untouched. If a GTK version ignores a transition, it ignores only the
+transition.
 
 ## What the test proves
 
@@ -117,7 +140,7 @@ get_style_context()->add_class("message-container");
 | the palette is unique | two themes sharing colours means a copy-paste mistake |
 | the committed sheet matches `build.mjs` | a hand edit cannot drift in unnoticed |
 
-43 checks, all green. Four names are allowed through a small GTK-provided
+51 checks, all green. Four names are allowed through a small GTK-provided
 allowlist — `titlebar`, `view`, `suggested-action`, `destructive-action` — because
 GTK applies those itself, not Abaddon.
 
@@ -131,6 +154,25 @@ stylesheet-driven (`.classic-guild-list-guild.has-unread`), and that one does
 work.
 
 ## Palettes
+
+### Onyx
+
+| Role | Hex |
+| --- | --- |
+| Window | `#000000` |
+| Panel / sidebar | `#050506` |
+| Raised (embeds, buttons) | `#0B0B0D` |
+| Hover | `#121216` |
+| Border | `#1E1E22` |
+| Text | `#F2F2F5` |
+| Body text | `#C9C9D1` |
+| Muted text | `#8A8A94` |
+| Accent | `#E8C87A` |
+| Accent, hover | `#F4D794` |
+| Accent text on accent | `#14100A` |
+| Online | `#4ADE80` |
+| Idle | `#FBBF24` |
+| DND / error | `#F87171` |
 
 ### Slate
 
