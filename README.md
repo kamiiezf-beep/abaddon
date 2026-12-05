@@ -389,7 +389,7 @@ pwsh tests/run-all.ps1 -WithCompiler   # also compiles the recorder and parses i
 |-------|--------|----------------|
 | `tests/recording.test.mjs` | 79 | the WAV writer's wiring, read from the source |
 | `tests/ghost.test.mjs` | 19 | ghost mode, read from the source |
-| `themes/tests/theme.test.mjs` | 81 | six sheets: selectors, GTK3 pseudo-classes, properties, values, palette, drift |
+| `themes/tests/theme.test.mjs` | 99 | six sheets: selectors, GTK3 pseudo-classes, properties, values, layout promises, palette, drift |
 | `themes/tests/cascade.test.mjs` | 5 | every theme override actually wins the cascade |
 | `themes/tests/apply.test.ps1` | 53 | install, revert, `-WhatIf` and every refusal path |
 | `tests/recorder-harness/build.ps1` | 83 | compiles `src/audio/recorder.cpp`, parses the files it writes |

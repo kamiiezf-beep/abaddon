@@ -271,6 +271,41 @@ for (const file of files) {
     `${unitlessDuration.length} have no s/ms suffix - GTK3 rejects them`,
   );
 
+  // The brief has two hard promises: never hide an essential control, never
+  // break the core layout. Both failures look exactly like "a style that did not
+  // apply" - a dimmed control still parses, a container with a fixed height
+  // still renders, just wrongly.
+  //
+  // `display: none` is not checked because GTK3 has no such property; the
+  // allowlist above rejects it already. The hiding vector GTK3 does have is
+  // -gtk-icon-source, where `none` removes an icon a button needs to be
+  // recognisable.
+  const iconless = [...sheet.matchAll(/-gtk-icon-source\s*:\s*([^;}]+)/g)].filter((m) =>
+    /none/.test(m[1]),
+  );
+  ok(
+    "no icon is removed",
+    iconless.length === 0,
+    `${iconless.length} set -gtk-icon-source: none, which leaves a blank button`,
+  );
+
+  // 0.55 on a timestamp that returns to 1 on hover is a design choice. Zero is
+  // an invisible control, and an invisible control is a missing one.
+  const invisible = [...sheet.matchAll(/opacity\s*:\s*([^;}]+)/g)].filter(
+    (m) => Number(m[1].trim()) === 0,
+  );
+  ok("opacity never reaches zero", invisible.length === 0, `${invisible.length} invisible widget(s)`);
+
+  // min-width and min-height are hints the box can grow past. width and height
+  // fight the size GTK computed, which is how a channel list ends up pinned to
+  // 200px on a window twice that wide.
+  const fixed = [...sheet.matchAll(/(^|[\s;{])(width|height)\s*:\s*([^;}]+)/g)];
+  ok(
+    "no fixed width or height",
+    fixed.length === 0,
+    fixed.length ? `${fixed.length} fixed size(s): ${fixed.slice(0, 4).map((m) => `${m[2]}: ${m[3].trim()}`).join(", ")}` : "",
+  );
+
   // A theme that forgot to override status is broken silently; keep the accent
   // and the border present as a cheap smell test.
   ok("has an accent colour", /#[0-9a-f]{6}/.test(text));
