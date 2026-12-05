@@ -393,7 +393,8 @@ pwsh tests/run-all.ps1 -WithCompiler   # also compiles the recorder and parses i
 | `themes/tests/cascade.test.mjs` | 5 | every theme override actually wins the cascade |
 | `themes/tests/apply.test.ps1` | 53 | install, revert, `-WhatIf` and every refusal path |
 | `tests/recorder-harness/build.ps1` | 83 | compiles `src/audio/recorder.cpp`, parses the files it writes |
-| `tests/patch.test.ps1` | 6 | every patch still applies to the upstream commit it names |
+| `tests/patch.test.ps1` | 7 | every patch still applies to the upstream commit it names |
+| `tests/launcher.test.ps1` | 41 | runs the generated `run.bat` with `cmd.exe` from another folder |
 
 None of it builds Abaddon. That needs GTK, and still needs MSYS2 or the VS C++
 workload — `ci/build-standalone.sh` is the one command that does it.

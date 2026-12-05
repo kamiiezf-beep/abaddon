@@ -28,6 +28,8 @@ pacman -S --needed --noconfirm \
     mingw-w64-x86_64-libsodium \
     mingw-w64-x86_64-opus \
     mingw-w64-x86_64-curl \
+    mingw-w64-x86_64-openssl \
+    mingw-w64-x86_64-zlib \
     mingw-w64-x86_64-sqlite3 \
     mingw-w64-x86_64-nlohmann-json \
     mingw-w64-x86_64-spdlog \
@@ -35,6 +37,11 @@ pacman -S --needed --noconfirm \
     mingw-w64-x86_64-ca-certificates \
     git \
     unzip
+
+# openssl and zlib are already pulled in by curl and gtk, but they are named
+# here because CMakeLists.txt asks for both with find_package(... REQUIRED). A
+# REQUIRED dependency that only exists as somebody else's transitive dependency
+# is one package bump away from a configure error nobody expects.
 
 # rust is not optional: mlspp builds its HPKE half with cargo, and libdave needs
 # mlspp. A missing cargo shows up as a configure error, not a link error.
