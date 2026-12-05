@@ -192,6 +192,85 @@ for (const file of files) {
     `${attributes.length} found - GTK3 does not support them`,
   );
 
+  // GTK ignores a property it does not know: no warning, and the rule still
+  // applies its other declarations. A typo is therefore invisible - the sheet
+  // parses, every selector check above passes, and the rounded corners simply
+  // never appear. Wrap-proof the thing the look is actually made of.
+  //
+  // Source: docs.gtk.org/gtk3/css-properties.html, plus the shorthands GTK
+  // accepts. Anything starting with a dash is a custom property, which GTK
+  // passes through for theme authors to define and reuse.
+  const GTK3_PROPERTIES = new Set([
+    "background", "background-color", "background-image",
+    "color", "caret-color", "-gtk-secondary-caret-color",
+    "border", "border-color", "border-style", "border-width",
+    "border-top", "border-right", "border-bottom", "border-left",
+    "border-top-color", "border-right-color", "border-bottom-color", "border-left-color",
+    "border-top-style", "border-right-style", "border-bottom-style", "border-left-style",
+    "border-top-width", "border-right-width", "border-bottom-width", "border-left-width",
+    "border-radius",
+    "border-top-left-radius", "border-top-right-radius",
+    "border-bottom-right-radius", "border-bottom-left-radius",
+    "border-spacing",
+    "padding", "padding-top", "padding-right", "padding-bottom", "padding-left",
+    "margin", "margin-top", "margin-right", "margin-bottom", "margin-left",
+    "min-width", "min-height",
+    "opacity",
+    "outline", "outline-color", "outline-style", "outline-width", "outline-offset",
+    "box-shadow", "text-shadow", "icon-shadow",
+    "-gtk-icon-source", "-gtk-icon-transform", "-gtk-icon-filter", "-gtk-icon-style",
+    "font", "font-family", "font-size", "font-style", "font-weight", "font-variant",
+    "text-decoration-line", "text-decoration-color", "text-decoration-style",
+    "transition", "transition-property", "transition-duration",
+    "transition-timing-function", "transition-delay",
+    "animation", "animation-name", "animation-duration", "animation-timing-function",
+    "animation-iteration-count", "animation-direction", "animation-fill-mode",
+    "animation-delay", "animation-play-state",
+  ]);
+
+  const badProps = new Set();
+  const properties = new Set();
+  for (const block of sheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const raw = block[1].trim();
+    if (!raw || raw.startsWith("@")) continue;
+    for (const declaration of block[2].split(";")) {
+      const colon = declaration.indexOf(":");
+      if (colon === -1) continue;
+      const prop = declaration.slice(0, colon).trim().toLowerCase();
+      if (!prop) continue;
+      properties.add(prop);
+      if (GTK3_PROPERTIES.has(prop) || prop.startsWith("-")) continue;
+      badProps.add(prop);
+    }
+  }
+  ok(
+    "every property exists in GTK3",
+    badProps.size === 0,
+    badProps.size ? `GTK3 ignores ${[...badProps].join(", ")} silently - the whole declaration is dead` : "",
+  );
+  note(`${properties.size} distinct properties`);
+
+  // Two value shapes that GTK3 rejects without saying so. A percentage radius
+  // and a unitless duration both parse, both do nothing, and both are the
+  // easiest thing to write by accident when the sheet looks like ordinary CSS.
+  const percentRadius = [...sheet.matchAll(/border-radius\s*:\s*([^;}]+)/g)].filter((m) =>
+    m[1].includes("%"),
+  );
+  ok(
+    "border-radius uses lengths, not percentages",
+    percentRadius.length === 0,
+    `${percentRadius.length} use % - GTK3 wants px`,
+  );
+
+  const unitlessDuration = [...sheet.matchAll(/transition-duration\s*:\s*([^;}]+)/g)].filter(
+    (m) => !/\d+(\.\d+)?m?s\b/.test(m[1]),
+  );
+  ok(
+    "transition durations carry a time unit",
+    unitlessDuration.length === 0,
+    `${unitlessDuration.length} have no s/ms suffix - GTK3 rejects them`,
+  );
+
   // A theme that forgot to override status is broken silently; keep the accent
   // and the border present as a cheap smell test.
   ok("has an accent colour", /#[0-9a-f]{6}/.test(text));
