@@ -144,6 +144,54 @@ for (const file of files) {
   );
   note(`${selectorCount} selectors, ${applied.size} class names available`);
 
+  // GTK3's selector grammar is smaller than the web's, and an unsupported
+  // pseudo-class does not merely fail to match - it fails the WHOLE rule. So a
+  // selector list like
+  //
+  //     entry:focus, entry:focus-within { ... }
+  //
+  // loses the `:focus` half as well, and the rule does nothing at all. That is
+  // exactly how the composer's accent focus ring disappeared: `:focus-within`
+  // is GTK4, not GTK3, and it took the working selector down with it.
+  //
+  // Source: docs.gtk.org/gtk3/css-overview.html, the "Selectors" table.
+  const GTK3_PSEUDO = new Set([
+    "nth-child", "nth-last-child", "first-child", "last-child", "only-child",
+    "link", "visited",
+    "active", "hover", "focus", "prelight", "focused",
+    "disabled", "insensitive", "checked", "indeterminate", "inconsistent",
+    "backdrop", "selected",
+    "not", "dir", "drop",
+  ]);
+
+  const badPseudo = new Set();
+  for (const block of sheet.matchAll(/([^{}]+)\{/g)) {
+    const raw = block[1].trim();
+    if (!raw || raw.startsWith("@")) continue;
+    for (const part of raw.split(",")) {
+      for (const match of part.matchAll(/(::?)([A-Za-z][\w-]*)/g)) {
+        const [, colons, name] = match;
+        if (colons === "::") {
+          badPseudo.add(`::${name}`);
+        } else if (!GTK3_PSEUDO.has(name)) {
+          badPseudo.add(`:${name}`);
+        }
+      }
+    }
+  }
+  ok(
+    "every pseudo-class exists in GTK3",
+    badPseudo.size === 0,
+    badPseudo.size ? `GTK3 has no ${[...badPseudo].join(", ")} - the whole rule is dropped` : "",
+  );
+
+  const attributes = [...sheet.matchAll(/\[[^\]]*\]/g)];
+  ok(
+    "no attribute selectors",
+    attributes.length === 0,
+    `${attributes.length} found - GTK3 does not support them`,
+  );
+
   // A theme that forgot to override status is broken silently; keep the accent
   // and the border present as a cheap smell test.
   ok("has an accent colour", /#[0-9a-f]{6}/.test(text));

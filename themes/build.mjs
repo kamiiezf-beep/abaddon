@@ -492,8 +492,7 @@ dropdown {
     box-shadow: none;
 }
 
-entry:focus,
-entry:focus-within {
+entry:focus {
     border-color: ${p.accent};
     box-shadow: none;
 }
@@ -752,8 +751,7 @@ function premium(p) {
     padding: 6px 10px 6px 10px;
 }
 
-.message-input textview:focus,
-.message-input textview:focus-within {
+.message-input textview:focus {
     border: 1px solid ${tint(p.accent, "0.55")};
 }
 
@@ -787,8 +785,7 @@ dropdown {
     transition-timing-function: ease-out;
 }
 
-entry:focus,
-entry:focus-within {
+entry:focus {
     box-shadow: 0 0 0 2px ${tint(p.accent, "0.22")};
 }
 

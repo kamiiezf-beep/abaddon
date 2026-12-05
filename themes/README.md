@@ -15,7 +15,7 @@ palette.
 | `mocha.css` | Catppuccin Mocha `#1E1E2E`, mauve `#CBA6F7` accent |
 | `gruvbox.css` | Warm retro `#282828`, amber `#D79921` accent |
 
-Every sheet styles the same 185 selectors, so switching between them changes the
+Every sheet styles the same 182 selectors, so switching between them changes the
 palette and nothing else.
 
 ---
@@ -135,14 +135,41 @@ get_style_context()->add_class("message-container");
 | Check | Why it matters |
 | --- | --- |
 | every `.class` selector exists in that set | catches an invented or renamed selector before it silently does nothing |
+| every pseudo-class exists in GTK3 | an unknown one fails the **whole rule**, not just that selector |
+| no attribute selectors | GTK3 does not support them |
 | braces balance | a truncated sheet fails the whole file, not one rule |
 | ASCII only, no BOM | GTK reads a BOM as part of the first selector |
 | the palette is unique | two themes sharing colours means a copy-paste mistake |
 | the committed sheet matches `build.mjs` | a hand edit cannot drift in unnoticed |
 
-51 checks, all green. Six names are allowed through a small GTK-provided
+63 checks, all green. Six names are allowed through a small GTK-provided
 allowlist — `titlebar`, `view`, `suggested-action`, `destructive-action`,
 `vertical`, `horizontal` — because GTK applies those itself, not Abaddon.
+
+### The focus ring that was never drawn
+
+The premium layer originally wrote its focus states as
+
+```css
+entry:focus,
+entry:focus-within {
+    box-shadow: 0 0 0 2px rgba(..., 0.22);
+}
+```
+
+`:focus-within` is GTK4. GTK3's selector table has `:focus`, `:hover`,
+`:active`, `:checked`, `:selected`, `:backdrop`, `:disabled`, the structural
+`-child` set, `:not()`, `:dir()` and `:drop()` — and nothing else. An
+unsupported pseudo-class is a parse error, and the parse error takes the whole
+rule with it, so `entry:focus` never applied either. The accent ring on the
+composer and on entries was simply not drawn, in all six themes, with no
+visible symptom other than it looking slightly flatter than intended.
+
+`focus-within` was redundant in every one of those three rules — an entry that
+contains the focus is the focused entry — so removing it lost nothing. The test
+above now rejects any pseudo-class outside the GTK3 set, because the failure
+mode is invisible: the sheet parses, the app starts, and the rule just never
+matches anything.
 
 ## Does the theme actually win?
 

@@ -384,8 +384,7 @@ dropdown {
     box-shadow: none;
 }
 
-entry:focus,
-entry:focus-within {
+entry:focus {
     border-color: #5e81ac;
     box-shadow: none;
 }
@@ -632,8 +631,7 @@ selection,
     padding: 6px 10px 6px 10px;
 }
 
-.message-input textview:focus,
-.message-input textview:focus-within {
+.message-input textview:focus {
     border: 1px solid rgba(94, 129, 172, 0.55);
 }
 
@@ -667,8 +665,7 @@ dropdown {
     transition-timing-function: ease-out;
 }
 
-entry:focus,
-entry:focus-within {
+entry:focus {
     box-shadow: 0 0 0 2px rgba(94, 129, 172, 0.22);
 }
 
