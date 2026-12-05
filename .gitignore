@@ -372,3 +372,6 @@ fonts/fonts.conf
 
 #macOS resource forks
 .DS_Store
+
+# output from tests/recorder-harness/build.ps1
+tests/recorder-harness/build/

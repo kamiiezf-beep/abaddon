@@ -87,8 +87,23 @@ file access, no allocation and no extra lock, `Push` is realtime-safe, the ring
 is a power of two with a release/acquire handshake, the writer is joined before
 the header is patched, and start/stop hang off the voice connection.
 
-The checks prove the wiring. They cannot prove it compiles, and they cannot prove
-a real call sounds right — both need a build and a live call.
+Those checks read the source. They prove the wiring and nothing about the bytes
+on disk. For that:
+
+```powershell
+pwsh tests\recorder-harness\build.ps1
+```
+
+That compiles the real `src/audio/recorder.cpp` against the STL — no GTK, no
+miniaudio, no opus, no spdlog beyond a two-method stub — runs eight scenarios,
+and hands the resulting files to Python's `wave` module. 71 checks, including
+that a one-second cadence produces exactly 48000 frames, that 16 frames pushed
+at 2.5 come back as full scale rather than noise, that a destructor leaves a
+valid file, and that `written + dropped == pushed` over 30 seconds of audio.
+See [tests/recorder-harness/README.md](tests/recorder-harness/README.md).
+
+What still needs a real build and a real call: that Abaddon compiles as a whole,
+and that a recorded conversation sounds right.
 
 ## Confirming a recording is really 48 kHz stereo
 
