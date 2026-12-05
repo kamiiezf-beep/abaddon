@@ -3,10 +3,10 @@
 #   pwsh tests/run-all.ps1
 #   pwsh tests/run-all.ps1 -WithCompiler
 #
-# The four node suites and the installer test need nothing but node and
-# PowerShell. -WithCompiler adds the recorder harness, which compiles the real
-# src/audio/recorder.cpp and parses the WAV files it writes - that one needs a
-# C++ compiler with a usable STL and Python.
+# The four node suites, the installer test and the patch test need nothing but
+# node, PowerShell and git. -WithCompiler adds the recorder harness, which
+# compiles the real src/audio/recorder.cpp and parses the WAV files it writes -
+# that one needs a C++ compiler with a usable STL and Python.
 #
 # None of this builds Abaddon. That needs GTK, and the tree still cannot do it
 # on a machine without MSYS2 or the VS C++ workload. See
@@ -53,6 +53,15 @@ $applyTest = Join-Path $here "..\themes\tests\apply.test.ps1"
 if (Test-Path $applyTest) {
     Invoke-Step "theme installer" (Join-Path $PSHOME "powershell.exe") @(
         "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", (Resolve-Path $applyTest).Path
+    )
+}
+
+# The patches claim to apply to an unmodified upstream tree. That is checkable,
+# and it is the only suite that needs git.
+$patchTest = Join-Path $here "patch.test.ps1"
+if (Test-Path $patchTest) {
+    Invoke-Step "patches" (Join-Path $PSHOME "powershell.exe") @(
+        "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", (Resolve-Path $patchTest).Path
     )
 }
 

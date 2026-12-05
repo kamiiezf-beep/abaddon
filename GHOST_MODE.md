@@ -65,7 +65,8 @@ git apply patches/0001-ghost-mode.patch   # or: - < the file, from anywhere
 ```
 
 Verified to apply cleanly against upstream `7b3a4ff`, which is where this fork
-departs.
+departs. That is not a one-time claim: `tests/patch.test.ps1` checks it out and
+applies the patch for real on every run of `tests/run-all.ps1`.
 
 ## What it does and does not do
 
