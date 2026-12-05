@@ -111,6 +111,44 @@ try {
                     $declared = @(& git apply --numstat $file.FullName 2>$null | ForEach-Object { ($_ -split "`t")[2] })
                     $missing = @($declared | Where-Object { $_ -and ($dirty -notcontains $_) })
                     Ok "$($file.Name): every file it names was modified" ($missing.Count -eq 0) ("untouched: " + ($missing -join ", "))
+
+                    # Applying to upstream proves the hunks still line up. It
+                    # does not prove the patch is still the change this tree
+                    # ships - the source moves on after a patch is cut, and then
+                    # the patch describes something that no longer exists.
+                    #
+                    # Byte equality would be wrong for a different reason: this
+                    # tree keeps adding settings next to ghost mode, so a patch
+                    # cut before those will never reproduce the file exactly.
+                    # The claim that matters is narrower and checkable - every
+                    # line the patch adds to src/ is a line this tree contains.
+                    $added = @{}
+                    $current = $null
+                    foreach ($line in Get-Content -LiteralPath $file.FullName) {
+                        if ($line -match '^\+\+\+ b/(.+)$') { $current = $Matches[1]; continue }
+                        if ($line -match '^--- ') { continue }
+                        if ($null -eq $current) { continue }
+                        if ($line.StartsWith("+")) {
+                            $body = $line.Substring(1)
+                            if ($body.Trim().Length -eq 0) { continue }
+                            if (-not $added.ContainsKey($current)) {
+                                $added[$current] = New-Object System.Collections.Generic.List[string]
+                            }
+                            $added[$current].Add($body)
+                        }
+                    }
+
+                    $absent = @()
+                    foreach ($rel in $added.Keys) {
+                        if (-not $rel.StartsWith("src/")) { continue }
+                        $shipped = Join-Path $root $rel
+                        if (-not (Test-Path $shipped)) { $absent += "$rel (missing in this tree)"; continue }
+                        $text = Get-Content -LiteralPath $shipped
+                        foreach ($want in $added[$rel]) {
+                            if ($text -notcontains $want) { $absent += "$rel : $($want.Trim())" }
+                        }
+                    }
+                    Ok "$($file.Name): every source line it adds is in this tree" ($absent.Count -eq 0) (($absent | Select-Object -First 6) -join "`n")
                 }
             } finally {
                 Pop-Location
