@@ -392,7 +392,7 @@ pwsh tests/run-all.ps1 -WithCompiler   # also compiles the recorder and parses i
 | `themes/tests/theme.test.mjs` | 63 | six sheets: selectors, GTK3 pseudo-classes, palette, drift |
 | `themes/tests/cascade.test.mjs` | 5 | every theme override actually wins the cascade |
 | `themes/tests/apply.test.ps1` | 53 | install, revert, `-WhatIf` and every refusal path |
-| `tests/recorder-harness/build.ps1` | 71 | compiles `src/audio/recorder.cpp`, parses the files it writes |
+| `tests/recorder-harness/build.ps1` | 83 | compiles `src/audio/recorder.cpp`, parses the files it writes |
 
 None of it builds Abaddon. That needs GTK, and still needs MSYS2 or the VS C++
 workload — `ci/build-standalone.sh` is the one command that does it.

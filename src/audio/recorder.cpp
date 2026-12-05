@@ -192,6 +192,11 @@ void VoiceRecorder::Push(const float *frames, size_t frame_count) noexcept {
         m_dropped.fetch_add(frame_count - take, std::memory_order_relaxed);
     }
 
+    // This is the one lock-free notify in the class, so a wakeup can in theory
+    // land in the window between the writer's predicate check and its block and
+    // be lost. Nothing hangs on it: the next callback notifies again ~10 ms
+    // later, and Stop() notifies with the mutex held, which is the case that
+    // actually has to be exact.
     m_wake.notify_one();
 }
 
@@ -215,7 +220,10 @@ void VoiceRecorder::WriteLoop() {
 
         if (m_full.load(std::memory_order_relaxed)) {
             // Past the RIFF limit. Keep the file valid: drop the backlog rather
-            // than write a length the header cannot express.
+            // than write a length the header cannot express. Each frame is
+            // discarded exactly once because the drain advances m_tail, so
+            // counting head - tail here cannot double count.
+            m_dropped.fetch_add(head - tail, std::memory_order_relaxed);
             m_tail.store(head, std::memory_order_release);
             continue;
         }
@@ -226,6 +234,7 @@ void VoiceRecorder::WriteLoop() {
 
         if (m_data_bytes + incoming > MaxDataBytes) {
             m_full.store(true, std::memory_order_relaxed);
+            m_dropped.fetch_add(head - tail, std::memory_order_relaxed);
             m_tail.store(head, std::memory_order_release);
             LogError("recording: 4 GiB limit reached, stopping " + m_path);
             continue;
@@ -296,8 +305,11 @@ void VoiceRecorder::PatchHeader() {
     }
     if (!good) LogError("recording: close failed for " + m_path);
 
-    m_ring.clear();
-    m_ring.shrink_to_fit();
+    // The ring is deliberately not freed here. Push() runs in the audio
+    // callback and can still be inside its copy loop when Stop() returns from
+    // the join, so freeing the buffer would hand a live write to the
+    // allocator. Keeping it also means a second call reuses the same 1 MiB
+    // instead of allocating during Start.
 }
 
 bool VoiceRecorder::IsRecording() const noexcept {

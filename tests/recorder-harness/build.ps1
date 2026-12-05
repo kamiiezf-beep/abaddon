@@ -53,8 +53,25 @@ $clDir = $null
 $includeDirs = @()
 $libDirs = @()
 
-$clCandidates = Get-ChildItem -Path $roots -Recurse -Filter cl.exe -ErrorAction SilentlyContinue |
-    Sort-Object FullName -Unique
+# Fast path: the layouts a machine like this one actually has. A recursive
+# scan of "C:\Program Files\Microsoft Visual Studio" is ~50k files and takes
+# 40 s, which is a long time to wait to compile one translation unit. The scan
+# is still there, below, for a layout that is not in this list.
+$known = @(
+    "C:\Program Files\Microsoft Visual Studio\*\*\SDK\ScopeCppSDK\vc15\VC\bin",
+    "C:\Program Files\Microsoft Visual Studio\*\*\VC\Tools\MSVC\*\bin\Hostx64\x64",
+    "C:\Program Files (x86)\Microsoft Visual Studio\*\*\VC\Tools\MSVC\*\bin\Hostx64\x64",
+    "C:\Program Files\Microsoft Visual Studio\*\*\VC\Tools\MSVC\*\bin\Hostx86\x86"
+)
+
+$clCandidates = @()
+foreach ($pattern in $known) {
+    $clCandidates += @(Get-ChildItem -Path $pattern -Filter cl.exe -ErrorAction SilentlyContinue)
+}
+if ($clCandidates.Count -eq 0) {
+    $clCandidates = @(Get-ChildItem -Path $roots -Recurse -Filter cl.exe -ErrorAction SilentlyContinue |
+        Sort-Object FullName -Unique)
+}
 
 foreach ($candidate in $clCandidates) {
     $clDirTry = $candidate.DirectoryName
@@ -79,16 +96,49 @@ if (-not $clDir) {
 Write-Host "  compiler   $clDir"
 
 # the UCRT / Windows SDK headers, if this toolset wants a separate SDK
-foreach ($sdkRoot in $roots) {
-    Get-ChildItem -Path $sdkRoot -Recurse -Depth 10 -Filter "ucrt" -Directory -ErrorAction SilentlyContinue |
-        Where-Object { Test-Path (Join-Path $_.FullName "stdio.h") } |
-        ForEach-Object { if ($includeDirs -notcontains $_.FullName) { $includeDirs += $_.FullName } }
-    Get-ChildItem -Path $sdkRoot -Recurse -Depth 10 -Filter "shared" -Directory -ErrorAction SilentlyContinue |
-        Where-Object { Test-Path (Join-Path $_.FullName "winapifamily.h") } |
-        ForEach-Object { if ($includeDirs -notcontains $_.FullName) { $includeDirs += $_.FullName } }
-    Get-ChildItem -Path $sdkRoot -Recurse -Depth 10 -Filter "um" -Directory -ErrorAction SilentlyContinue |
-        Where-Object { Test-Path (Join-Path $_.FullName "windows.h") } |
-        ForEach-Object { if ($includeDirs -notcontains $_.FullName) { $includeDirs += $_.FullName } }
+#
+# Same story as the compiler: probe the layouts that exist before sweeping the
+# disk. The ScopeCppSDK toolset keeps them under <vc15>\SDK\include, a full VS
+# install under ...\Windows Kits\10\Include\<ver>.
+$sdkInclude = @()
+$probe = $clDir
+for ($i = 0; $i -lt 6 -and $probe; $i++) {
+    foreach ($candidate in @(
+        (Join-Path $probe "SDK\include"),
+        (Join-Path $probe "include"),
+        (Join-Path $probe "..\SDK\include")
+    )) {
+        if ((Test-Path (Join-Path $candidate "ucrt\stdio.h")) -and
+            (Test-Path (Join-Path $candidate "shared\winapifamily.h")) -and
+            (Test-Path (Join-Path $candidate "um\windows.h"))) {
+            $sdkInclude = @(
+                (Join-Path $candidate "ucrt"),
+                (Join-Path $candidate "shared"),
+                (Join-Path $candidate "um")
+            )
+            break
+        }
+    }
+    if ($sdkInclude.Count -gt 0) { break }
+    $probe = Split-Path -Parent $probe
+}
+
+if ($sdkInclude.Count -gt 0) {
+    foreach ($dir in $sdkInclude) {
+        if ($includeDirs -notcontains $dir) { $includeDirs += $dir }
+    }
+} else {
+    foreach ($sdkRoot in $roots) {
+        Get-ChildItem -Path $sdkRoot -Recurse -Depth 10 -Filter "ucrt" -Directory -ErrorAction SilentlyContinue |
+            Where-Object { Test-Path (Join-Path $_.FullName "stdio.h") } |
+            ForEach-Object { if ($includeDirs -notcontains $_.FullName) { $includeDirs += $_.FullName } }
+        Get-ChildItem -Path $sdkRoot -Recurse -Depth 10 -Filter "shared" -Directory -ErrorAction SilentlyContinue |
+            Where-Object { Test-Path (Join-Path $_.FullName "winapifamily.h") } |
+            ForEach-Object { if ($includeDirs -notcontains $_.FullName) { $includeDirs += $_.FullName } }
+        Get-ChildItem -Path $sdkRoot -Recurse -Depth 10 -Filter "um" -Directory -ErrorAction SilentlyContinue |
+            Where-Object { Test-Path (Join-Path $_.FullName "windows.h") } |
+            ForEach-Object { if ($includeDirs -notcontains $_.FullName) { $includeDirs += $_.FullName } }
+    }
 }
 
 # the CRT import libraries
@@ -242,8 +292,13 @@ $out = Join-Path $build "out"
 if (Test-Path $out) { Remove-Item -Recurse -Force $out }
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 
-& $exe $out 2>&1 | Tee-Object -FilePath (Join-Path $out "harness.log") | Out-Null
-if ($LASTEXITCODE -ne 0) { Fail "the harness crashed" }
+# Tee-Object on Windows PowerShell 5.1 has no -Encoding and writes UTF-16, so
+# the log is written explicitly as UTF-8. verify.py sniffs the BOM either way.
+$runOutput = & $exe $out 2>&1
+$runExit = $LASTEXITCODE
+$runOutput | Out-File -FilePath (Join-Path $out "harness.log") -Encoding utf8
+$runOutput | Out-Null
+if ($runExit -ne 0) { Fail "the harness crashed" }
 
 $python = (Get-Command python.exe -ErrorAction SilentlyContinue).Source
 if (-not $python) {

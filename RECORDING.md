@@ -75,6 +75,33 @@ audio callback  ->  Push()  ->  ring (2 MB, lock-free)  ->  writer thread  ->  d
 | disconnect | the ring is drained, the header is patched with the real length, the thread is joined |
 | app closed mid-call | the destructor stops the recorder the same way, so the file is still valid |
 
+### The 4 GiB ceiling
+
+A RIFF file cannot describe more than 4 GiB: both the chunk size and the data
+size are 32-bit. Stereo 48 kHz 16-bit is 192,000 bytes per second, so the ceiling
+is about 6.2 hours.
+
+`MaxDataBytes` is `0xFFFFFFFF - 44`, not `0xFFFFFFFF`. That is deliberately
+conservative: the RIFF chunk size is `36 + data`, so keeping `data` at
+`0xFFFFFFFF - 44` leaves the field at `0xFFFFFFFF - 8` and it can never wrap.
+
+The guard sits where the bytes are about to be written, not where they are
+queued, so `m_data_bytes` only ever counts what actually reached the file. When
+the next chunk would cross the line the recorder marks itself full, drops the
+backlog and counts it in the drop total — every frame that went in is either in
+the file or in the count, never silently missing. The header patch clamps to the
+same constant, which makes it a no-op in practice and a backstop if the guard is
+ever moved.
+
+### The ring is not freed on stop
+
+`Stop()` joins the writer and patches the header, but leaves the 1 MiB ring
+allocated. `Push()` runs in the audio callback and can still be inside its copy
+loop when the join returns, so freeing the buffer there would hand a live write
+to the allocator. Leaving it also means a second call reuses the same block
+instead of allocating during `Start()`. The harness records twice on one object
+and checks the second file does not inherit the first one's length.
+
 ## Verifying it
 
 ```powershell
@@ -95,12 +122,13 @@ pwsh tests\recorder-harness\build.ps1
 ```
 
 That compiles the real `src/audio/recorder.cpp` against the STL — no GTK, no
-miniaudio, no opus, no spdlog beyond a two-method stub — runs eight scenarios,
-and hands the resulting files to Python's `wave` module. 71 checks, including
+miniaudio, no opus, no spdlog beyond a two-method stub — runs nine scenarios,
+and hands the resulting files to Python's `wave` module. 83 checks, including
 that a one-second cadence produces exactly 48000 frames, that 16 frames pushed
 at 2.5 come back as full scale rather than noise, that a destructor leaves a
-valid file, and that `written + dropped == pushed` over 30 seconds of audio.
-See [tests/recorder-harness/README.md](tests/recorder-harness/README.md).
+valid file, that one object records twice without the second file inheriting the
+first one's length, and that `written + dropped == pushed` over 30 seconds of
+audio. See [tests/recorder-harness/README.md](tests/recorder-harness/README.md).
 
 What still needs a real build and a real call: that Abaddon compiles as a whole,
 and that a recorded conversation sounds right.

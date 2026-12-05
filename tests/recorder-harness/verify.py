@@ -33,6 +33,40 @@ def find(prefix):
     return None
 
 
+def read_log():
+    """The harness prints one machine-readable line per fact.
+
+    PowerShell's Tee-Object writes UTF-16 on 5.1 and UTF-8 on 7, so the log is
+    sniffed rather than assumed. Reading it with the wrong codec does not raise,
+    it returns text with NULs in it, which makes every line check silently
+    false - which is how the first version of these checks passed while
+    inspecting nothing.
+    """
+    path = os.path.join(out, "harness.log")
+    if not os.path.exists(path):
+        return []
+    raw = open(path, "rb").read()
+    if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        text = raw.decode("utf-16")
+    elif raw[:3] == b"\xef\xbb\xbf":
+        text = raw[3:].decode("utf-8", "replace")
+    else:
+        text = raw.decode("utf-8", "replace")
+    return [line.rstrip("\r") for line in text.split("\n")]
+
+
+def log_value(prefix, default=None):
+    """The integer on a `T<n> KEY <value>` line, or None if the line is absent."""
+    for line in read_log():
+        if line.startswith(prefix + " "):
+            tail = line[len(prefix) + 1 :].strip()
+            try:
+                return int(tail)
+            except ValueError:
+                return default
+    return default
+
+
 def raw_ints(path):
     with open(path, "rb") as f:
         b = f.read()
@@ -157,12 +191,9 @@ ok("overflow: file exists", path is not None)
 # that went in either landed in the file or was counted as dropped. If the disk
 # kept up, dropped is 0 and all 30 s are there; if it didn't, the file is short
 # and the difference is exactly the drop count. There is no third state.
-dropped = 0
-log = os.path.join(out, "harness.log")
-if os.path.exists(log):
-    for line in open(log, encoding="utf-8", errors="replace"):
-        if line.startswith("T7 DROPPED"):
-            dropped = int(line.split()[2])
+dropped = log_value("T7 DROPPED")
+ok("overflow: the harness reported a drop count", dropped is not None)
+dropped = dropped or 0
 
 if path:
     h = raw_ints(path)
@@ -195,6 +226,30 @@ if path:
     h = raw_ints(path)
     ok("empty: header only, no data", h["len"] == 44 and h["data_size"] == 0, f"len {h['len']}")
     ok("empty: riff size is 36", h["riff_size"] == 36, f"{h['riff_size']}")
+
+print("\nreuse on the same object")
+a = find("abaddon-reuse-a")
+b = find("abaddon-reuse-b")
+ok("reuse: first file exists", a is not None)
+ok("reuse: second file exists", b is not None)
+
+# Stop() leaves the ring allocated so the second call reuses it instead of
+# allocating inside Start. If Start failed to reset the counters, the second
+# file would carry the first one's length.
+if a and b:
+    ok("reuse: the two calls got different files", a != b, os.path.basename(a))
+    ha = raw_ints(a)
+    hb = raw_ints(b)
+    ok("reuse: first holds 2400 frames", ha["data_size"] == 2400 * 4, f"{ha['data_size']}")
+    ok("reuse: second holds 1200 frames", hb["data_size"] == 1200 * 4, f"{hb['data_size']}")
+    ok("reuse: second did not inherit the first length", hb["data_size"] != ha["data_size"])
+    ok("reuse: second header matches its own file", hb["len"] == 44 + hb["data_size"])
+    ok("reuse: first file is untouched by the second run", ha["len"] == 44 + ha["data_size"])
+    with wave.open(b, "rb") as w:
+        ok("reuse: stdlib reads the second file", w.getnframes() == 1200, f"{w.getnframes()}")
+
+ok("reuse: a push after stop goes nowhere", "T9 PUSH_AFTER_STOP ignored" in read_log())
+ok("reuse: the second call dropped nothing", log_value("T9 SECOND_DROPPED") == 0)
 
 print(f"\nchecks: {checks}   failures: {len(failures)}")
 sys.exit(1 if failures else 0)

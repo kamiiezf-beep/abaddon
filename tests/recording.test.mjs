@@ -40,6 +40,16 @@ function ok(label, condition, detail) {
   console.log(`  FAIL ${label}${detail ? `\n       ${detail}` : ""}`);
 }
 
+// Prose cannot take a lock, allocate, or open a file, so the realtime checks
+// look at code with the comments removed. Without this a comment that merely
+// mentions a mutex fails a test about taking one.
+function code(text) {
+  return text
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    .replace(/^\s*\/\/.*$/gm, " ")
+    .replace(/\s\/\/.*$/gm, " ");
+}
+
 const settingsHpp = read("src/settings.hpp");
 const settingsCpp = read("src/settings.cpp");
 const managerHpp = read("src/audio/manager.hpp");
@@ -174,7 +184,7 @@ const callback = managerCpp.match(
 ok("data_callback was found", Boolean(callback), "the playback callback moved or was renamed");
 
 if (callback) {
-  const body = callback[0];
+  const body = code(callback[0]);
   ok(
     "the mixer calls Push",
     /m_recorder\.Push\(pOutputF32, frameCount\)/.test(body),
@@ -213,7 +223,7 @@ const pushBody = recorderCpp.match(/void VoiceRecorder::Push\([\s\S]*?\n\}/);
 ok("Push was found", Boolean(pushBody), "Push moved or was renamed");
 
 if (pushBody) {
-  const body = pushBody[0];
+  const body = code(pushBody[0]);
   ok("no lock", !/mutex|lock_guard|unique_lock/.test(body), "Push must not lock");
   ok("no allocation", !/\bnew\b|push_back|resize\(|assign\(/.test(body), "Push must not allocate");
   ok("no disk", !/\bm_file\b|\bfwrite\b|\.write\(/.test(body), "Push must not write");

@@ -171,6 +171,40 @@ int main(int argc, char **argv) {
         std::printf("T8 DROPPED %llu\n", static_cast<unsigned long long>(r.GetDroppedFrames()));
     }
 
+    // --- 9: the same object records twice ---------------------------------
+    // Stop() leaves the ring allocated so a second call reuses it. That is only
+    // safe if Start() resets every counter; if it did not, the second file
+    // would inherit the first one's length.
+    {
+        VoiceRecorder r;
+        if (!r.Start(dir, "reuse-a")) {
+            std::printf("T9 START_FAILED\n");
+            return 1;
+        }
+        std::vector<float> buf(2400 * 2);
+        FillTone(buf, 0, 2400, 660.0f, 0.5f);
+        r.Push(buf.data(), 2400);
+        const std::string first = r.GetPath();
+        r.Stop();
+
+        // A push after Stop must go nowhere and must not touch freed memory.
+        r.Push(buf.data(), 2400);
+        std::printf("T9 PUSH_AFTER_STOP %s\n", r.GetDroppedFrames() == 0 ? "ignored" : "counted");
+
+        if (!r.Start(dir, "reuse-b")) {
+            std::printf("T9 RESTART_FAILED\n");
+            return 1;
+        }
+        std::printf("T9 FIRST %s\n", first.c_str());
+        std::printf("T9 SECOND %s\n", r.GetPath().c_str());
+        std::printf("T9 DISTINCT %s\n", first != r.GetPath() ? "yes" : "no");
+        std::vector<float> half(1200 * 2);
+        FillTone(half, 0, 1200, 330.0f, 0.5f);
+        r.Push(half.data(), 1200);
+        r.Stop();
+        std::printf("T9 SECOND_DROPPED %llu\n", static_cast<unsigned long long>(r.GetDroppedFrames()));
+    }
+
     std::printf("DONE ok\n");
     return 0;
 }

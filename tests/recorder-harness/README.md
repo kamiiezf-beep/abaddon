@@ -18,7 +18,7 @@ filesystem std::experimental (shim generated)
 == run
 == verify (python stdlib wave module)
 ...
-  checks: 71   failures: 0
+  checks: 83   failures: 0
 ```
 
 ## Why this exists
@@ -44,6 +44,9 @@ Python's `wave` module, which shares no code with the C++ that produced it.
 | an unusable folder leaves recording off | `Start` returns false and nothing is created |
 | an empty recording is still valid | a header-only file with `riff size 36` |
 | every frame is accounted for | `written + dropped == pushed` over 30 s of audio |
+| one object can record twice | the second file holds its own 1200 frames, not the first run's 2400 |
+| a push after stop goes nowhere | it is ignored, not counted, and the ring is not touched |
+| stop does not free the ring under a live callback | the buffer survives `Stop()` and is reused by `Start()` |
 
 ## What it does not prove
 
@@ -60,9 +63,16 @@ Python's `wave` module, which shares no code with the C++ that produced it.
 ## Requirements
 
 A C++ compiler that can find the STL, and Python. Nothing else. The script
-locates `cl.exe` by scanning the usual install roots and probing for
-`<vector>` — a VS install can have `cl.exe` on disk with the C++ workload
-missing, and the probe is what catches that instead of a link error later.
+locates `cl.exe` by probing the layouts VS actually installs, then falls back to
+scanning the install roots, and in both cases probes for `<vector>` — a VS
+install can have `cl.exe` on disk with the C++ workload missing, and the probe is
+what catches that instead of a link error later.
+
+The harness prints one `T<n> KEY value` line per fact and the same lines go to
+`build/out/harness.log`. That log is written as UTF-8 and read by sniffing the
+BOM, because PowerShell 5.1's `Tee-Object` writes UTF-16 and reading it with the
+wrong codec does not raise — it returns text with NULs, which makes every line
+check quietly false.
 
 Two headers the repository cannot supply are generated into a throwaway folder:
 
@@ -81,7 +91,7 @@ is passed.
 | File | What it is |
 | --- | --- |
 | `build.ps1` | finds the toolchain, generates the shims, compiles, runs, verifies |
-| `main.cpp` | eight scenarios against `VoiceRecorder`, printing machine-readable lines |
+| `main.cpp` | nine scenarios against `VoiceRecorder`, printing machine-readable lines |
 | `verify.py` | parses `build/out/*.wav` with the stdlib and checks the invariants |
 
 `-CompileOnly` stops after the build, which is the useful mode when only the
