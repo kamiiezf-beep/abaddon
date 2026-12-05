@@ -1,0 +1,123 @@
+# Building the standalone Windows bundle
+
+Two commands, both run inside the MSYS2 **MINGW64** shell, neither needing
+Administrator.
+
+```bash
+C:\msys64\msys2_shell.cmd -mingw64
+cd /c/path/to/abaddon
+
+bash ci/msys-install-deps.sh     # once, needs the network
+bash ci/build-standalone.sh      # every build
+```
+
+The result is `dist/Abaddon/`. Copy that folder anywhere — another drive, a
+machine with no MSYS2, a USB stick — and double-click `run.bat`.
+
+```bash
+THEME=onyx bash ci/build-standalone.sh   # onyx | abyss | slate | nord | mocha | gruvbox
+CLEAN=1 bash ci/build-standalone.sh      # wipe build-standalone first
+JOBS=4 bash ci/build-standalone.sh
+```
+
+## What each file is for
+
+| File | What it does |
+| --- | --- |
+| `msys-install-deps.sh` | `pacman -S --needed` for the GTK/gtkmm/opus/sodium/rust set, then verifies each tool is on PATH |
+| `build-standalone.sh` | checks the toolchain, initialises submodules, configures Ninja, builds, calls the bundler |
+| `make-msys2-release.sh` | stages `dist/Abaddon` from the exe plus everything it needs |
+| `msys-deps.txt` | the old hand-maintained DLL list. **Not used any more** — the bundler derives the set from `ldd` |
+
+## Why the DLL list is derived rather than listed
+
+`msys-deps.txt` drifted. Every GTK package bump could add or rename a DLL and
+the bundle would fail on a clean machine with a dialog box that names one
+missing file at a time.
+
+`make-msys2-release.sh` walks `ldd` transitively instead: `ldd` the exe, copy
+every `/mingw64` dependency, then `ldd` each of those, until the queue is empty.
+The set is whatever the toolchain actually produced.
+
+Two guards on that walk:
+
+- **`not found` is fatal.** A dependency `ldd` cannot resolve means the bundle
+  would be incomplete. The script prints which DLL and exits, rather than
+  shipping a folder that breaks somewhere else.
+- **the queue is keyed by basename**, so a DLL reached by two paths is copied
+  once and does not loop.
+
+## What the bundle contains and why
+
+| Path | Reason |
+| --- | --- |
+| `abaddon.exe`, `*.dll` | the build and its transitive closure |
+| `res/` | icons, emoji, stock css. `Platform::FindResourceFolder()` returns `"."`, so this must sit next to the exe |
+| `fonts/` | `Platform::SetupFonts()` builds a fontconfig from `.\fonts\fonts.template.conf`. Twemoji is 7.4 MB and is copied here only — the duplicate under `res/fonts` is removed |
+| `css/main.css` | stock `res/css/main.css` with the chosen theme appended. BOM-free: GTK reads a BOM as part of the first selector and drops the sheet |
+| `lib/gdk-pixbuf-2.0/` | image loaders plus a cache generated with **relative** paths, so the folder survives being moved |
+| `share/glib-2.0/schemas` | `gschemas.compiled`, pointed at by `GSETTINGS_SCHEMA_DIR` |
+| `share/icons/Adwaita` | menu and dialog icons |
+| `share/themes/Abaddon-<theme>` | the same palette as a GTK theme, so popovers and file choosers match the app |
+| `etc/gtk-3.0/settings.ini` | prefers the dark variant. Only read because `run.bat` sets `XDG_CONFIG_DIRS` |
+| `etc/ssl/certs/ca-bundle.crt` | TLS |
+| `run.bat` | `cd`s to its own folder and sets the environment, then starts the exe |
+
+## The launcher is doing more than it looks
+
+```bat
+cd /d "%~dp0"
+set "PATH=%~dp0;%PATH%"
+set "GDK_PIXBUF_MODULEDIR=%~dp0lib\gdk-pixbuf-2.0\<ver>\loaders"
+set "GDK_PIXBUF_MODULE_FILE=%~dp0lib\gdk-pixbuf-2.0\loaders.cache"
+set "GSETTINGS_SCHEMA_DIR=%~dp0share\glib-2.0\schemas"
+set "GTK_THEME=Abaddon-<theme>"
+set "SSL_CERT_FILE=%~dp0etc\ssl\certs\ca-bundle.crt"
+set "XDG_DATA_DIRS=%~dp0share"
+set "XDG_CONFIG_DIRS=%~dp0etc"
+```
+
+Each line is load-bearing:
+
+- **`cd /d "%~dp0"`** — resources resolve to `"."`, so launching from anywhere
+  else means no icons, no fonts, no stylesheet.
+- **`XDG_DATA_DIRS`** — without it, `GTK_THEME` names a theme GTK cannot find,
+  and it falls back to the default *silently*. This was missing and would have
+  made the GTK-side theming look like it had never been written.
+- **`XDG_CONFIG_DIRS`** — GTK's compiled-in sysconfdir is `/mingw64/etc`, not
+  the bundle root, so `etc/gtk-3.0/settings.ini` is only read because of this.
+- **`unix2dos`** — the heredoc writes LF. `cmd.exe` tolerates LF batch files
+  until it does not, and this one is the entire delivery mechanism.
+
+## What has actually been run
+
+Nothing in this folder has been executed. There is no MSYS2 on the machine this
+was written on, no `gcc`, no `pkg-config`, no GTK.
+
+What *has* been checked:
+
+- `bash -n` on all three scripts — they parse.
+- LF endings and a clean `#!/usr/bin/env bash` shebang, enforced by
+  `.gitattributes` because `core.autocrlf` would otherwise write a CRLF shebang
+  that MSYS2 rejects with `bad interpreter`.
+- every repo-relative path the bundler reads exists: `res/`, `res/fonts`
+  (including `conf.d` and `fonts.template.conf`), `res/css/main.css`,
+  `themes/<name>.css`.
+- the app's own expectations, read from the source: `FindResourceFolder()` is
+  `"."`, `SetupFonts()` opens `.\fonts\fonts.template.conf`, the default sheet
+  is `css/main.css`.
+
+What that does **not** cover: whether the build configures, whether the bundle
+launches, whether the theme renders. Those need the first real run.
+
+## If the first run fails
+
+| Symptom | Likely cause |
+| --- | --- |
+| `missing gcc` / `missing pkg-config` | `msys-install-deps.sh` was not run, or you are in the MSYS shell rather than MINGW64 |
+| configure cannot find a submodule target | `git submodule update --init --recursive` did not run; `build-standalone.sh` does it, a plain `cmake` does not |
+| `unresolved dependencies for ...` | a package is half-installed. `pacman -S --needed` again |
+| window opens with no icons or fonts | `run.bat` was not used, so the working directory is wrong |
+| menus and dialogs are light while the app is dark | `XDG_DATA_DIRS` is not reaching the process |
+| theme looks like stock | `css/main.css` was not regenerated, or `gui.css` in `abaddon.ini` names something else |
+| `bad interpreter: bash\r` | `.gitattributes` was bypassed on checkout. `git add --renormalize .` |

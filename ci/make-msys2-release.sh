@@ -23,9 +23,15 @@
 #   share/glib-2.0       compiled schemas
 #   share/icons/Adwaita  stock icons for menus and dialogs
 #   share/themes         the same theme as a GTK theme, so popups and menus
-#                        outside the app's own stylesheet match
+#                        outside the app's own stylesheet match. GTK only finds
+#                        it if XDG_DATA_DIRS includes ./share, which run.bat
+#                        sets - otherwise GTK_THEME names a theme it cannot see
+#                        and quietly falls back to the default
 #   etc/ssl/certs        CA bundle for TLS
-#   etc/gtk-3.0          settings.ini pointing at the bundled theme
+#   etc/gtk-3.0          settings.ini pointing at the bundled theme. GTK only
+#                        reads this if XDG_CONFIG_DIRS includes ./etc, which is
+#                        why run.bat sets it - GTK's own compiled-in sysconfdir
+#                        is /mingw64/etc, not the bundle root
 #   run.bat              sets cwd and the few env vars, then starts the exe
 set -euo pipefail
 
@@ -64,6 +70,18 @@ while [ ${#queue[@]} -gt 0 ]; do
     current="${queue[0]}"
     queue=("${queue[@]:1}")
 
+    deps="$(ldd "$current" 2>/dev/null || true)"
+
+    # A dll that ldd cannot resolve is a bundle that dies on the clean machine
+    # with a dialog box instead of here with a line of text. Fail now.
+    missing="$(printf '%s\n' "$deps" | awk '/not found/ { print $1 }')"
+    if [ -n "$missing" ]; then
+        echo "unresolved dependencies for $current:" >&2
+        printf '%s\n' "$missing" | sed 's/^/  /' >&2
+        echo "the bundle would be incomplete. fix the msys2 packages first." >&2
+        exit 1
+    fi
+
     while IFS= read -r dll; do
         [ -z "$dll" ] && continue
         base="$(basename "$dll")"
@@ -72,7 +90,7 @@ while [ ${#queue[@]} -gt 0 ]; do
         cp -f "$dll" "$OUT/$base"
         count=$((count + 1))
         queue+=("$OUT/$base")
-    done < <(ldd "$current" 2>/dev/null | awk '/=> \/mingw64/ { print $3 }' || true)
+    done < <(printf '%s\n' "$deps" | awk '/=> \/mingw64/ { print $3 }')
 done
 
 echo "  $count dlls"
@@ -80,6 +98,9 @@ echo "  $count dlls"
 # ---- resources -------------------------------------------------------------
 
 cp -r "$ROOT/res" "$OUT/res"
+# res/fonts is 7.4 MB of Twemoji. The app reads it from ./fonts, not ./res/fonts,
+# so the copy under res/ would only be dead weight in the bundle.
+rm -rf "$OUT/res/fonts"
 cp -r "$ROOT/res/fonts" "$OUT/fonts"
 
 # ---- the app stylesheet ----------------------------------------------------
@@ -104,6 +125,10 @@ mkdir -p "$OUT/css"
 # root, so the folder survives being moved to another machine or drive letter.
 
 PIXBUF_VERSION="$(ls -1 "$MINGW/lib/gdk-pixbuf-2.0" | head -n 1)"
+if [ -z "$PIXBUF_VERSION" ]; then
+    echo "no gdk-pixbuf version folder under $MINGW/lib/gdk-pixbuf-2.0" >&2
+    exit 1
+fi
 mkdir -p "$OUT/lib/gdk-pixbuf-2.0/$PIXBUF_VERSION/loaders"
 cp -f "$MINGW/lib/gdk-pixbuf-2.0/$PIXBUF_VERSION/loaders/"*.dll \
       "$OUT/lib/gdk-pixbuf-2.0/$PIXBUF_VERSION/loaders/"
@@ -162,11 +187,20 @@ set "GDK_PIXBUF_MODULE_FILE=%~dp0lib\gdk-pixbuf-2.0\loaders.cache"
 set "GSETTINGS_SCHEMA_DIR=%~dp0share\glib-2.0\schemas"
 set "GTK_THEME=Abaddon-THEME"
 set "SSL_CERT_FILE=%~dp0etc\ssl\certs\ca-bundle.crt"
+set "XDG_DATA_DIRS=%~dp0share"
+set "XDG_CONFIG_DIRS=%~dp0etc"
 start "" "%~dp0abaddon.exe"
 BAT
 
 sed -i "s/Abaddon-THEME/Abaddon-$THEME/" "$OUT/run.bat"
 sed -i "s/PIXBUF_VERSION/$PIXBUF_VERSION/" "$OUT/run.bat"
+
+# cmd.exe is tolerant of LF-only batch files until it is not. This one is the
+# whole delivery mechanism, so make it CRLF rather than find out on a stranger's
+# machine.
+if command -v unix2dos >/dev/null 2>&1; then
+    unix2dos -q "$OUT/run.bat"
+fi
 
 # ---- manifest --------------------------------------------------------------
 
