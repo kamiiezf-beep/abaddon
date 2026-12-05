@@ -87,6 +87,21 @@ of doing anything.
 If the window does not repaint within a second or two, **View → Reload CSS** or
 restart. The monitor watches the file, not the folder.
 
+The installer is exercised against a temp sandbox before it is pointed at
+anything real:
+
+```powershell
+pwsh themes/tests/apply.test.ps1
+```
+
+53 checks. All six themes install with the stock sheet verbatim and first, no
+BOM, balanced braces, theme appended last. The backup is taken once and a
+re-install does not overwrite it — otherwise `-Revert` would restore a theme.
+`-Revert` comes back byte-identical to the original. `-WhatIf` writes nothing.
+An unknown theme, a folder with no `css`, a revert with no backup and a call
+with neither switch are all refused. A stock sheet sitting in the install root
+rather than `res\css` is still found.
+
 ## How the sheets are built
 
 `build.mjs` holds one template, one premium layer and six palettes, and writes
