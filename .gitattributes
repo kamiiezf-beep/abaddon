@@ -1,0 +1,27 @@
+# Line endings are not cosmetic here.
+#
+# core.autocrlf is on for most Windows clones, which rewrites shell scripts to
+# CRLF on checkout. A CRLF shebang is not a shebang: MSYS2 bash answers
+# "/usr/bin/env: 'bash\r': No such file or directory" and the build dies before
+# the first line of work. Patches have the same problem - a CRLF patch will not
+# apply against LF source, and the ghost mode patch is meant to be applied
+# straight onto upstream.
+#
+# So: scripts and patches are always LF in the repository and always LF on
+# disk, no matter what the local autocrlf setting says.
+
+* text=auto
+
+*.sh text eol=lf
+*.patch text eol=lf
+*.diff text eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+*.css text eol=lf
+*.mjs text eol=lf
+*.js text eol=lf
+*.json text eol=lf
+*.md text eol=lf

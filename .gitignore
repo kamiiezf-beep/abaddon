@@ -358,6 +358,10 @@ testdata/
 build/
 out/
 
+# cmake tree and bundle output from ci/build-standalone.sh
+build-standalone/
+dist/
+
 fonts/fonts.conf
 
 # To make sure no zipped resources are added to the repo
