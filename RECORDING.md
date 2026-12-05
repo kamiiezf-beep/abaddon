@@ -108,7 +108,7 @@ and checks the second file does not inherit the first one's length.
 node tests\recording.test.mjs
 ```
 
-73 static checks: the setting is registered once and ships off, every field of
+78 static checks: the setting is registered once and ships off, every field of
 the WAV header is written at the right offset, the audio callback contains no
 file access, no allocation and no extra lock, `Push` is realtime-safe, the ring
 is a power of two with a release/acquire handshake, the writer is joined before

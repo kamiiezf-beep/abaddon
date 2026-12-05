@@ -304,6 +304,39 @@ ok(
   "fail closed: stop appending, keep the file valid",
 );
 
+// The RIFF chunk size is 36 + data. If the guard used 0xFFFFFFFF as the data
+// ceiling that sum would wrap and the file would claim a tiny length.
+ok(
+  "the ceiling leaves room for the 36-byte RIFF prefix",
+  (() => {
+    const guard = recorderHpp.match(/MaxDataBytes = 0xFFFFFFFFull - (\w+)/);
+    const header = recorderHpp.match(/HeaderBytes = (\d+)/);
+    if (!guard || !header || guard[1] !== "HeaderBytes") return false;
+    return 36 + (0xffffffff - Number(header[1])) <= 0xffffffff;
+  })(),
+  "36 + MaxDataBytes must stay inside uint32",
+);
+ok(
+  "frames discarded at the ceiling are counted, not just dropped",
+  /m_full\.store\(true[\s\S]{0,200}?m_dropped\.fetch_add/.test(recorderCpp),
+  "written + dropped has to equal pushed even at the limit",
+);
+
+const patchBody = recorderCpp.match(/void VoiceRecorder::PatchHeader\([\s\S]*?\n\}/);
+ok("PatchHeader was found", Boolean(patchBody), "PatchHeader moved or was renamed");
+if (patchBody) {
+  ok(
+    "the ring is not freed while a callback may still hold it",
+    !/m_ring\.clear\(\)|m_ring\.shrink_to_fit\(\)/.test(code(patchBody[0])),
+    "Push runs in the audio callback and is not synchronised with Stop",
+  );
+  ok(
+    "the patched length is clamped by the same constant as the guard",
+    /m_data_bytes > MaxDataBytes \? MaxDataBytes : m_data_bytes/.test(patchBody[0]),
+    "a header longer than the guard allowed is a corrupt file",
+  );
+}
+
 console.log("\nwiring");
 
 ok(
