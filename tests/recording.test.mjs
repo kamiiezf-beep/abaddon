@@ -380,9 +380,14 @@ ok(
   "draining after the decoders are gone would write a truncated tail",
 );
 ok(
-  "the default folder is the writable per-user one",
-  /FindStateCacheFolder\(\) \+ "\/recordings"/.test(abaddonCpp),
-  "writing next to the exe fails in Program Files",
+  "on Windows the default folder is under %LOCALAPPDATA%",
+  /_WIN32[\s\S]{0,300}?LOCALAPPDATA[\s\S]{0,300}?abaddon\/recordings/.test(code(abaddonCpp)),
+  "FindStateCacheFolder() returns \".\" on Windows, which is the program folder",
+);
+ok(
+  "the state folder is the fallback, not the Windows default",
+  /LOCALAPPDATA[\s\S]{0,400}?FindStateCacheFolder\(\) \+ "\/recordings"/.test(code(abaddonCpp)),
+  "the Linux/macOS path must come after the Windows branch, never before it",
 );
 
 console.log("\nstructure");

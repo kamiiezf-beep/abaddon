@@ -486,11 +486,24 @@ void Abaddon::DiscordOnThreadUpdate(const ThreadUpdateData &data) {
 }
 
 #ifdef WITH_VOICE
-// Empty setting means the per-user state folder, which is always writable.
-// Writing next to the executable would fail in Program Files.
+// Empty setting means a per-user folder, never the program folder, because the
+// program folder is read-only for a normal user when Abaddon lives in Program
+// Files.
+//
+// Platform::FindStateCacheFolder() returns "." on Windows, which is the folder
+// the exe was launched from - so it cannot be used here, even though it is
+// exactly right on Linux and macOS. On Windows the per-user equivalent is
+// %LOCALAPPDATA%, and it is read directly.
 static std::string RecordingDirectory() {
     const auto &configured = Abaddon::Get().GetSettings().RecordingsDir;
     if (!configured.empty()) return configured;
+
+#ifdef _WIN32
+    if (const char *local = std::getenv("LOCALAPPDATA"); local != nullptr && *local != '\0') {
+        return std::string(local) + "/abaddon/recordings";
+    }
+#endif
+
     return Platform::FindStateCacheFolder() + "/recordings";
 }
 

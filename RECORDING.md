@@ -36,11 +36,18 @@ the call, not the call as you happened to be listening to it.
 `recordings_dir` empty means:
 
 ```
-<state folder>/recordings/abaddon-voice-<channel id>-<YYYYmmdd-HHMMSS>.wav
+Windows:  %LOCALAPPDATA%\abaddon\recordings\abaddon-voice-<channel id>-<YYYYmmdd-HHMMSS>.wav
+Linux:    ~/.cache/abaddon/recordings/abaddon-voice-<channel id>-<YYYYmmdd-HHMMSS>.wav
 ```
 
-The per-user state folder, not the program folder, because the program folder is
+The per-user folder, not the program folder, because the program folder is
 read-only for a normal user when Abaddon lives in Program Files.
+
+Windows needs its own line there. `Platform::FindStateCacheFolder()` returns
+`"."` on Windows — the folder the exe was launched from — and `"."` is exactly
+the program folder this is trying to avoid. It is correct on Linux and macOS, so
+`RecordingDirectory()` reads `%LOCALAPPDATA%` directly on Windows and falls back
+to the state folder everywhere else.
 
 Names never collide: a second call in the same second gets a `-1` suffix instead
 of truncating the first.
@@ -108,7 +115,7 @@ and checks the second file does not inherit the first one's length.
 node tests\recording.test.mjs
 ```
 
-78 static checks: the setting is registered once and ships off, every field of
+79 static checks: the setting is registered once and ships off, every field of
 the WAV header is written at the right offset, the audio callback contains no
 file access, no allocation and no extra lock, `Push` is realtime-safe, the ring
 is a power of two with a release/acquire handshake, the writer is joined before
