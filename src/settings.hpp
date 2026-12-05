@@ -53,6 +53,8 @@ public:
         std::string VAD;
         std::string Backends;
         bool GhostMode;
+        bool RecordVoice;
+        std::string RecordingsDir;
 
         // [windows]
         bool HideConsole;

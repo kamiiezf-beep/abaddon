@@ -1,0 +1,106 @@
+# Call recording
+
+Every voice call written to a WAV file as it happens.
+
+```ini
+[voice]
+record=true
+recordings_dir=
+```
+
+That is the whole interface. There is no switch in a settings dialog because
+Abaddon does not have a settings dialog — the config file is the settings UI,
+and everything in the README's settings tables is set there.
+
+Default is `false`: an existing config behaves exactly as before until it asks
+for the change.
+
+## What the file is
+
+```
+48,000 Hz
+stereo
+16-bit PCM
+canonical 44-byte WAV header
+```
+
+That is exactly what Opus decodes into, so nothing is resampled, nothing is
+re-encoded, and nothing is lossy on the way to disk.
+
+The tap sits on the mixed playback stream — the sum of every participant you
+are not locally muting, before your volume sliders are applied. So the file is
+the call, not the call as you happened to be listening to it.
+
+## Where it goes
+
+`recordings_dir` empty means:
+
+```
+<state folder>/recordings/abaddon-voice-<channel id>-<YYYYmmdd-HHMMSS>.wav
+```
+
+The per-user state folder, not the program folder, because the program folder is
+read-only for a normal user when Abaddon lives in Program Files.
+
+Names never collide: a second call in the same second gets a `-1` suffix instead
+of truncating the first.
+
+## Why it cannot drop or stutter the voice stream
+
+This is the only part of the feature that needed design.
+
+```
+audio callback  ->  Push()  ->  ring (2 MB, lock-free)  ->  writer thread  ->  disk
+```
+
+- `Push()` runs inside the miniaudio playback callback. It allocates nothing,
+  locks nothing, writes nothing, and does not touch the file. It converts into a
+  preallocated ring and returns.
+- The writer thread owns the file. It drains the ring in 4096-frame chunks and
+  does the `write()` off the audio thread.
+- The ring holds 2^18 frames, about 5.5 seconds at 48 kHz. If the disk stalls
+  long enough to fill it, incoming frames are dropped and counted, and the drop
+  count goes to the log when the file closes. The stream keeps running. A gap in
+  the recording is recoverable; a gap in the voice stream is not.
+- When recording is off, the callback costs one atomic load.
+
+## Failure behaviour
+
+| Situation | Result |
+| --- | --- |
+| folder cannot be created | recording stays off, one error in the log, voice unaffected |
+| file cannot be opened | same |
+| disk fills mid-call | write fails, the file is marked full, the header still gets patched so the file opens |
+| 4 GiB reached (about 6.2 hours) | appending stops, the file stays valid and playable |
+| disconnect | the ring is drained, the header is patched with the real length, the thread is joined |
+| app closed mid-call | the destructor stops the recorder the same way, so the file is still valid |
+
+## Verifying it
+
+```powershell
+node tests\recording.test.mjs
+```
+
+73 static checks: the setting is registered once and ships off, every field of
+the WAV header is written at the right offset, the audio callback contains no
+file access, no allocation and no extra lock, `Push` is realtime-safe, the ring
+is a power of two with a release/acquire handshake, the writer is joined before
+the header is patched, and start/stop hang off the voice connection.
+
+The checks prove the wiring. They cannot prove it compiles, and they cannot prove
+a real call sounds right — both need a build and a live call.
+
+## Confirming a recording is really 48 kHz stereo
+
+```powershell
+$fs = [System.IO.File]::OpenRead("path\to\recording.wav")
+$b = New-Object byte[] 44
+$fs.Read($b, 0, 44) | Out-Null
+$fs.Close()
+[Text.Encoding]::ASCII.GetString($b, 0, 4)     # RIFF
+[Text.Encoding]::ASCII.GetString($b, 8, 4)     # WAVE
+[BitConverter]::ToUInt16($b, 22)               # 2   channels
+[BitConverter]::ToUInt32($b, 24)               # 48000
+[BitConverter]::ToUInt16($b, 34)               # 16  bits
+[BitConverter]::ToUInt32($b, 40) / 192000      # seconds
+```

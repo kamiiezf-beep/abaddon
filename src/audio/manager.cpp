@@ -33,6 +33,13 @@ void data_callback(ma_device *pDevice, void *pOutput, const void *pInput, ma_uin
         }
         buf.erase(buf.begin(), buf.begin() + n);
     }
+
+    // The recording tap is the mix that was just computed, after the loop, so
+    // it costs one atomic load when recording is off. Push never allocates or
+    // blocks, which is why this can sit inside the device callback at all.
+    if (pOutputF32 != nullptr && mgr->m_recorder.IsRecording()) {
+        mgr->m_recorder.Push(pOutputF32, frameCount);
+    }
 }
 
 void capture_data_callback(ma_device *pDevice, void *pOutput, const void *pInput, ma_uint32 frameCount) {
@@ -697,6 +704,10 @@ void AudioManager::SetMixMono(bool value) {
 
 bool AudioManager::GetMixMono() const {
     return m_mix_mono;
+}
+
+VoiceRecorder &AudioManager::GetRecorder() {
+    return m_recorder;
 }
 
 AudioManager::type_signal_opus_packet AudioManager::signal_opus_packet() {

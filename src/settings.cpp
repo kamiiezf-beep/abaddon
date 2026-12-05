@@ -131,6 +131,8 @@ void SettingsManager::DefineSettings() {
 #endif
     AddSetting("voice", "backends", ""s, &Settings::Backends);
     AddSetting("voice", "ghost_mode", false, &Settings::GhostMode);
+    AddSetting("voice", "record", false, &Settings::RecordVoice);
+    AddSetting("voice", "recordings_dir", ""s, &Settings::RecordingsDir);
 }
 
 void SettingsManager::ReadSettings() {

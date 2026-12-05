@@ -21,6 +21,7 @@
 #endif
 
 #include "devices.hpp"
+#include "recorder.hpp"
 // clang-format on
 
 class AudioManager {
@@ -93,6 +94,12 @@ public:
     void SetMixMono(bool value);
     bool GetMixMono() const;
 
+    // Call recording. The tap sits on the mixed playback stream, so the file
+    // holds exactly what the client played: every unmuted participant, summed,
+    // no monitoring echo. Starting and stopping is driven by the voice
+    // connection, not by the audio device.
+    VoiceRecorder &GetRecorder();
+
 private:
     void OnCapturedPCM(const int16_t *pcm, ma_uint32 frames);
 
@@ -159,6 +166,8 @@ private:
     std::unordered_map<uint32_t, double> m_volumes;
 
     AudioDevices m_devices;
+
+    VoiceRecorder m_recorder;
 
     VADMethod m_vad_method;
 #ifdef WITH_RNNOISE

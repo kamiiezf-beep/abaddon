@@ -486,12 +486,26 @@ void Abaddon::DiscordOnThreadUpdate(const ThreadUpdateData &data) {
 }
 
 #ifdef WITH_VOICE
+// Empty setting means the per-user state folder, which is always writable.
+// Writing next to the executable would fail in Program Files.
+static std::string RecordingDirectory() {
+    const auto &configured = Abaddon::Get().GetSettings().RecordingsDir;
+    if (!configured.empty()) return configured;
+    return Platform::FindStateCacheFolder() + "/recordings";
+}
+
 void Abaddon::OnVoiceConnected() {
     m_audio.StartCaptureDevice();
     ShowVoiceWindow();
+
+    if (GetSettings().RecordVoice) {
+        const auto label = "voice-" + std::to_string(static_cast<uint64_t>(m_discord.GetVoiceChannelID()));
+        m_audio.GetRecorder().Start(RecordingDirectory(), label);
+    }
 }
 
 void Abaddon::OnVoiceDisconnected() {
+    m_audio.GetRecorder().Stop();
     m_audio.StopCaptureDevice();
     m_audio.RemoveAllSSRCs();
     if (m_voice_window != nullptr) {
