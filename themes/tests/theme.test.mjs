@@ -61,7 +61,18 @@ for (const file of sources) {
 // titlebar      - GtkHeaderBar
 // view          - GtkTreeView / GtkViewport content
 // suggested-action, destructive-action - GtkButton style classes Adwaita defines
-const GTK_PROVIDED = new Set(["titlebar", "view", "suggested-action", "destructive-action"]);
+// Classes GTK itself puts on widgets. `vertical` and `horizontal` are the
+// orientation style classes on scrollbars, which the theme has to target
+// directly: stock scopes its slider rules to `.guild-list-scroll` and
+// `.message-input`, and a bare element selector cannot outrank those.
+const GTK_PROVIDED = new Set([
+  "titlebar",
+  "view",
+  "suggested-action",
+  "destructive-action",
+  "vertical",
+  "horizontal",
+]);
 ok("class names were found in the source", applied.size > 50, `found ${applied.size}`);
 note(`${applied.size} class names applied by the client`);
 
@@ -104,11 +115,18 @@ for (const file of files) {
 
   // Selectors: take every text run before a {, split on commas, and pull out the
   // .class tokens. Pseudo-classes and descendant combinators are stripped.
+  //
+  // Comments are removed from the whole sheet first, not per block. A comment
+  // that illustrates a CSS snippet contains braces, which end a `[^{}]+` run
+  // early and leave the comment text being parsed as a selector - that is how
+  // a path like themes/tests/cascade.test.mjs turned into the classes `test`
+  // and `mjs`.
   const unknown = new Set();
-  const selectorBlocks = text.matchAll(/([^{}]+)\{/g);
+  const sheet = text.replace(/\/\*[\s\S]*?\*\//g, "");
+  const selectorBlocks = sheet.matchAll(/([^{}]+)\{/g);
   let selectorCount = 0;
   for (const block of selectorBlocks) {
-    const raw = block[1].replace(/\/\*[\s\S]*?\*\//g, "").trim();
+    const raw = block[1].trim();
     if (!raw || raw.startsWith("@")) continue;
     for (const part of raw.split(",")) {
       selectorCount++;

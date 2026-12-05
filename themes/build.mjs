@@ -844,6 +844,36 @@ scrollbar slider {
     min-height: 28px;
 }
 
+/* Stock scopes its sliders to the guild list and the composer:
+ *
+ *     .guild-list-scroll > scrollbar slider      { min-width: 0px; min-height: 0px }
+ *     .message-input scrollbar.vertical slider   { min-height: 0px }
+ *
+ * Those are (0,1,2) and (0,2,1). The bare "scrollbar slider" above is (0,0,2),
+ * so it loses inside both of those containers and the guild list keeps a
+ * zero-minimum slider that collapses to a sliver. Restating the rule at the
+ * same specificity is what makes the thin slider actually reach them -
+ * appended sheets win ties, they do not win on specificity.
+ *
+ * themes/tests/cascade.test.mjs fails if this ever stops being true. */
+.guild-list-scroll > scrollbar slider,
+.message-input scrollbar.vertical slider {
+    border: none;
+    min-width: 4px;
+    min-height: 28px;
+}
+
+.guild-list-scroll > scrollbar {
+    border: none;
+}
+
+/* horizontal scrollbars are rare here, but a 28px min-height would make one
+   as thick as it is long. */
+scrollbar.horizontal slider {
+    min-width: 28px;
+    min-height: 4px;
+}
+
 /* ---- tooltips ---- */
 
 tooltip {

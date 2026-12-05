@@ -15,7 +15,7 @@ palette.
 | `mocha.css` | Catppuccin Mocha `#1E1E2E`, mauve `#CBA6F7` accent |
 | `gruvbox.css` | Warm retro `#282828`, amber `#D79921` accent |
 
-Every sheet styles the same 181 selectors, so switching between them changes the
+Every sheet styles the same 185 selectors, so switching between them changes the
 palette and nothing else.
 
 ---
@@ -140,9 +140,42 @@ get_style_context()->add_class("message-container");
 | the palette is unique | two themes sharing colours means a copy-paste mistake |
 | the committed sheet matches `build.mjs` | a hand edit cannot drift in unnoticed |
 
-51 checks, all green. Four names are allowed through a small GTK-provided
-allowlist — `titlebar`, `view`, `suggested-action`, `destructive-action` — because
-GTK applies those itself, not Abaddon.
+51 checks, all green. Six names are allowed through a small GTK-provided
+allowlist — `titlebar`, `view`, `suggested-action`, `destructive-action`,
+`vertical`, `horizontal` — because GTK applies those itself, not Abaddon.
+
+## Does the theme actually win?
+
+A stylesheet is a cascade, and a theme is appended *after* `res/css/main.css`.
+Appended only wins at **equal specificity**. Where stock is more specific, the
+theme rule silently does nothing — no error, no warning, just a property that
+stays at the stock value.
+
+That is invisible in the generated file, so it gets its own test:
+
+```powershell
+node themes/tests/cascade.test.mjs
+```
+
+It parses both sheets, computes specificity the way GTK does, and reports any
+theme declaration that stock overrides with a rule that would apply to the same
+widget. A declaration whose value already matches stock is ignored — whoever
+wins, the computed value is the same — and a declaration is considered answered
+if some other rule in the sheet restates it at stock's specificity or deeper.
+
+It found one real defect. Stock scopes its scrollbar sliders:
+
+```css
+.guild-list-scroll > scrollbar slider    { min-width: 0px; min-height: 0px }
+.message-input scrollbar.vertical slider { min-height: 0px }
+```
+
+Those are `(0,1,2)` and `(0,2,1)`. The theme's bare `scrollbar slider` is
+`(0,0,2)`, so the guild list and the composer kept a zero-minimum slider that
+collapses to a sliver — the thin 4 px slider never reached the two places a
+scrollbar is actually seen. Fixed by restating the rule at the same specificity,
+which is how an appended sheet wins a tie. `build.mjs` carries the comment; the
+test fails if it ever stops holding.
 
 ## One thing CSS cannot do here
 
