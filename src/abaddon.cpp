@@ -323,6 +323,7 @@ int Abaddon::StartGTK() {
     m_main_window->signal_action_login_qr().connect(sigc::mem_fun(*this, &Abaddon::ActionLoginQR));
     m_main_window->signal_action_reload_css().connect(sigc::mem_fun(*this, &Abaddon::ActionReloadCSS));
     m_main_window->signal_action_set_status().connect(sigc::mem_fun(*this, &Abaddon::ActionSetStatus));
+    m_main_window->signal_action_quit().connect(sigc::mem_fun(*this, &Abaddon::ActionQuit));
     m_main_window->signal_action_add_recipient().connect(sigc::mem_fun(*this, &Abaddon::ActionAddRecipient));
     m_main_window->signal_action_view_pins().connect(sigc::mem_fun(*this, &Abaddon::ActionViewPins));
     m_main_window->signal_action_view_threads().connect(sigc::mem_fun(*this, &Abaddon::ActionViewThreads));
@@ -1229,10 +1230,16 @@ void Abaddon::ActionReloadCSS() {
     }
 }
 
+// Same path as the tray's Quit: Application::quit() runs signal_shutdown, so
+// settings, geometry and the discord session all go through OnShutdown as they
+// do when the window is closed normally.
+void Abaddon::ActionQuit() {
+    m_gtk_app->quit();
+}
+
 ImageManager &Abaddon::GetImageManager() {
     return m_img_mgr;
 }
-
 EmojiResource &Abaddon::GetEmojis() {
     return m_emojis;
 }

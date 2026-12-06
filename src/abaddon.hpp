@@ -74,6 +74,7 @@ public:
     bool ShowConfirm(const Glib::ustring &prompt, Gtk::Window *window = nullptr);
 
     void ActionReloadCSS();
+    void ActionQuit();
 
     ImageManager &GetImageManager();
     EmojiResource &GetEmojis();

@@ -1070,6 +1070,16 @@ menu {
     min-width: 250px;
 }
 
+/* A separator menu item is a bare separator node with no class of its own, so
+   the generic rule above draws it - edge to edge, because this sheet is the
+   whole theme and nothing supplies the inset Adwaita normally adds. Full width
+   it collides with the menu's rounded corners and reads as a table border. */
+menu separator {
+    margin: 4px 8px 4px 8px;
+    min-height: 1px;
+    background-color: #32302f;
+}
+
 popover > list,
 popover > box {
     background-color: transparent;

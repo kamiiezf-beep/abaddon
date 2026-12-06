@@ -121,6 +121,8 @@ private:
     Gtk::MenuItem m_menu_file_reload_css;
     Gtk::MenuItem m_menu_file_clear_cache;
     Gtk::CheckMenuItem m_menu_file_dump_ready;
+    Gtk::SeparatorMenuItem m_menu_file_sep_quit;
+    Gtk::MenuItem m_menu_file_quit;
 
     Gtk::MenuItem m_menu_view;
     Gtk::Menu m_menu_view_sub;
@@ -144,6 +146,7 @@ public:
     typedef sigc::signal<void> type_signal_action_login_qr;
     typedef sigc::signal<void> type_signal_action_reload_css;
     typedef sigc::signal<void> type_signal_action_set_status;
+    typedef sigc::signal<void> type_signal_action_quit;
     // this should probably be removed
     typedef sigc::signal<void, Snowflake> type_signal_action_add_recipient; // channel id
     typedef sigc::signal<void, Snowflake> type_signal_action_view_pins;     // channel id
@@ -155,6 +158,7 @@ public:
     type_signal_action_login_qr signal_action_login_qr();
     type_signal_action_reload_css signal_action_reload_css();
     type_signal_action_set_status signal_action_set_status();
+    type_signal_action_quit signal_action_quit();
     type_signal_action_add_recipient signal_action_add_recipient();
     type_signal_action_view_pins signal_action_view_pins();
     type_signal_action_view_threads signal_action_view_threads();
@@ -166,6 +170,7 @@ private:
     type_signal_action_login_qr m_signal_action_login_qr;
     type_signal_action_reload_css m_signal_action_reload_css;
     type_signal_action_set_status m_signal_action_set_status;
+    type_signal_action_quit m_signal_action_quit;
     type_signal_action_add_recipient m_signal_action_add_recipient;
     type_signal_action_view_pins m_signal_action_view_pins;
     type_signal_action_view_threads m_signal_action_view_threads;

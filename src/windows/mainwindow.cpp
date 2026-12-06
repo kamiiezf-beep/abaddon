@@ -567,9 +567,16 @@ void MainWindow::SetupMenu() {
     m_menu_file_reload_css.set_label("Reload CSS");
     m_menu_file_clear_cache.set_label("Clear file cache");
     m_menu_file_dump_ready.set_label("Dump ready message");
+    // The File menu is the only menu a signed-out user opens, and it had no way
+    // out of the application - quitting meant the tray icon, which is not shown
+    // unless [gui] hide_to_tray is set.
+    m_menu_file_quit.set_label("Quit");
+    m_menu_file_quit.add_accelerator("activate", m_accels, GDK_KEY_q, Gdk::CONTROL_MASK, Gtk::ACCEL_VISIBLE);
     m_menu_file_sub.append(m_menu_file_reload_css);
     m_menu_file_sub.append(m_menu_file_clear_cache);
     m_menu_file_sub.append(m_menu_file_dump_ready);
+    m_menu_file_sub.append(m_menu_file_sep_quit);
+    m_menu_file_sub.append(m_menu_file_quit);
 
     m_menu_view.set_label("View");
     m_menu_view.set_submenu(m_menu_view_sub);
@@ -660,6 +667,10 @@ void MainWindow::SetupMenu() {
         Abaddon::Get().GetDiscordClient().SetDumpReady(m_menu_file_dump_ready.get_active());
     });
 
+    m_menu_file_quit.signal_activate().connect([this] {
+        m_signal_action_quit.emit();
+    });
+
     m_menu_discord_add_recipient.signal_activate().connect([this] {
         m_signal_action_add_recipient.emit(GetChatActiveChannel());
     });
@@ -744,6 +755,10 @@ MainWindow::type_signal_action_reload_css MainWindow::signal_action_reload_css()
 
 MainWindow::type_signal_action_set_status MainWindow::signal_action_set_status() {
     return m_signal_action_set_status;
+}
+
+MainWindow::type_signal_action_quit MainWindow::signal_action_quit() {
+    return m_signal_action_quit;
 }
 
 MainWindow::type_signal_action_add_recipient MainWindow::signal_action_add_recipient() {

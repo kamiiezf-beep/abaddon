@@ -291,6 +291,7 @@ const settingsHeader = read("src/settings.hpp");
 const settingsBody = read("src/settings.cpp");
 const menuSource = read("src/windows/mainwindow.cpp");
 const mainWindowHeader = read("src/windows/mainwindow.hpp");
+const appSource = read("src/abaddon.cpp");
 
 // Every one of these was a real failure first: the settings existed and were
 // never written because Close() compared against the values loaded at startup,
@@ -323,6 +324,29 @@ ok(
   "an overlay child added later sits above an earlier one, so a corner added first loses its overlap to the edge"
 );
 ok("a resize is refused while maximized", /if \(is_maximized\(\)\) return false;/.test(menuSource));
+
+/* -------------------------------------------------------------------------- */
+/* quitting                                                                   */
+/* -------------------------------------------------------------------------- */
+
+section("the app can be closed without a tray icon");
+
+// The File menu is the one menu a signed-out user opens, and it held three
+// diagnostics and no exit. Quitting meant the tray icon, and the tray is only
+// created when [gui] hide_to_tray is on - so a fresh install had no quit path at
+// all beyond the window's own close button.
+ok("File has a Quit item", /m_menu_file_quit\.set_label\("Quit"\)/.test(menuSource));ok(
+  "Quit carries Ctrl+Q",
+  /m_menu_file_quit\.add_accelerator\("activate", m_accels, GDK_KEY_q, Gdk::CONTROL_MASK, Gtk::ACCEL_VISIBLE\)/.test(menuSource),
+  "an exit with no visible shortcut is the one command a user hunts for"
+);
+ok(
+  "Quit is set apart from the diagnostics",
+  menuSource.indexOf("m_menu_file_sub.append(m_menu_file_sep_quit)") > menuSource.indexOf("m_menu_file_sub.append(m_menu_file_dump_ready)") &&
+    menuSource.indexOf("m_menu_file_sub.append(m_menu_file_quit)") > menuSource.indexOf("m_menu_file_sub.append(m_menu_file_sep_quit)"),
+  "Reload CSS, Clear file cache and Dump ready message are the author's diagnostics, not the user's commands"
+);
+ok("Quit reaches the application", /void Abaddon::ActionQuit\(\) \{[\s\S]{0,200}m_gtk_app->quit\(\);/.test(appSource), "Application::quit runs signal_shutdown, which is where settings and geometry are written");
 
 /* -------------------------------------------------------------------------- */
 /* stylebook                                                                  */
