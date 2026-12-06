@@ -90,6 +90,38 @@ Three guards on that walk:
 - **the queue is keyed by basename**, so a DLL reached by two paths is copied
   once and does not loop.
 
+### The loaders get the same walk
+
+A gdk-pixbuf loader is a plugin, not a dependency of the exe: `pixbufloader_svg.dll`
+is `dlopen`ed at runtime, so `ldd` on `abaddon.exe` never reaches it and the walk
+above cannot see anything it needs. For a while the bundle shipped a working
+copy of `pixbufloader_svg.dll` with no `librsvg` next to it, and GTK aborted the
+moment a window asked for an icon-theme icon:
+
+    ensure_surface_for_gicon: assertion failed (icon_size != GTK_ICON_SIZE_INVALID)
+
+Every file the exe needed was present, so nothing caught it. `collect_deps()` is a
+function now and runs over `lib/gdk-pixbuf-2.0/<ver>/loaders/*.dll` as well. `ldd`
+prints `not found` instead of failing, so the bundler greps for the word rather
+than trusting the exit code.
+
+## Asking the CSS parser directly
+
+`GtkCssProvider` drops a rule it cannot parse and, on some errors, abandons the
+rest of the file. From outside that looks like "the last half of my stylesheet is
+ignored", and the app cannot report it either: `signal_parsing_error` is connected
+after the sheet is loaded and before the window exists, so there is nowhere to
+show the message.
+
+`tools/` has a 50-line probe that loads a stylesheet and prints the parser's
+verdict with a line number:
+
+    gcc -o csscheck csscheck.c $(pkg-config --cflags --libs gtk+-3.0)
+    ./csscheck ../themes/onyx.css
+
+It is a development tool, not part of the bundle. `tools/*.exe` is gitignored.
+
+
 ## What the bundle contains and why
 
 | Path | Reason |

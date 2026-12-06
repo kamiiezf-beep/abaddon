@@ -14,6 +14,11 @@ public:
         bool Prefetch;
         bool Autoconnect;
         bool UseKeychain;
+        // Scraped from discord.com/app once and reused, so a normal launch
+        // does no network work and shows nothing before the window is usable.
+        std::string Cookie;
+        int BuildNumber;
+        bool SetupWarned;
 
         // [gui]
         std::string MainCSS;

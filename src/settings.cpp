@@ -86,6 +86,9 @@ void SettingsManager::DefineSettings() {
     AddSetting("discord", "prefetch", false, &Settings::Prefetch);
     AddSetting("discord", "autoconnect", false, &Settings::Autoconnect);
     AddSetting("discord", "keychain", true, &Settings::UseKeychain);
+    AddSetting("discord", "cookie", ""s, &Settings::Cookie);
+    AddSetting("discord", "build_number", 0, &Settings::BuildNumber);
+    AddSetting("discord", "setup_warned", false, &Settings::SetupWarned);
 
     AddSetting("gui", "css", "main.css"s, &Settings::MainCSS);
     AddSetting("gui", "animated_guild_hover_only", true, &Settings::AnimatedGuildHoverOnly);

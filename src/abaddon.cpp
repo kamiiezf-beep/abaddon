@@ -25,6 +25,31 @@
 #include "remoteauth/remoteauthdialog.hpp"
 #include "util.hpp"
 
+#include <future>
+#include <memory>
+
+// The connection-info fetch is started once, at startup, and finished whenever
+// the two requests come back. Its state lives here rather than in Abaddon so the
+// header does not grow a dispatcher and a future that nothing else touches.
+namespace {
+
+struct StartupFetch {
+    Glib::Dispatcher Dispatcher;
+    std::shared_ptr<ConnectionInfo> Result;
+    std::shared_ptr<std::future<void>> Future;
+};
+
+StartupFetch &GetStartupFetch() {
+    // A function-local static, so it is constructed on the main thread the first
+    // time RunFirstTimeDiscordStartup() runs - which is what Glib::Dispatcher
+    // requires.
+    static StartupFetch fetch;
+    return fetch;
+}
+
+} // namespace
+
+
 #if defined(__APPLE__)
 #include <CoreFoundation/CoreFoundation.h>
 
@@ -629,44 +654,66 @@ void Abaddon::ShowUserMenu(const GdkEvent *event, Snowflake id, Snowflake guild_
 }
 
 void Abaddon::RunFirstTimeDiscordStartup() {
-    DiscordStartupDialog dlg(*m_main_window);
-    dlg.set_position(Gtk::WIN_POS_CENTER);
+    auto &settings = GetSettings();
 
-    std::optional<std::string> cookie;
-    std::optional<uint32_t> build_number;
+    // Apply whatever the previous run cached. This is the normal path: no
+    // network work, no dialog, and the window is usable the moment it is shown.
+    const bool had_cache = !settings.Cookie.empty() && settings.BuildNumber > 0;
+    if (!settings.Cookie.empty()) m_discord.SetCookie(settings.Cookie);
+    if (settings.BuildNumber > 0) m_discord.SetBuildNumber(static_cast<std::uint32_t>(settings.BuildNumber));
+    if (had_cache && settings.Autoconnect && !GetDiscordToken().empty()) ActionConnect();
 
-    dlg.signal_response().connect([&](int response) {
-        if (response == Gtk::RESPONSE_OK) {
-            cookie = dlg.GetCookie();
-            build_number = dlg.GetBuildNumber();
+    // Then refresh, quietly, in the background - the cookie rotates and the
+    // build number moves every couple of weeks, and both are cheap to re-scrape.
+    auto &fetch = GetStartupFetch();
+    fetch.Result = std::make_shared<ConnectionInfo>();
+    fetch.Future = std::make_shared<std::future<void>>();
+
+    fetch.Dispatcher.connect([this, had_cache]() {
+        auto &result = *GetStartupFetch().Result;
+        auto &settings = GetSettings();
+
+        const bool got_cookie = result.Cookie.has_value();
+        const bool got_build = result.BuildNumber.has_value();
+
+        if (got_cookie) {
+            settings.Cookie = *result.Cookie;
+            m_discord.SetCookie(settings.Cookie);
         }
+        if (got_build) {
+            settings.BuildNumber = static_cast<int>(*result.BuildNumber);
+            m_discord.SetBuildNumber(*result.BuildNumber);
+        }
+
+        const bool complete = got_cookie && got_build;
+        if (complete) {
+            // Persist now rather than only on a clean exit: the point of the
+            // cache is that the next launch does not repeat this.
+            m_settings.Close();
+            if (!had_cache && settings.Autoconnect && !GetDiscordToken().empty()) ActionConnect();
+            return;
+        }
+
+        // A scrape that fails on a machine with a working cache is not news -
+        // the cached values are still in force. Only a first run with nothing to
+        // fall back on gets told, and only once.
+        if (had_cache || settings.SetupWarned) return;
+
+        settings.SetupWarned = true;
+        m_settings.Close();
+
+        ConfirmDialog confirm(*m_main_window);
+        confirm.SetConfirmText("Discord's connection details could not be fetched. "
+                               "The client will still connect, but Discord may treat it as a browser it has not seen before. "
+                               "This is only mentioned once.");
+        confirm.SetAcceptOnly(true);
+        confirm.run();
     });
 
-    dlg.run();
-
-    Glib::signal_idle().connect_once([this, cookie, build_number]() {
-        if (cookie.has_value()) {
-            m_discord.SetCookie(*cookie);
-        } else {
-            ConfirmDialog confirm(*m_main_window);
-            confirm.SetConfirmText("Cookies could not be fetched. This may increase your chances of being flagged by Discord's anti-spam");
-            confirm.SetAcceptOnly(true);
-            confirm.run();
-        }
-
-        if (build_number.has_value()) {
-            m_discord.SetBuildNumber(*build_number);
-        } else {
-            ConfirmDialog confirm(*m_main_window);
-            confirm.SetConfirmText("Build number could not be fetched. This may increase your chances of being flagged by Discord's anti-spam");
-            confirm.SetAcceptOnly(true);
-            confirm.run();
-        }
-
-        // autoconnect
-        if (cookie.has_value() && build_number.has_value() && GetSettings().Autoconnect && !GetDiscordToken().empty()) {
-            ActionConnect();
-        }
+    *fetch.Future = std::async(std::launch::async, []() {
+        auto &fetch = GetStartupFetch();
+        *fetch.Result = FetchConnectionInfo();
+        fetch.Dispatcher.emit();
     });
 }
 

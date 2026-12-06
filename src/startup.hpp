@@ -1,26 +1,22 @@
 #pragma once
 
+#include <cstdint>
 #include <optional>
+#include <string>
 
-#include <glibmm/dispatcher.h>
-#include <gtkmm/messagedialog.h>
-
-// fetch cookies, build number async
-
-class DiscordStartupDialog : public Gtk::MessageDialog {
-public:
-    DiscordStartupDialog(Gtk::Window &window);
-
-    [[nodiscard]] std::optional<std::string> GetCookie() const;
-    [[nodiscard]] std::optional<uint32_t> GetBuildNumber() const;
-
-private:
-    void RunAsync();
-
-    void DispatchCallback();
-
-    Glib::Dispatcher m_dispatcher;
-
-    std::optional<std::string> m_cookie;
-    std::optional<uint32_t> m_build_number;
+// The two pieces of connection metadata Discord wants alongside a token: the
+// cloudflare cookies handed out by the app page, and the client build number
+// embedded in whichever sentry bundle that page currently points at.
+//
+// Both are scraped, both can fail on their own, and neither is worth blocking
+// the window for. They used to arrive through a modal dialog that ran before
+// the window was usable, and a failed scrape produced two more modals on top -
+// so a launch with no network showed nothing but three OK buttons. The values
+// are cached in settings now and refreshed in the background.
+struct ConnectionInfo {
+    std::optional<std::string> Cookie;
+    std::optional<std::uint32_t> BuildNumber;
 };
+
+// Blocking: performs two HTTPS requests. Call it from a worker thread.
+ConnectionInfo FetchConnectionInfo();

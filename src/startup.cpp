@@ -1,28 +1,18 @@
 #include "startup.hpp"
 
-#include <future>
-#include <memory>
+#include <glibmm/ustring.h>
+#include <glibmm/regex.h>
 
 #include "abaddon.hpp"
 
-DiscordStartupDialog::DiscordStartupDialog(Gtk::Window &window)
-    : Gtk::MessageDialog(window, "", false, Gtk::MESSAGE_INFO, Gtk::BUTTONS_NONE, true) {
-    m_dispatcher.connect(sigc::mem_fun(*this, &DiscordStartupDialog::DispatchCallback));
+// These three decode Discord's own page. When they break it is because the page
+// changed, not because the code is wrong, so each one returns "no idea" rather
+// than throwing: a stale scraper must not be able to stop the client starting.
 
-    property_text() = "Getting connection info...";
+namespace {
 
-    RunAsync();
-}
-
-std::optional<std::string> DiscordStartupDialog::GetCookie() const {
-    return m_cookie;
-}
-
-std::optional<uint32_t> DiscordStartupDialog::GetBuildNumber() const {
-    return m_build_number;
-}
-
-// good enough
+// Netscape cookie file format, one line per cookie, tab separated. Field 5 is
+// the name, 6 the value.
 std::optional<std::pair<std::string, std::string>> ParseCookie(const Glib::ustring &str) {
     auto regex = Glib::Regex::create("\\t");
     const std::vector<Glib::ustring> split = regex->split(str);
@@ -42,7 +32,7 @@ std::optional<Glib::ustring> GetJavascriptFileFromAppPage(const Glib::ustring &c
     return {};
 }
 
-std::optional<uint32_t> GetBuildNumberFromJSURL(const Glib::ustring &url, const std::string &cookie) {
+std::optional<std::uint32_t> GetBuildNumberFromJSURL(const Glib::ustring &url, const std::string &cookie) {
     http::request req(http::REQUEST_GET, "https://discord.com" + url);
     req.set_header("Accept-Language", "en-US,en;q=0.9");
     req.set_header("Sec-Fetch-Dest", "document");
@@ -69,6 +59,8 @@ std::optional<uint32_t> GetBuildNumberFromJSURL(const Glib::ustring &url, const 
     return {};
 }
 
+// Returns the cookie header and the app page body. The body is a by-product:
+// the build number lives in a script tag inside it.
 std::pair<std::optional<std::string>, std::string> GetCookieTask() {
     http::request req(http::REQUEST_GET, "https://discord.com/app");
     req.set_header("Accept-Language", "en-US,en;q=0.9");
@@ -83,7 +75,7 @@ std::pair<std::optional<std::string>, std::string> GetCookieTask() {
     auto res = req.execute();
     if (res.error) return {};
 
-    curl_slist *slist;
+    curl_slist *slist = nullptr;
     if (curl_easy_getinfo(req.get_curl(), CURLINFO_COOKIELIST, &slist) != CURLE_OK) {
         return {};
     }
@@ -116,24 +108,18 @@ std::pair<std::optional<std::string>, std::string> GetCookieTask() {
     return {};
 }
 
-void DiscordStartupDialog::RunAsync() {
-    auto futptr = std::make_shared<std::future<void>>();
-    *futptr = std::async(std::launch::async, [this, futptr] {
-        auto [opt_cookie, app_page] = GetCookieTask();
-        m_cookie = opt_cookie;
-        if (opt_cookie.has_value()) {
-            auto js_url = GetJavascriptFileFromAppPage(app_page);
-            if (js_url.has_value()) {
-                m_build_number = GetBuildNumberFromJSURL(*js_url, *opt_cookie);
-                if (m_build_number.has_value()) {
-                    spdlog::get("discord")->debug("Found build number: {}", *m_build_number);
-                }
-            }
-        }
-        m_dispatcher.emit();
-    });
-}
+} // namespace
 
-void DiscordStartupDialog::DispatchCallback() {
-    response(Gtk::RESPONSE_OK);
+ConnectionInfo FetchConnectionInfo() {
+    ConnectionInfo info;
+
+    auto [opt_cookie, app_page] = GetCookieTask();
+    info.Cookie = opt_cookie;
+    if (!opt_cookie.has_value()) return info;
+
+    const auto js_url = GetJavascriptFileFromAppPage(app_page);
+    if (!js_url.has_value()) return info;
+
+    info.BuildNumber = GetBuildNumberFromJSURL(*js_url, *opt_cookie);
+    return info;
 }
