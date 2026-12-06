@@ -107,6 +107,7 @@ public:
     using type_signal_action_insert_mention = sigc::signal<void, Snowflake>;
     using type_signal_action_reaction_add = sigc::signal<void, Snowflake, Glib::ustring>;
     using type_signal_action_reaction_remove = sigc::signal<void, Snowflake, Glib::ustring>;
+    using type_signal_action_connect = sigc::signal<void>;
 
     type_signal_action_message_edit signal_action_message_edit();
     type_signal_action_chat_submit signal_action_chat_submit();
@@ -115,6 +116,7 @@ public:
     type_signal_action_insert_mention signal_action_insert_mention();
     type_signal_action_reaction_add signal_action_reaction_add();
     type_signal_action_reaction_remove signal_action_reaction_remove();
+    type_signal_action_connect signal_action_connect();
 
 private:
     type_signal_action_message_edit m_signal_action_message_edit;
@@ -124,4 +126,5 @@ private:
     type_signal_action_insert_mention m_signal_action_insert_mention;
     type_signal_action_reaction_add m_signal_action_reaction_add;
     type_signal_action_reaction_remove m_signal_action_reaction_remove;
+    type_signal_action_connect m_signal_action_connect;
 };

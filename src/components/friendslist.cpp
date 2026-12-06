@@ -1,8 +1,8 @@
 #include "friendslist.hpp"
-#include <gtkmm/messagedialog.h>
 #include <gtkmm/radiobutton.h>
 #include "abaddon.hpp"
 #include "lazyimage.hpp"
+#include "../dialogs/confirm.hpp"
 #include "util.hpp"
 
 using namespace std::string_literals;
@@ -106,9 +106,9 @@ void FriendsList::OnRelationshipRemove(Snowflake id, RelationshipType type) {
 void FriendsList::OnActionAccept(Snowflake id) {
     const auto cb = [this](DiscordError code) {
         if (code != DiscordError::NONE) {
-            Gtk::MessageDialog dlg(*dynamic_cast<Gtk::Window *>(get_toplevel()), "Failed to accept", false, Gtk::MESSAGE_ERROR, Gtk::BUTTONS_OK, true);
-            dlg.set_position(Gtk::WIN_POS_CENTER);
-            dlg.run();
+            if (auto *window = dynamic_cast<Gtk::Window *>(get_toplevel())) {
+                ConfirmDialog::ShowMessage(*window, "Friends", "That friend request could not be accepted.");
+            }
         }
     };
     Abaddon::Get().GetDiscordClient().PutRelationship(id, sigc::track_obj(cb, *this));
@@ -138,9 +138,7 @@ void FriendsList::OnActionRemove(Snowflake id) {
         if (Abaddon::Get().ShowConfirm(str, window)) {
             const auto cb = [window](DiscordError code) {
                 if (code == DiscordError::NONE) return;
-                Gtk::MessageDialog dlg(*window, "Failed to remove user", false, Gtk::MESSAGE_ERROR, Gtk::BUTTONS_OK, true);
-                dlg.set_position(Gtk::WIN_POS_CENTER);
-                dlg.run();
+                ConfirmDialog::ShowMessage(*window, "Friends", "That user could not be removed.");
             };
             discord.RemoveRelationship(id, sigc::track_obj(cb, *this));
         }

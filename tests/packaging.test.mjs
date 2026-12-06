@@ -186,6 +186,42 @@ if (existsSync(exe)) {
 }
 
 /* -------------------------------------------------------------------------- */
+/* dialogs                                                                    */
+/* -------------------------------------------------------------------------- */
+
+section("dialogs are drawn by the app");
+
+// Gtk::MessageDialog with header bars enabled draws no title strip at all: the
+// message floats in an unlabelled box with a full-width OK pill under it, next
+// to windows that have a caption above a body. Every message that has a window
+// to be modal to goes through ConfirmDialog::ShowMessage instead. The three
+// that are left fire before the main window exists and pass no parent on
+// purpose, so they are the only ones allowed to stay.
+const sourceFiles = [];
+for (const dir of ["src", "src/components", "src/dialogs", "src/windows", "src/discord", "src/audio"]) {
+  if (!has(dir)) continue;
+  for (const name of readdirSync(join(root, dir))) {
+    if (/\.(cpp|hpp)$/.test(name)) sourceFiles.push(join(root, dir, name));
+  }
+}
+
+const parented = [];
+for (const file of sourceFiles) {
+  const text = readFileSync(file, "utf8");
+  for (const line of text.split("\n")) {
+    if (/Gtk::MessageDialog dlg\(\*/.test(line)) parented.push(`${file.slice(root.length + 1)}: ${line.trim()}`);
+  }
+}
+ok("no message dialog is given a parent window", parented.length === 0, parented.join("\n       "));
+
+const confirmHeader = read("src/dialogs/confirm.hpp");
+const confirmBody = read("src/dialogs/confirm.cpp");
+ok("ShowMessage is declared", /static void ShowMessage\(Gtk::Window &parent, const Glib::ustring &title, const Glib::ustring &text\)/.test(confirmHeader));
+ok("ShowMessage exists", /void ConfirmDialog::ShowMessage\(/.test(confirmBody));
+ok("ShowMessage sets the caption", /dlg\.set_title\(title\)/.test(confirmBody), "a dialog with no title has no caption strip");
+ok("ShowMessage is single-button", /dlg\.SetAcceptOnly\(true\)/.test(confirmBody));
+
+/* -------------------------------------------------------------------------- */
 /* line endings                                                               */
 /* -------------------------------------------------------------------------- */
 

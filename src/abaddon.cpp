@@ -273,29 +273,21 @@ int Abaddon::StartGTK() {
 #endif
 
     if (!m_settings.IsValid()) {
-        Gtk::MessageDialog dlg(*m_main_window, "The settings file could not be opened!", false, Gtk::MESSAGE_ERROR, Gtk::BUTTONS_OK, true);
-        dlg.set_position(Gtk::WIN_POS_CENTER);
-        dlg.run();
+        ConfirmDialog::ShowMessage(*m_main_window, "Settings", "The settings file could not be opened!");
     }
 
     if (!m_emojis.Load()) {
-        Gtk::MessageDialog dlg(*m_main_window, "The emoji file couldn't be loaded!", false, Gtk::MESSAGE_ERROR, Gtk::BUTTONS_OK, true);
-        dlg.set_position(Gtk::WIN_POS_CENTER);
-        dlg.run();
+        ConfirmDialog::ShowMessage(*m_main_window, "Emoji", "The emoji file couldn't be loaded!");
     }
 
     if (!m_discord.IsStoreValid()) {
-        Gtk::MessageDialog dlg(*m_main_window, "The Discord cache could not be created!", false, Gtk::MESSAGE_ERROR, Gtk::BUTTONS_OK, true);
-        dlg.set_position(Gtk::WIN_POS_CENTER);
-        dlg.run();
+        ConfirmDialog::ShowMessage(*m_main_window, "Cache", "The Discord cache could not be created!");
         return 1;
     }
 
 #ifdef WITH_VOICE
     if (!m_audio.OK()) {
-        Gtk::MessageDialog dlg(*m_main_window, "The audio engine could not be initialized!", false, Gtk::MESSAGE_ERROR, Gtk::BUTTONS_OK, true);
-        dlg.set_position(Gtk::WIN_POS_CENTER);
-        dlg.run();
+        ConfirmDialog::ShowMessage(*m_main_window, "Audio", "The audio engine could not be initialized!");
     }
 #endif
 
@@ -489,15 +481,10 @@ void Abaddon::DiscordOnDisconnect(bool is_reconnecting, GatewayCloseCode close_c
     m_main_window->UpdateComponents();
 
     if (close_code == GatewayCloseCode::AuthenticationFailed) {
-        Gtk::MessageDialog dlg(*m_main_window, "Discord rejected your token", false, Gtk::MESSAGE_ERROR, Gtk::BUTTONS_OK, true);
-        dlg.set_position(Gtk::WIN_POS_CENTER);
-        dlg.run();
+        ConfirmDialog::ShowMessage(*m_main_window, "Discord", "Discord rejected your token.");
     } else if (close_code != GatewayCloseCode::Normal) {
-        Gtk::MessageDialog dlg(*m_main_window,
-                               "Lost connection with Discord's gateway. Try reconnecting (code " + std::to_string(static_cast<unsigned>(close_code)) + ")",
-                               false, Gtk::MESSAGE_ERROR, Gtk::BUTTONS_OK, true);
-        dlg.set_position(Gtk::WIN_POS_CENTER);
-        dlg.run();
+        ConfirmDialog::ShowMessage(*m_main_window, "Connection lost",
+                                   "Lost connection with Discord's gateway. Try reconnecting (code " + std::to_string(static_cast<unsigned>(close_code)) + ").");
     }
 }
 
@@ -722,9 +709,7 @@ void Abaddon::ShowGuildVerificationGateDialog(Snowflake guild_id) {
     if (dlg.run() == Gtk::RESPONSE_OK) {
         const auto cb = [this](DiscordError code) {
             if (code != DiscordError::NONE) {
-                Gtk::MessageDialog dlg(*m_main_window, "Failed to accept the verification gate.", false, Gtk::MESSAGE_ERROR, Gtk::BUTTONS_OK, true);
-                dlg.set_position(Gtk::WIN_POS_CENTER);
-                dlg.run();
+                ConfirmDialog::ShowMessage(*m_main_window, "Verification", "Failed to accept the verification gate.");
             }
         };
         m_discord.AcceptVerificationGate(guild_id, dlg.GetVerificationGate(), cb);
@@ -1189,9 +1174,7 @@ void Abaddon::ActionReloadCSS() {
         m_css_provider->load_from_path(GetCSSPath("/" + GetSettings().MainCSS));
         Gtk::StyleContext::add_provider_for_screen(Gdk::Screen::get_default(), m_css_provider, GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
     } catch (Glib::Error &e) {
-        Gtk::MessageDialog dlg(*m_main_window, "css failed to load (" + e.what() + ")", false, Gtk::MESSAGE_ERROR, Gtk::BUTTONS_OK, true);
-        dlg.set_position(Gtk::WIN_POS_CENTER);
-        dlg.run();
+        ConfirmDialog::ShowMessage(*m_main_window, "Stylesheet", "The stylesheet failed to load: " + std::string(e.what()));
     }
 }
 

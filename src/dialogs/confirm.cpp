@@ -55,3 +55,12 @@ void ConfirmDialog::SetConfirmText(const Glib::ustring &text) {
 void ConfirmDialog::SetAcceptOnly(bool accept_only) {
     m_cancel.set_visible(!accept_only);
 }
+
+void ConfirmDialog::ShowMessage(Gtk::Window &parent, const Glib::ustring &title, const Glib::ustring &text) {
+    ConfirmDialog dlg(parent);
+    dlg.set_title(title);
+    dlg.SetConfirmText(text);
+    dlg.SetAcceptOnly(true);
+    dlg.set_position(Gtk::WIN_POS_CENTER_ON_PARENT);
+    dlg.run();
+}

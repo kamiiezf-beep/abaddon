@@ -5,6 +5,7 @@
 #include "chatinput.hpp"
 #include "chatlist.hpp"
 #include "constants.hpp"
+#include <gtkmm/button.h>
 #ifdef WITH_LIBHANDY
 #include "channeltabswitcherhandy.hpp"
 #endif
@@ -137,16 +138,29 @@ ChatWindow::ChatWindow() {
     auto *placeholder_title = Gtk::manage(new Gtk::Label("Nothing open"));
     placeholder_title->get_style_context()->add_class("chat-placeholder-title");
 
-    auto *placeholder_hint = Gtk::manage(new Gtk::Label("Pick a conversation from the list, or connect to Discord from the File menu."));
+    auto *placeholder_hint = Gtk::manage(new Gtk::Label("Pick a conversation from the list."));
     placeholder_hint->get_style_context()->add_class("chat-placeholder-hint");
     placeholder_hint->set_line_wrap(true);
     placeholder_hint->set_justify(Gtk::JUSTIFY_CENTER);
     placeholder_hint->set_max_width_chars(46);
 
+    // The only thing a window with nothing in it can usefully offer is the one
+    // action that fills it. Before this the empty state named the File menu and
+    // left the reader to find it.
+    auto *placeholder_action = Gtk::manage(new Gtk::Button("Connect to Discord"));
+    placeholder_action->get_style_context()->add_class("suggested-action");
+    placeholder_action->set_halign(Gtk::ALIGN_CENTER);
+    placeholder_action->set_margin_top(12);
+    placeholder_action->signal_clicked().connect([this]() {
+        m_signal_action_connect.emit();
+    });
+
     m_placeholder->add(*placeholder_title);
     m_placeholder->add(*placeholder_hint);
+    m_placeholder->add(*placeholder_action);
     placeholder_title->show();
     placeholder_hint->show();
+    placeholder_action->show();
     m_placeholder->show();
 
     m_root->set_hexpand(true);
@@ -438,4 +452,8 @@ ChatWindow::type_signal_action_reaction_add ChatWindow::signal_action_reaction_a
 
 ChatWindow::type_signal_action_reaction_remove ChatWindow::signal_action_reaction_remove() {
     return m_signal_action_reaction_remove;
+}
+
+ChatWindow::type_signal_action_connect ChatWindow::signal_action_connect() {
+    return m_signal_action_connect;
 }

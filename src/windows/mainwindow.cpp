@@ -53,6 +53,13 @@ MainWindow::MainWindow()
     auto *member_list = m_members.GetRoot();
     auto *chat = m_chat.GetRoot();
 
+    // The empty state offers one button, and it does the same thing the Discord
+    // menu does, so it goes through the same signal rather than reaching for the
+    // client itself.
+    m_chat.signal_action_connect().connect([this]() {
+        m_signal_action_connect.emit();
+    });
+
     chat->set_vexpand(true);
     chat->set_hexpand(true);
     chat->show();
