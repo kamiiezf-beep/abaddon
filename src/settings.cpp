@@ -108,6 +108,10 @@ void SettingsManager::DefineSettings() {
     AddSetting("gui", "image_embed_clamp_height", 300, &Settings::ImageEmbedClampHeight);
     AddSetting("gui", "classic_channels", false, &Settings::ClassicChannels);
 
+    AddSetting("gui", "window_width", 1200, &Settings::WindowWidth);
+    AddSetting("gui", "window_height", 800, &Settings::WindowHeight);
+    AddSetting("gui", "window_maximized", false, &Settings::WindowMaximized);
+
     AddSetting("http", "concurrent", 20, &Settings::CacheHTTPConcurrency);
     AddSetting("http", "user_agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/67.0.3396.87 Safari/537.36"s, &Settings::UserAgent);
 
@@ -209,6 +213,14 @@ void SettingsManager::Close() {
         try {
             if (!m_file.save_to_file(m_filename)) {
                 spdlog::get("ui")->error("Failed to save settings KeyFile");
+            } else {
+                // What is on disk is now what is in memory. Without this the
+                // next Close() compares against the values loaded at startup,
+                // so a setting that is toggled and then toggled back is never
+                // written and the file keeps whichever value it had in the
+                // middle - a window maximized and restored would stay maximized
+                // on the next launch.
+                m_read_settings = m_settings;
             }
         } catch (const Glib::Error &e) {
             spdlog::get("ui")->error("Failed to save settings Keyfile: {}", e.what().c_str());

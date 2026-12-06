@@ -3,6 +3,9 @@
 #include "abaddon.hpp"
 #include "util.hpp"
 
+#include <algorithm>
+#include <glibmm/main.h>
+
 MainWindow::MainWindow()
     : m_main_box(Gtk::ORIENTATION_VERTICAL)
     , m_content_box(Gtk::ORIENTATION_HORIZONTAL)
@@ -10,7 +13,11 @@ MainWindow::MainWindow()
     , m_content_members_paned(Gtk::ORIENTATION_HORIZONTAL)
     , m_left_pane(Gtk::ORIENTATION_VERTICAL)
     , m_accels(Gtk::AccelGroup::create()) {
-    set_default_size(1200, 800);
+    // Content pixels, like [gui] window_width/window_height: the title strip is
+    // added on top, and 800 here was 843 on screen, which does not fit a 768px
+    // display.
+    set_default_size(1200, 690);
+    RestoreGeometry();
     get_style_context()->add_class("app-window");
     ApplyDarkTitlebar(*this);
 
@@ -26,7 +33,10 @@ MainWindow::MainWindow()
     m_header_bar.set_show_close_button(true);
     m_header_bar.get_style_context()->add_class("app-header");
     m_header_bar.pack_start(m_menu_bar);
-    set_titlebar(m_header_bar);
+    m_header_overlay.add(m_header_bar);
+    m_header_overlay.set_hexpand(true);
+    m_header_overlay.show();
+    set_titlebar(m_header_overlay);
     m_header_bar.show();
 
     // Every Windows user expects a double click in the title strip to toggle
@@ -41,6 +51,47 @@ MainWindow::MainWindow()
         else
             maximize();
         return true;
+    });
+
+    // Remember the shape of the window. The configure event is the obvious hook
+    // and it is connected, but on Windows a window resized by the system sizing
+    // loop reports no configure event to the widget: the only path that ever
+    // fired here was the maximize. The allocation always changes, so that is
+    // what the size is read from - the content box's allocation, not the
+    // window's, because set_default_size sizes the content and GTK adds the
+    // title strip afterwards. Storing the window's own height means every
+    // launch is one titlebar taller than the last.
+    m_main_box.signal_size_allocate().connect([this](Gtk::Allocation &allocation) {
+        if (is_maximized() || m_geometry_maximized) return;
+        if (allocation.get_width() <= 0 || allocation.get_height() <= 0) return;
+        m_geometry_width = allocation.get_width();
+        m_geometry_height = allocation.get_height();
+        ScheduleGeometrySave();
+    });
+
+    signal_configure_event().connect([this](GdkEventConfigure *event) {
+        if (is_maximized() || m_geometry_maximized) return false;
+        // The configure event reports the whole window, and the content is what
+        // is restored, so this is only a fallback and only one way: it must not
+        // overwrite a value the allocation already read correctly.
+        if (m_geometry_width > 0 && m_geometry_height > 0) return false;
+        m_geometry_width = event->width;
+        m_geometry_height = event->height;
+        ScheduleGeometrySave();
+        return false;
+    });
+
+    signal_window_state_event().connect([this](GdkEventWindowState *event) {
+        if (!(event->changed_mask & GDK_WINDOW_STATE_MAXIMIZED)) return false;
+        m_geometry_maximized = (event->new_window_state & GDK_WINDOW_STATE_MAXIMIZED) != 0;
+        ScheduleGeometrySave();
+        return false;
+    });
+
+    // The close button, Alt+F4 and the tray quit all reach the window this way.
+    signal_delete_event().connect([this](GdkEventAny *) {
+        SaveGeometry();
+        return false;
     });
 
     m_content_box.set_hexpand(true);
@@ -117,7 +168,12 @@ MainWindow::MainWindow()
     m_content_members_paned.set_position(w - m_chan_content_paned.get_position() - 150);
     m_content_members_paned.show();
 
-    add(m_main_box);
+    // `set_visible` on the overlay's children plus the overlay itself is what
+    // makes them accept the press: an unrealized EventBox has no window, and an
+    // event box with no window is a rectangle that cannot see the mouse.
+    SetupResizeBorders();
+    add(m_root_overlay);
+    m_root_overlay.show();
 
     SetupMenu();
     SetupDND();
@@ -166,6 +222,137 @@ void MainWindow::UpdateMembersPaneVisibility() {
     // placeholder is.
     const bool have_channel = m_chat.GetActiveChannel().IsValid();
     m_members.GetRoot()->set_visible(have_channel && m_menu_view_members.get_active());
+}
+
+// A decorated GTK3 window still needs to be resizable, and the way GTK3 finds
+// the resize border is by asking the decoration node for its shadow extents.
+// themes/build.mjs paints a 1px border and no shadow, so that number is zero
+// and every edge drag lands on whatever widget is under it. The fix is to lay
+// strips over the frame and make the same call GTK would have made.
+void MainWindow::SetupResizeBorders() {
+    m_root_overlay.add(m_main_box);
+    m_root_overlay.set_hexpand(true);
+    m_root_overlay.set_vexpand(true);
+
+    constexpr int kEdge = 5;
+    constexpr int kCorner = 10;
+
+    // Edges first, corners last: a later overlay child sits above an earlier
+    // one, so the corners have to come after the edges they overlap.
+    AddResizeBorder(m_root_overlay, Gdk::WINDOW_EDGE_WEST, Gtk::ALIGN_START, Gtk::ALIGN_FILL, kEdge, -1);
+    AddResizeBorder(m_root_overlay, Gdk::WINDOW_EDGE_EAST, Gtk::ALIGN_END, Gtk::ALIGN_FILL, kEdge, -1);
+    AddResizeBorder(m_root_overlay, Gdk::WINDOW_EDGE_SOUTH, Gtk::ALIGN_FILL, Gtk::ALIGN_END, -1, kEdge);
+    // The titlebar is not part of the window's content area, which is why the
+    // top edge has to be caught on a strip laid over the header instead.
+    AddResizeBorder(m_header_overlay, Gdk::WINDOW_EDGE_NORTH, Gtk::ALIGN_FILL, Gtk::ALIGN_START, -1, kEdge);
+
+    AddResizeBorder(m_header_overlay, Gdk::WINDOW_EDGE_NORTH_WEST, Gtk::ALIGN_START, Gtk::ALIGN_START, kCorner, kCorner);
+    AddResizeBorder(m_header_overlay, Gdk::WINDOW_EDGE_NORTH_EAST, Gtk::ALIGN_END, Gtk::ALIGN_START, kCorner, kCorner);
+    AddResizeBorder(m_root_overlay, Gdk::WINDOW_EDGE_SOUTH_WEST, Gtk::ALIGN_START, Gtk::ALIGN_END, kCorner, kCorner);
+    AddResizeBorder(m_root_overlay, Gdk::WINDOW_EDGE_SOUTH_EAST, Gtk::ALIGN_END, Gtk::ALIGN_END, kCorner, kCorner);
+}
+
+void MainWindow::AddResizeBorder(Gtk::Overlay &overlay, Gdk::WindowEdge edge, Gtk::Align halign, Gtk::Align valign, int width, int height) {
+    auto &box = m_resize_borders[m_resize_border_count++];
+    box.set_halign(halign);
+    box.set_valign(valign);
+    box.set_size_request(width, height);
+    box.set_events(Gdk::BUTTON_PRESS_MASK);
+    // An event box with a visible window would paint a rectangle over the
+    // frame it is covering; the window is still there with it off, which is
+    // all the event needs.
+    box.set_visible_window(false);
+
+    box.signal_button_press_event().connect([this, edge](GdkEventButton *event) {
+        if (event->button != 1) return false;
+        // A maximized window has no edges to drag, and begin_resize_drag on one
+        // puts GTK into a state it will not come out of on its own.
+        if (is_maximized()) return false;
+        begin_resize_drag(edge, event->button,
+                          static_cast<int>(event->x_root), static_cast<int>(event->y_root), event->time);
+        return true;
+    });
+
+    // The cursor is the only affordance telling a user the frame is grabbable,
+    // and it is set on the box's own GdkWindow because the pointer is over the
+    // box rather than over the window.
+    box.signal_realize().connect([&box, edge]() {
+        if (!box.get_window()) return;
+        auto display = Gdk::Display::get_default();
+        if (!display) return;
+
+        Gdk::CursorType type = Gdk::SB_V_DOUBLE_ARROW;
+        switch (edge) {
+            case Gdk::WINDOW_EDGE_EAST:
+            case Gdk::WINDOW_EDGE_WEST:
+                type = Gdk::SB_H_DOUBLE_ARROW;
+                break;
+            case Gdk::WINDOW_EDGE_NORTH_WEST:
+                type = Gdk::TOP_LEFT_CORNER;
+                break;
+            case Gdk::WINDOW_EDGE_NORTH_EAST:
+                type = Gdk::TOP_RIGHT_CORNER;
+                break;
+            case Gdk::WINDOW_EDGE_SOUTH_WEST:
+                type = Gdk::BOTTOM_LEFT_CORNER;
+                break;
+            case Gdk::WINDOW_EDGE_SOUTH_EAST:
+                type = Gdk::BOTTOM_RIGHT_CORNER;
+                break;
+            default:
+                break;
+        }
+        box.get_window()->set_cursor(Gdk::Cursor::create(display, type));
+    });
+
+    overlay.add_overlay(box);
+    box.show();
+}
+
+void MainWindow::RestoreGeometry() {
+    const auto &settings = Abaddon::Get().GetSettings();
+
+    // The saved size can belong to a monitor that is not here any more, and
+    // set_default_size accepts 4000x3000 on a 1366x768 screen without complaint.
+    // These are content pixels: the title strip and the 1px border are added on
+    // top of them, so the screen limit has to leave room for both.
+    constexpr int kChrome = 48;
+    int width = std::clamp(settings.WindowWidth, 420, 8000);
+    int height = std::clamp(settings.WindowHeight, 300, 8000);
+    if (auto screen = Gdk::Screen::get_default()) {
+        width = std::min(width, screen->get_width() - 2);
+        height = std::min(height, screen->get_height() - kChrome);
+    }
+
+    set_default_size(width, height);
+    m_geometry_width = width;
+    m_geometry_height = height;
+    m_geometry_maximized = settings.WindowMaximized;
+    if (m_geometry_maximized) maximize();
+}
+
+void MainWindow::ScheduleGeometrySave() {
+    if (m_geometry_timer.connected()) m_geometry_timer.disconnect();
+    m_geometry_timer = Glib::signal_timeout().connect([this]() {
+        return SaveGeometry();
+    }, 700);
+}
+
+bool MainWindow::SaveGeometry() {
+    auto &settings = Abaddon::Get().GetSettings();
+    if (settings.WindowWidth == m_geometry_width &&
+        settings.WindowHeight == m_geometry_height &&
+        settings.WindowMaximized == m_geometry_maximized) {
+        return false;
+    }
+
+    settings.WindowWidth = m_geometry_width;
+    settings.WindowHeight = m_geometry_height;
+    settings.WindowMaximized = m_geometry_maximized;
+    // Written now rather than only on a clean exit: a crash, a kill or a logout
+    // should not cost the window size.
+    Abaddon::Get().SaveSettings();
+    return false;
 }
 
 Snowflake MainWindow::GetChatActiveChannel() const {

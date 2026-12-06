@@ -277,6 +277,48 @@ What that does **not** cover: whether the build configures, whether the DLL
 closure is complete, whether the theme renders, whether the app opens. Those
 need the first real run.
 
+## Two things about the window frame that only show up at runtime
+
+**A themed CSD window has no resize border.** GTK3 asks the decoration node
+for its shadow extents and uses that number as the width of the draggable
+frame; `themes/build.mjs` paints a 1px border and no shadow, so the number is
+zero and every edge drag lands on the widget underneath. `MainWindow` lays
+eight `Gtk::EventBox` strips over the frame — five pixels for the edges, ten
+for the corners — and calls `begin_resize_drag` with the edge under the press.
+The top strip lives on a `Gtk::Overlay` wrapped around the header bar, because
+a titlebar is not part of the window's content area and an overlay added to the
+content cannot reach it. Corners are added after edges: a later overlay child
+sits above an earlier one, and the reverse order gives the edges the corners.
+
+**A resize by the system sizing loop delivers no configure event.** Watching
+for `Gtk::Window::signal_configure_event` catches the maximize and nothing
+else, so the saved size never changed after a drag. The size is read from
+`m_main_box.signal_size_allocate` instead, which fires for every allocation,
+and the configure handler is kept as a fallback. A maximized window reports the
+screen there too, so both handlers bail while `is_maximized()` is true or the
+saved state says maximized — otherwise the maximized size becomes the size
+that is restored on the next launch.
+
+**`set_default_size` sizes the content, and the height you can read is the
+window.** Saving `get_height()` and handing it back to `set_default_size` makes
+each launch one title strip taller than the last — 662, then 705, then 748 —
+until the window is off the screen. The saved pair is the content box's
+allocation, which is why `[gui] window_width=1018 window_height=619` comes back
+as a 1020x662 window: 1018 + the 1px border each side, 619 + the 41px title
+strip and the border. That is also why the screen clamp in `RestoreGeometry`
+reserves 48px instead of the full height.
+
+Both were verified by moving the real window with synthetic input and reading
+the rectangle back: right, bottom, left, top and the bottom-right corner each
+changed the window, and the width and height were in `abaddon.ini` two seconds
+later.
+
+Then there is the notice. The one-time "connection details could not be
+fetched" dialog is modal, so a probe that clicks the wrong place leaves it open
+and every later synthetic click goes nowhere. Every resize run after the first
+one looked broken for that reason alone. Put `setup_warned=true` in `[discord]`
+before probing anything.
+
 ## If the first run fails
 
 | Symptom | Likely cause |

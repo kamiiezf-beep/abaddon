@@ -9,6 +9,10 @@
 #include <gtkmm/menubar.h>
 #include <gtkmm/checkmenuitem.h>
 #include <gtkmm/headerbar.h>
+#include <gtkmm/overlay.h>
+#include <gtkmm/eventbox.h>
+#include <gdkmm/cursor.h>
+#include <gdkmm/display.h>
 
 class MainWindow : public Gtk::Window {
 public:
@@ -53,6 +57,30 @@ private:
     // View > Members preference is kept in the menu item, so this consults it
     // rather than overriding it.
     void UpdateMembersPaneVisibility();
+
+    // Window geometry. Saved 700ms after the last resize and again on the way
+    // out, because a window that forgets its size every launch is a window that
+    // has to be resized every launch.
+    void RestoreGeometry();
+    void ScheduleGeometrySave();
+    bool SaveGeometry();
+    sigc::connection m_geometry_timer;
+    int m_geometry_width = 0;
+    int m_geometry_height = 0;
+    bool m_geometry_maximized = false;
+
+    // A decorated GTK3 window has no pixels to grab on Windows: GTK derives the
+    // resize border from the shadow width of the decoration node, and this theme
+    // paints no shadow (it draws its own 1px border instead), so the border is
+    // zero pixels wide and every edge drag lands on the content. Eight thin
+    // event boxes laid over the frame call begin_resize_drag, which is the same
+    // call GTK makes from its own border hit-test.
+    void SetupResizeBorders();
+    void AddResizeBorder(Gtk::Overlay &overlay, Gdk::WindowEdge edge, Gtk::Align halign, Gtk::Align valign, int width, int height);
+    Gtk::Overlay m_root_overlay;
+    Gtk::Overlay m_header_overlay;
+    Gtk::EventBox m_resize_borders[8];
+    int m_resize_border_count = 0;
 
     void HandleDroppedURIs(const Gtk::SelectionData &selection);
 

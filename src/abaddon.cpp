@@ -581,6 +581,10 @@ SettingsManager::Settings &Abaddon::GetSettings() {
     return m_settings.GetSettings();
 }
 
+void Abaddon::SaveSettings() {
+    m_settings.Close();
+}
+
 Glib::RefPtr<Gtk::CssProvider> Abaddon::GetStyleProvider() {
     return m_css_provider;
 }

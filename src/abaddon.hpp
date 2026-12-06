@@ -103,6 +103,12 @@ public:
 
     SettingsManager::Settings &GetSettings();
 
+    // Writes every setting that differs from what was read, right now. The
+    // normal path is a Close() on the way out; this exists for the handful of
+    // values that are worth keeping even if the process does not get a clean
+    // exit - the cached Discord details and the window geometry.
+    void SaveSettings();
+
     Glib::RefPtr<Gtk::CssProvider> GetStyleProvider();
 
     void ShowUserMenu(const GdkEvent *event, Snowflake id, Snowflake guild_id);

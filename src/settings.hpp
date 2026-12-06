@@ -38,6 +38,11 @@ public:
         int ImageEmbedClampWidth;
         int ImageEmbedClampHeight;
         bool ClassicChannels;
+        // Restored on the next launch. A maximized window keeps the last
+        // restored size in the first two, so unmaximizing returns to it.
+        int WindowWidth;
+        int WindowHeight;
+        bool WindowMaximized;
 
         // [http]
         int CacheHTTPConcurrency;

@@ -222,6 +222,48 @@ ok("ShowMessage sets the caption", /dlg\.set_title\(title\)/.test(confirmBody), 
 ok("ShowMessage is single-button", /dlg\.SetAcceptOnly\(true\)/.test(confirmBody));
 
 /* -------------------------------------------------------------------------- */
+/* window frame                                                               */
+/* -------------------------------------------------------------------------- */
+
+section("the window remembers and can be resized");
+
+const settingsHeader = read("src/settings.hpp");
+const settingsBody = read("src/settings.cpp");
+const mainWindowSource = read("src/windows/mainwindow.cpp");
+const mainWindowHeader = read("src/windows/mainwindow.hpp");
+
+// Every one of these was a real failure first: the settings existed and were
+// never written because Close() compared against the values loaded at startup,
+// the size was read from a configure event that the system sizing loop never
+// delivered, and the frame had no resize border at all because the theme paints
+// no shadow for GTK to measure.
+ok("geometry has three settings", (settingsBody.match(/AddSetting\("gui", "window_(width|height|maximized)"/g) || []).length === 3);
+ok("geometry settings have fields", /int WindowWidth;/.test(settingsHeader) && /int WindowHeight;/.test(settingsHeader) && /bool WindowMaximized;/.test(settingsHeader));
+ok(
+  "a successful save snapshots what was written",
+  /m_read_settings = m_settings;/.test(settingsBody),
+  "without the snapshot, a value toggled and toggled back is never written at all"
+);
+ok("the size is recorded from the allocation", /m_main_box\.signal_size_allocate\(\)\.connect/.test(mainWindowSource), "a window resized by the system reports no configure event here");
+ok(
+  "the recorded size is content, not window",
+  !/^\s*signal_size_allocate\(\)\.connect/m.test(mainWindowSource),
+  "set_default_size sizes the content and GTK adds the title strip on top of it, so saving the window's own height makes every launch one titlebar taller"
+);
+ok("a maximized size is never stored as the restored size", /if \(is_maximized\(\) \|\| m_geometry_maximized\) return;/.test(mainWindowSource));
+ok("the restored size is clamped to the screen", /std::min\(height, screen->get_height\(\) - kChrome\)/.test(mainWindowSource), "a saved content size has to leave room for the title strip and the border");
+
+ok("the frame has resize borders", /begin_resize_drag\(edge/.test(mainWindowSource));
+ok("there are eight of them", /Gtk::EventBox m_resize_borders\[8\];/.test(mainWindowHeader));
+ok("the top strip is on the header", /AddResizeBorder\(m_header_overlay, Gdk::WINDOW_EDGE_NORTH,/.test(mainWindowSource));
+ok(
+  "corners are added after the edges",
+  mainWindowSource.indexOf("Gdk::WINDOW_EDGE_NORTH_WEST") > mainWindowSource.indexOf("Gdk::WINDOW_EDGE_SOUTH,"),
+  "an overlay child added later sits above an earlier one, so a corner added first loses its overlap to the edge"
+);
+ok("a resize is refused while maximized", /if \(is_maximized\(\)\) return false;/.test(mainWindowSource));
+
+/* -------------------------------------------------------------------------- */
 /* line endings                                                               */
 /* -------------------------------------------------------------------------- */
 
