@@ -119,14 +119,51 @@ ChatWindow::ChatWindow() {
     });
 
     m_main->show();
+
+    // Upstream puts the chat column on screen whether or not anything is open in
+    // it, so a window with no channel is a black rectangle with a composer at the
+    // bottom and no hint about why. The stack gives that column something to hide
+    // behind: the placeholder until SetActiveChannel() has a channel to show.
+    m_root = Gtk::manage(new Gtk::Stack);
+    m_placeholder = Gtk::manage(new Gtk::Box(Gtk::ORIENTATION_VERTICAL));
+
+    m_placeholder->get_style_context()->add_class("chat-placeholder");
+    m_placeholder->set_halign(Gtk::ALIGN_CENTER);
+    m_placeholder->set_valign(Gtk::ALIGN_CENTER);
+    m_placeholder->set_hexpand(true);
+    m_placeholder->set_vexpand(true);
+    m_placeholder->set_spacing(6);
+
+    auto *placeholder_title = Gtk::manage(new Gtk::Label("Nothing open"));
+    placeholder_title->get_style_context()->add_class("chat-placeholder-title");
+
+    auto *placeholder_hint = Gtk::manage(new Gtk::Label("Pick a conversation from the list, or connect to Discord from the File menu."));
+    placeholder_hint->get_style_context()->add_class("chat-placeholder-hint");
+    placeholder_hint->set_line_wrap(true);
+    placeholder_hint->set_justify(Gtk::JUSTIFY_CENTER);
+    placeholder_hint->set_max_width_chars(46);
+
+    m_placeholder->add(*placeholder_title);
+    m_placeholder->add(*placeholder_hint);
+    placeholder_title->show();
+    placeholder_hint->show();
+    m_placeholder->show();
+
+    m_root->set_hexpand(true);
+    m_root->set_vexpand(true);
+    m_root->add(*m_main);
+    m_root->add(*m_placeholder);
+    m_root->set_visible_child(*m_placeholder);
+    m_root->show();
 }
 
 Gtk::Widget *ChatWindow::GetRoot() const {
-    return m_main;
+    return m_root;
 }
 
 void ChatWindow::Clear() {
     m_chat->Clear();
+    m_root->set_visible_child(*m_placeholder);
 }
 
 void ChatWindow::SetMessages(const std::vector<Message> &msgs) {
@@ -141,6 +178,8 @@ void ChatWindow::SetActiveChannel(Snowflake id) {
     m_rate_limit_indicator->SetActiveChannel(id);
     if (m_is_replying) StopReplying();
     if (m_is_editing) StopEditing();
+
+    m_root->set_visible_child(*m_main);
 
 #ifdef WITH_LIBHANDY
     m_tab_switcher->ReplaceActiveTab(id);

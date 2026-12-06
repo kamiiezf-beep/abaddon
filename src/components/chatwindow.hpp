@@ -2,6 +2,7 @@
 #include <string>
 #include <set>
 #include <gtkmm/eventbox.h>
+#include <gtkmm/stack.h>
 #include "discord/discord.hpp"
 #include "discord/chatsubmitparams.hpp"
 #include "completer.hpp"
@@ -75,6 +76,11 @@ protected:
     Gtk::Box *m_main;
     // Gtk::ListBox *m_list;
     // Gtk::ScrolledWindow *m_scroll;
+
+    // The column above is only shown once a channel is open; before that the
+    // stack shows m_placeholder instead. See the note in the constructor.
+    Gtk::Stack *m_root;
+    Gtk::Box *m_placeholder;
 
     Gtk::EventBox m_topic; // todo probably make everything else go on the stack
     Gtk::Label m_topic_text;

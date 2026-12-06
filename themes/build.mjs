@@ -560,6 +560,26 @@ button.destructive-action {
     color: ${p.idle};
 }
 
+/* ---- the empty chat area ---- */
+
+/* A window with no channel open used to be a black rectangle with a composer
+   at the bottom. Quiet, centred, and the same word whether the client is
+   connected or not, because both states mean the same thing to the reader. */
+.chat-placeholder {
+    background-color: transparent;
+}
+
+.chat-placeholder-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: ${p.muted};
+}
+
+.chat-placeholder-hint {
+    font-size: 12px;
+    color: ${p.dim};
+}
+
 /* ---- voice ---- */
 
 .voice-info {

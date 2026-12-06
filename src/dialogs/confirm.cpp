@@ -6,11 +6,28 @@ ConfirmDialog::ConfirmDialog(Gtk::Window &parent)
     , m_ok("OK")
     , m_cancel("Cancel")
     , m_bbox(Gtk::ORIENTATION_HORIZONTAL) {
-    set_default_size(300, 50);
+    set_default_size(360, -1);
     get_style_context()->add_class("app-window");
     get_style_context()->add_class("app-popup");
 
     m_label.set_text("Are you sure?");
+    // Without a wrap width a long message makes the dialog as wide as the text,
+    // which on this window meant a 900px bar for one sentence. width_chars and
+    // max_width_chars are both set so the label reports the same natural size
+    // in both passes of GTK's height-for-width; with only one of them the
+    // dialog comes back several hundred pixels taller than its contents.
+    m_label.set_line_wrap(true);
+    m_label.set_width_chars(48);
+    m_label.set_max_width_chars(48);
+    m_label.set_xalign(0.0f);
+    m_label.set_valign(Gtk::ALIGN_START);
+
+    m_layout.set_valign(Gtk::ALIGN_START);
+    m_layout.set_margin_top(14);
+    m_layout.set_margin_bottom(14);
+    m_layout.set_margin_start(16);
+    m_layout.set_margin_end(16);
+    m_layout.set_spacing(14);
 
     m_ok.signal_clicked().connect([&]() {
         response(Gtk::RESPONSE_OK);
