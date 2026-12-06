@@ -172,8 +172,9 @@ $launcher = $launcher -replace "PIXBUF_VERSION", $pixbufVersion
 Ok "no Abaddon-THEME placeholder survived" (-not $launcher.Contains("Abaddon-THEME")) ""
 Ok "no PIXBUF_VERSION placeholder survived" (-not $launcher.Contains("PIXBUF_VERSION")) ""
 
-# The bundler runs unix2dos. cmd.exe tolerates LF until it does not, and this
-# file has no other form of delivery, so CRLF is part of the contract.
+# The bundler converts both launchers to CRLF itself. cmd.exe tolerates LF until
+# it does not, and this file has no other form of delivery, so CRLF is part of
+# the contract.
 $crlf = $launcher -replace "`r?`n", "`r`n"
 
 # ---- a fake bundle ---------------------------------------------------------

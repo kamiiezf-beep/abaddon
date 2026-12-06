@@ -1,0 +1,245 @@
+// The failures that cost the most time, turned into checks.
+//
+//   node tests/packaging.test.mjs
+//
+// Every one of these is a bug that shipped or nearly shipped, and each was found
+// by looking at a screen or at an artifact rather than by reading code:
+//
+//   1. a `/*` inside a CSS comment, which closes the comment early and turns the
+//      rest of it into selectors GTK silently drops,
+//   2. a bundle whose `res/` was the outer repository folder, so emojis.db sat in
+//      `res/res/` and the app logged a parse warning on every start,
+//   3. a CMake self-shim that a second configure adopted as the real submodule,
+//   4. an exe linked as a console binary, so a black window sat behind the app,
+//   5. batch files that were supposed to be CRLF and were not, because the tool
+//      that converted them was behind a `command -v` guard and not installed,
+//   6. a test suite that exists and never runs, because run-all.ps1 does not
+//      name it.
+//
+// Nothing here needs a compiler, GTK, or a network. Where a claim is about the
+// built bundle, the bundle is inspected if it is present and skipped if it is
+// not, because `dist/` is generated.
+
+import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
+import { dirname, join, basename } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, "..");
+const read = (rel) => readFileSync(join(root, rel), "utf8");
+const has = (rel) => existsSync(join(root, rel));
+
+let checks = 0;
+let failures = 0;
+
+function ok(label, condition, detail) {
+  checks++;
+  if (condition) {
+    console.log(`  ok   ${label}`);
+    return;
+  }
+  failures++;
+  console.log(`  FAIL ${label}${detail ? `\n       ${detail}` : ""}`);
+}
+
+function section(name) {
+  console.log("");
+  console.log(`  == ${name}`);
+}
+
+/* -------------------------------------------------------------------------- */
+/* stylesheets                                                                */
+/* -------------------------------------------------------------------------- */
+
+section("the stylesheets are parseable");
+
+// CSS has block comments and no nesting: the first `*/` closes whatever opened
+// first. A `/*` written inside a comment is therefore not a nested comment, it is
+// four literal characters - and the first inner `*/` ends the comment, leaving
+// the prose that followed to be parsed as selectors.
+function commentFaults(text) {
+  const faults = [];
+  let depth = 0;
+  let line = 1;
+  let openLine = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === "\n") line++;
+    if (text.startsWith("/*", i) && depth > 0) {
+      faults.push(`line ${line}: a second /* inside the comment opened on line ${openLine}`);
+      i++;
+      continue;
+    }
+    if (text.startsWith("/*", i)) {
+      depth = 1;
+      openLine = line;
+      i++;
+      continue;
+    }
+    if (text.startsWith("*/", i)) {
+      if (depth === 0) faults.push(`line ${line}: */ with no comment open`);
+      depth = 0;
+      i++;
+      continue;
+    }
+  }
+  if (depth > 0) faults.push(`the comment opened on line ${openLine} is never closed`);
+  return faults;
+}
+
+const sheets = readdirSync(join(root, "themes")).filter((f) => f.endsWith(".css")).sort();
+ok("six themes are present", sheets.length === 6, `found ${sheets.join(", ")}`);
+
+for (const sheet of sheets) {
+  const faults = commentFaults(readFileSync(join(root, "themes", sheet), "utf8"));
+  ok(`${sheet} has no nested or unclosed comment`, faults.length === 0, faults.join("\n       "));
+}
+
+// The generator writes the same sheets, and a comment fault in the template
+// string reaches every palette at once. Checking the sheet covers it.
+
+/* -------------------------------------------------------------------------- */
+/* resources                                                                  */
+/* -------------------------------------------------------------------------- */
+
+section("the resources are flattened");
+
+const bundler = read("ci/make-msys2-release.sh");
+
+// The repository has res/ (fonts, sound, the theme source) and res/res/ (what
+// upstream installs next to css/). Only the inner one is the app's resource root.
+ok(
+  "the bundler copies the inner res",
+  bundler.includes('cp -r "$ROOT/res/res/." "$OUT/res/"'),
+  "expected: cp -r \"$ROOT/res/res/.\" \"$OUT/res/\""
+);
+ok(
+  "the bundler does not copy the outer res",
+  !/cp\s+-r\s+"\$ROOT\/res\/\.?"\s+"\$OUT\/res/.test(bundler),
+  "the outer res/ carries fonts/, sound/ and res/res/, none of which belong in res/"
+);
+ok(
+  "fonts land at the bundle root, not under res",
+  bundler.includes('cp -r "$ROOT/res/fonts" "$OUT/fonts"'),
+  "the app builds its fontconfig from ./fonts"
+);
+
+if (has("dist/Abaddon")) {
+  const resDir = join(root, "dist", "Abaddon", "res");
+  ok("the bundle has a res folder", existsSync(resDir));
+  ok("emojis.db is directly in res", existsSync(join(resDir, "emojis.db")), "this is the file the app opens");
+  ok("there is no res/res in the bundle", !existsSync(join(resDir, "res")), "a nested res means the outer folder was copied");
+  ok("fonts are at the bundle root", existsSync(join(root, "dist", "Abaddon", "fonts")));
+} else {
+  console.log("  --   dist/Abaddon is absent; the bundle checks are static");
+}
+
+/* -------------------------------------------------------------------------- */
+/* the mlspp shim                                                             */
+/* -------------------------------------------------------------------------- */
+
+section("the submodule shim cannot outlive itself");
+
+const cmake = read("CMakeLists.txt");
+
+// mlspp is a submodule with no config package. CMakeLists writes a one-line shim
+// into the build directory and finds that. CMake caches MLSPP_DIR on the first
+// configure, so the second configure skips the fallback, finds the shim, and
+// records the shim as the real dependency. Every later build then links against
+// a directory that the build itself owns.
+ok("the guard looks at the cache", /if\s*\(DEFINED MLSPP_DIR AND MLSPP_DIR MATCHES "\^\$\{CMAKE_BINARY_DIR\}"\)/.test(cmake), "expected a DEFINED + MATCHES test against CMAKE_BINARY_DIR");
+ok("the guard unsets MLSPP_DIR", /unset\(MLSPP_DIR CACHE\)/.test(cmake));
+ok("the guard unsets MLSPP_FOUND", /unset\(MLSPP_FOUND CACHE\)/.test(cmake));
+ok(
+  "the guard runs before find_package(mlspp)",
+  cmake.indexOf("unset(MLSPP_FOUND CACHE)") < cmake.indexOf("if (NOT MLSPP_FOUND)"),
+  "unsetting after the find has no effect"
+);
+
+/* -------------------------------------------------------------------------- */
+/* no console                                                                 */
+/* -------------------------------------------------------------------------- */
+
+section("the exe opens no console");
+
+ok("the target is declared WIN32", /add_executable\(\s*abaddon\s+WIN32\b/.test(cmake), "expected add_executable(abaddon WIN32 ...)");
+
+// The subsystem field is 68 bytes into the optional header for both PE32 and
+// PE32+, which is the only reliable way to tell a GUI binary from a console one.
+function peSubsystem(path) {
+  const buf = readFileSync(path);
+  if (buf.length < 0x40 || buf.readUInt16LE(0) !== 0x5a4d) return null;
+  const pe = buf.readUInt32LE(0x3c);
+  if (buf.toString("latin1", pe, pe + 4) !== "PE\0\0") return null;
+  const optional = pe + 4 + 20;
+  const magic = buf.readUInt16LE(optional);
+  if (magic !== 0x10b && magic !== 0x20b) return null;
+  return buf.readUInt16LE(optional + 68);
+}
+
+const exe = join(root, "dist", "Abaddon", "abaddon.exe");
+if (existsSync(exe)) {
+  const subsystem = peSubsystem(exe);
+  ok("the bundled exe reports subsystem 2 (Windows GUI)", subsystem === 2, `read ${subsystem}`);
+} else {
+  console.log("  --   dist/Abaddon/abaddon.exe is absent; the subsystem is unchecked");
+}
+
+/* -------------------------------------------------------------------------- */
+/* line endings                                                               */
+/* -------------------------------------------------------------------------- */
+
+section("the launchers are CRLF");
+
+ok(
+  "the bundler does not depend on unix2dos",
+  !/command -v unix2dos/.test(bundler),
+  "unix2dos is the optional dos2unix package; a guarded call ships LF when it is missing"
+);
+ok("the bundler converts with sed", /sed -i 's\/\$\/\\r\/'/.test(bundler), "expected sed -i 's/$/\\r/'");
+ok("the bundler verifies the conversion", /crs=\$\(grep -c \$'\\r'/.test(bundler), "the conversion has to fail the build, not warn");
+
+function lineEndings(path) {
+  const bytes = readFileSync(path);
+  let crlf = 0;
+  let loneLf = 0;
+  for (let i = 0; i < bytes.length; i++) {
+    if (bytes[i] !== 10) continue;
+    if (i > 0 && bytes[i - 1] === 13) crlf++;
+    else loneLf++;
+  }
+  return { crlf, loneLf };
+}
+
+for (const name of ["run.bat", "run-console.bat"]) {
+  const path = join(root, "dist", "Abaddon", name);
+  if (!existsSync(path)) {
+    console.log(`  --   dist/Abaddon/${name} is absent; not checked`);
+    continue;
+  }
+  const { crlf, loneLf } = lineEndings(path);
+  ok(`${name} is entirely CRLF`, loneLf === 0 && crlf > 0, `${crlf} CRLF, ${loneLf} bare LF`);
+}
+
+/* -------------------------------------------------------------------------- */
+/* no suite goes unregistered                                                 */
+/* -------------------------------------------------------------------------- */
+
+section("every suite is registered");
+
+const runner = read("tests/run-all.ps1");
+const suites = [
+  ...readdirSync(join(root, "tests")).filter((f) => /\.test\.(mjs|ps1)$/.test(f)).map((f) => `tests/${f}`),
+  ...readdirSync(join(root, "themes", "tests")).filter((f) => /\.test\.(mjs|ps1)$/.test(f)).map((f) => `themes/tests/${f}`),
+].sort();
+
+ok("suites were found", suites.length >= 8, `found ${suites.length}`);
+for (const suite of suites) {
+  // run-all.ps1 names each file by path, sometimes with a Join-Path and a folder,
+  // so the basename is what is matched rather than the literal string.
+  ok(`${suite} runs`, runner.includes(basename(suite)), "add it to tests/run-all.ps1");
+}
+
+console.log("");
+console.log(`  checks: ${checks}   failures: ${failures}`);
+process.exit(failures === 0 ? 0 : 1);

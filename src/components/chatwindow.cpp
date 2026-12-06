@@ -163,6 +163,10 @@ Gtk::Widget *ChatWindow::GetRoot() const {
 
 void ChatWindow::Clear() {
     m_chat->Clear();
+    // Nothing is open now, which is what the placeholder says. The active
+    // channel is reset with it so callers that ask "is a conversation open"
+    // (MainWindow::UpdateMembersPaneVisibility, for one) get a truthful answer.
+    m_active_channel = Snowflake::Invalid;
     m_root->set_visible_child(*m_placeholder);
 }
 

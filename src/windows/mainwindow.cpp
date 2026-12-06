@@ -114,6 +114,7 @@ MainWindow::MainWindow()
 
     SetupMenu();
     SetupDND();
+    UpdateMembersPaneVisibility();
 }
 
 void MainWindow::UpdateComponents() {
@@ -125,6 +126,7 @@ void MainWindow::UpdateComponents() {
     } else {
         m_members.UpdateMemberList();
     }
+    UpdateMembersPaneVisibility();
     UpdateChannelListing();
 }
 
@@ -148,6 +150,15 @@ void MainWindow::UpdateChatActiveChannel(Snowflake id, bool expand_to) {
     m_members.SetActiveChannel(id);
     m_channel_list.SetActiveChannel(id, expand_to);
     m_content_stack.set_visible_child("chat");
+    UpdateMembersPaneVisibility();
+}
+
+void MainWindow::UpdateMembersPaneVisibility() {
+    // Clearing the chat sets the active channel to Invalid, so this is the same
+    // question as "is a conversation open" and it is answered the same way the
+    // placeholder is.
+    const bool have_channel = m_chat.GetActiveChannel().IsValid();
+    m_members.GetRoot()->set_visible(have_channel && m_menu_view_members.get_active());
 }
 
 Snowflake MainWindow::GetChatActiveChannel() const {
@@ -427,7 +438,7 @@ void MainWindow::SetupMenu() {
     });
 
     m_menu_view_members.signal_activate().connect([this]() {
-        m_members.GetRoot()->set_visible(m_menu_view_members.get_active());
+        UpdateMembersPaneVisibility();
     });
 
 #ifdef WITH_LIBHANDY

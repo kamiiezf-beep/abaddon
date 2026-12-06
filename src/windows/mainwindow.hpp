@@ -48,6 +48,12 @@ private:
     void SetupMenu();
     void SetupDND();
 
+    // The member column is only meaningful while a channel is open; with none,
+    // it is a hairline and 150px of nothing next to the empty-state text. The
+    // View > Members preference is kept in the menu item, so this consults it
+    // rather than overriding it.
+    void UpdateMembersPaneVisibility();
+
     void HandleDroppedURIs(const Gtk::SelectionData &selection);
 
     Gtk::Box m_main_box;

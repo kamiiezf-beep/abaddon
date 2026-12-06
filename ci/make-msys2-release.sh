@@ -332,9 +332,21 @@ sed -i "s/PIXBUF_VERSION/$PIXBUF_VERSION/" "$OUT/run.bat"
 # cmd.exe is tolerant of LF-only batch files until it is not. This one is the
 # whole delivery mechanism, so make it CRLF rather than find out on a stranger's
 # machine.
-if command -v unix2dos >/dev/null 2>&1; then
-    unix2dos -q "$OUT/run.bat" "$OUT/run-console.bat"
-fi
+#
+# This used to call unix2dos behind `command -v`, which meant a machine without
+# the dos2unix package shipped LF and said nothing. sed is part of the base MSYS2
+# this script already requires, so the conversion cannot be skipped.
+for bat in "$OUT/run.bat" "$OUT/run-console.bat"; do
+    sed -i 's/$/\r/' "$bat"
+
+    # Fail here rather than deliver a launcher with the wrong line endings.
+    lines=$(wc -l < "$bat")
+    crs=$(grep -c $'\r' "$bat" || true)
+    if [ "$lines" -eq 0 ] || [ "$lines" -ne "$crs" ]; then
+        echo "$(basename "$bat"): $crs of $lines lines end with CRLF, expected all" >&2
+        exit 1
+    fi
+done
 
 # ---- manifest --------------------------------------------------------------
 

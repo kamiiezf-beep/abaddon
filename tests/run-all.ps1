@@ -47,6 +47,7 @@ if (-not $node) {
 Invoke-Step "recording"        $node @("tests/recording.test.mjs")
 Invoke-Step "ghost mode"       $node @("tests/ghost.test.mjs")
 Invoke-Step "startup"          $node @("tests/startup.test.mjs")
+Invoke-Step "packaging"        $node @("tests/packaging.test.mjs")
 Invoke-Step "themes"           $node @("themes/tests/theme.test.mjs")
 Invoke-Step "theme cascade"    $node @("themes/tests/cascade.test.mjs")
 
