@@ -72,6 +72,18 @@ const GTK_PROVIDED = new Set([
   "destructive-action",
   "vertical",
   "horizontal",
+  // GTK's own, not the app's: `title` is the class GtkHeaderBar puts on its
+  // title label, `csd` is the class GTK puts on a window that draws its own
+  // decorations, and `titlebutton` plus `close` / `minimize` / `maximize` are
+  // the classes GtkHeaderBar puts on its window buttons. All of them exist in
+  // gtkheaderbar.c and gtkwindow.c, so a sheet can target them even though no
+  // line of Abaddon mentions them.
+  "title",
+  "csd",
+  "titlebutton",
+  "close",
+  "minimize",
+  "maximize",
 ]);
 ok("class names were found in the source", applied.size > 50, `found ${applied.size}`);
 note(`${applied.size} class names applied by the client`);

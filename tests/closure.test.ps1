@@ -120,28 +120,38 @@ try {
     Write-Host ""
     Write-Host "== a clean closure"
 
+    # /ucrt64 is the prefix the build actually uses: the mingw64 repository has
+    # lost gtkmm3, libhandy, libsodium, nlohmann-json and sqlite3, so MSYS2's
+    # UCRT64 environment is the only one that can still build this.
     $good = @(
-        "`tlibgcc_s_seh-1.dll => /mingw64/bin/libgcc_s_seh-1.dll (0x7ffd0001)",
-        "`tlibgtk-3-0.dll => /mingw64/bin/libgtk-3-0.dll (0x7ffd0002)",
-        "`tlibglib-2.0-0.dll => /mingw64/bin/libglib-2.0-0.dll (0x7ffd0003)",
+        "`tlibgcc_s_seh-1.dll => /ucrt64/bin/libgcc_s_seh-1.dll (0x7ffd0001)",
+        "`tlibgtk-3-0.dll => /ucrt64/bin/libgtk-3-0.dll (0x7ffd0002)",
+        "`tlibglib-2.0-0.dll => /ucrt64/bin/libglib-2.0-0.dll (0x7ffd0003)",
         "`tKERNEL32.dll => C:\WINDOWS\system32\KERNEL32.dll (0x7ffd0004)",
         "`tntdll.dll => /c/WINDOWS/SYSTEM32/ntdll.dll (0x7ffd0005)"
     ) -join "`n"
 
     $result = Invoke-Classifier $good
-    Ok "a mingw-only closure is accepted" ($result.Exit -eq 0) "exit $($result.Exit)"
+    Ok "a ucrt64-only closure is accepted" ($result.Exit -eq 0) "exit $($result.Exit)"
 
     $copied = Kind $result "copy"
     Ok "the three toolchain dlls are copied" ($copied.Count -eq 3) "got $($copied.Count)"
 
     # The bundler takes the second column of a copy line as the source path.
     $first = ($copied | Select-Object -First 1)
-    Ok "a copy line carries the resolved path" ($first -like "*`t/mingw64/bin/libgcc_s_seh-1.dll") "got: $first"
+    Ok "a copy line carries the resolved path" ($first -like "*`t/ucrt64/bin/libgcc_s_seh-1.dll") "got: $first"
 
     $system = Kind $result "system"
     Ok "the two Windows dlls are skipped" ($system.Count -eq 2) "got $($system.Count)"
     Ok "a backslash drive path is a Windows dll" (@($system | Where-Object { $_ -like "*KERNEL32*" }).Count -eq 1) "KERNEL32 not classified as system"
     Ok "an msys /c/ path is a Windows dll" (@($system | Where-Object { $_ -like "*ntdll*" }).Count -eq 1) "ntdll not classified as system"
+
+    # The other two mingw prefixes stay copyable, so an old bundle or a build
+    # that switches back does not start failing for no reason.
+    foreach ($prefix in @("/mingw64", "/clang64")) {
+        $result = Invoke-Classifier "`tlibgtk-3-0.dll => $prefix/bin/libgtk-3-0.dll (0x1)"
+        Ok "$prefix is still copyable" ((Kind $result "copy").Count -eq 1) "exit $($result.Exit)"
+    }
 
     Write-Host ""
     Write-Host "== what used to slip through"
@@ -220,6 +230,12 @@ try {
     Ok "an absolute loaders cache stops the build" ($text -match 'loaders cache contains absolute paths') "nothing guards the loaders cache"
     # Two version folders means copying loaders that do not match the library.
     Ok "more than one gdk-pixbuf version stops the build" ($text -match 'more than one gdk-pixbuf version') "no version guard"
+    # A loader is a plugin, so ldd on the exe never reaches its dependencies.
+    # This was a real shipped bug: pixbufloader_svg.dll landed in the bundle with
+    # librsvg missing, and GTK aborted on the first icon-theme icon it needed.
+    Ok "the closure is a function, not an inline loop" ($text -match 'collect_deps\(\)') "the loader pass cannot reuse the exe pass"
+    Ok "the closure is run over the image loaders" ($text -match 'collect_deps "\$OUT"/lib/gdk-pixbuf-2\.0/') "loader dependencies are never copied"
+    Ok "an unresolved loader import stops the build" ($text -match "ldd .*not found|grep -q 'not found'") "nothing verifies the loaders actually load"
 } finally {
     Remove-Item -Recurse -Force $temp -ErrorAction SilentlyContinue
 }

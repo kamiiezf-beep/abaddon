@@ -29,6 +29,7 @@ namespace Gtk {
 class Widget;
 class Menu;
 class ListBox;
+class Window;
 } // namespace Gtk
 
 #define NOOP_CALLBACK [](...) {}
@@ -54,6 +55,17 @@ std::string HumanReadableBytes(uint64_t bytes);
 Glib::ustring FormatUnixEpoch(gint64 time, const std::string &fmt = "%x %X");
 Glib::ustring FormatISO8601(const std::string &in, int extra_offset = 0, const std::string &fmt = "%x %X");
 void AddPointerCursor(Gtk::Widget &widget);
+
+// Paints the Windows caption bar to match the sheet instead of leaving the
+// system's white strip across the top of an otherwise-black window. GTK has no
+// say over the caption when a window uses server-side decorations, which is
+// what a plain Gtk::Window does on Windows, so this has to go through dwmapi.
+//
+// Applied on realize, using the window's own resolved background and text
+// colours, so it follows whichever theme is loaded rather than hard-coding one.
+// A no-op on every non-Windows build, and a silent no-op on Windows versions
+// that reject the attributes.
+void ApplyDarkTitlebar(Gtk::Window &window);
 
 template<typename T>
 inline void AlphabeticalSort(T start, T end, std::function<std::string(const typename std::iterator_traits<T>::value_type &)> get_string) {

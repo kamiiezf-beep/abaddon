@@ -375,3 +375,6 @@ fonts/fonts.conf
 
 # output from tests/recorder-harness/build.ps1
 tests/recorder-harness/build/
+
+# compiled probes; the sources next to them are the point, the binaries are not
+tools/*.exe

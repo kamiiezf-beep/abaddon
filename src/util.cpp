@@ -6,6 +6,131 @@
 
 #include <gtkmm.h>
 
+#ifdef _WIN32
+#include <dwmapi.h>
+#include <gdk/gdkwin32.h>
+#include <windows.h>
+
+#include <unordered_set>
+
+namespace {
+// HWNDs already handled. A destroyed window's handle can be reused, and
+// re-applying the same attributes to a new window is harmless, so this is only
+// here to keep the sweep from doing work it has already done.
+std::unordered_set<HWND> g_darkened;
+
+void DarkenHwnd(HWND hwnd, GtkWidget *widget) {
+    if (!hwnd) return;
+
+    // 20 is DWMWA_USE_IMMERSIVE_DARK_MODE on Windows 10 2004 and later, 19 is
+    // the same attribute on 1809-1909. Whichever the OS knows, it wants it set
+    // before the caption is first painted; setting both is cheaper than
+    // querying the build number, and the unknown one just fails.
+    BOOL dark = TRUE;
+    if (FAILED(DwmSetWindowAttribute(hwnd, 20, &dark, sizeof(dark))))
+        DwmSetWindowAttribute(hwnd, 19, &dark, sizeof(dark));
+
+    // The exact-colour attributes only exist on Windows 11 22000+. On Windows 10
+    // they return E_INVALIDARG and are ignored, and the immersive flag above has
+    // already done the job.
+    //
+    // DWM wants a COLORREF, which is 0x00BBGGRR - the reverse of the byte order
+    // GDK hands out. Read through the C API because the hook hands back a raw
+    // GtkWidget: widgets wrapped from C are not always backed by a Gtk::Window
+    // instance, and C++ downcasts on them are not safe here.
+    auto *style = gtk_widget_get_style_context(widget);
+    GdkRGBA bg;
+    GdkRGBA fg;
+    gtk_style_context_get_background_color(style, GTK_STATE_FLAG_NORMAL, &bg);
+    gtk_style_context_get_color(style, GTK_STATE_FLAG_NORMAL, &fg);
+
+    const auto to_colorref = [](const GdkRGBA &c) -> COLORREF {
+        return RGB(static_cast<BYTE>(c.red * 255.0 + 0.5),
+            static_cast<BYTE>(c.green * 255.0 + 0.5),
+            static_cast<BYTE>(c.blue * 255.0 + 0.5));
+    };
+
+    const auto caption = to_colorref(bg);
+    const auto text = to_colorref(fg);
+
+    DwmSetWindowAttribute(hwnd, 35, &caption, sizeof(caption)); // DWMWA_CAPTION_COLOR
+    DwmSetWindowAttribute(hwnd, 36, &text, sizeof(text));       // DWMWA_TEXT_COLOR
+    DwmSetWindowAttribute(hwnd, 34, &caption, sizeof(caption)); // DWMWA_BORDER_COLOR
+
+    // Harmless when the attributes landed before the first paint, essential if
+    // they did not: DWM does not recompute the non-client area just because an
+    // attribute changed.
+    SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
+        SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+}
+
+void DarkenWindow(Gtk::Window &window) {
+    auto gdk_window = window.get_window();
+    if (!gdk_window) return;
+
+    const auto hwnd = static_cast<HWND>(gdk_win32_window_get_handle(gdk_window->gobj()));
+    if (!hwnd) return;
+    if (!g_darkened.insert(hwnd).second) return;
+
+    DarkenHwnd(hwnd, GTK_WIDGET(window.gobj()));
+}
+
+// The attribute only takes effect if it is set before the window is first
+// painted. A timer is always too late - the dialog is mapped and drawn inside
+// the same main-loop iteration that created it - and SWP_FRAMECHANGED does not
+// make DWM reconsider on Windows 10. So this hangs off the realize signal
+// instead: GTK creates the HWND there, GdkWindow::show only comes later at map
+// time, and the caption is still unpainted. Hooking map is one step too late
+// because GtkWindow's class handler shows the GdkWindow before the signal runs.
+//
+// An emission hook is the only way to catch every GtkWindow without touching
+// the 33 places that construct dialogs. The instance is params[0] for every
+// signal, and returning TRUE keeps the hook installed.
+gboolean OnWindowRealize(GSignalInvocationHint *, guint n_params, const GValue *params, gpointer) {
+    if (n_params < 1) return TRUE;
+
+    auto *object = g_value_get_object(&params[0]);
+    if (object != nullptr && GTK_IS_WINDOW(object))
+        DarkenWindow(*Glib::wrap(GTK_WINDOW(object)));
+
+    return TRUE;
+}
+
+// Backstop for windows the hook could not see: ones already mapped before the
+// hook was installed, and anything GTK maps without emitting through this path.
+// Early-outs on the set lookup, so after the first second it is a no-op.
+bool Sweep() {
+    for (auto *window : Gtk::Window::list_toplevels()) {
+        if (window) DarkenWindow(*window);
+    }
+    return true;
+}
+} // namespace
+#endif
+
+void ApplyDarkTitlebar(Gtk::Window &window) {
+#ifdef _WIN32
+    static bool installed = false;
+    if (!installed) {
+        installed = true;
+        // g_signal_add_emission_hook takes a signal id, not a name. Looking up
+        // "realize" against GTK_TYPE_WINDOW resolves to GtkWidget's signal, so
+        // the hook fires for every realized window and nothing else.
+        const auto realize_id = g_signal_lookup("realize", GTK_TYPE_WINDOW);
+        if (realize_id != 0)
+            g_signal_add_emission_hook(realize_id, 0, OnWindowRealize, nullptr, nullptr);
+        Glib::signal_timeout().connect([]() { return Sweep(); }, 400);
+    }
+
+    // The main window asks for this in its constructor, when it has no HWND
+    // yet. The hook above will catch it at realize time like everything else;
+    // this only covers the case where it was already realized.
+    if (window.get_window()) DarkenWindow(window);
+#else
+    (void) window;
+#endif
+}
+
 void LaunchBrowser(const Glib::ustring &url) {
     GError *err = nullptr;
     if (!gtk_show_uri_on_window(nullptr, url.c_str(), GDK_CURRENT_TIME, &err))

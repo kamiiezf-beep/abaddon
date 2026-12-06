@@ -1,10 +1,10 @@
 # Building the standalone Windows bundle
 
-Two commands, both run inside the MSYS2 **MINGW64** shell, neither needing
+Two commands, both run inside the MSYS2 **UCRT64** shell, neither needing
 Administrator.
 
 ```bash
-C:\msys64\msys2_shell.cmd -mingw64
+C:\msys64\msys2_shell.cmd -ucrt64
 cd /c/path/to/abaddon
 
 bash ci/msys-install-deps.sh     # once, needs the network
@@ -20,7 +20,40 @@ CLEAN=1 bash ci/build-standalone.sh      # wipe build-standalone first
 JOBS=4 bash ci/build-standalone.sh
 ```
 
-## What each file is for
+## Why UCRT64 and not MINGW64
+
+This used to say `-mingw64`. It cannot any more. As of late 2026 the mingw64
+repository is being wound down: 837 packages against ucrt64's 3978, and the
+ones this build needs are already gone.
+
+```
+pacman -Sl mingw64 | grep gtkmm3    ->  (nothing)
+pacman -Sl ucrt64  | grep gtkmm3    ->  mingw-w64-ucrt-x86_64-gtkmm3 3.24.11-1
+```
+
+`gtkmm3`, `libhandy`, `libsodium`, `nlohmann-json` and `sqlite3` all 404 in
+mingw64. Their old `pkg.tar.zst` files are still listed in the file index at
+`repo.msys2.org/mingw/mingw64/`, which makes it look like a mirror problem — it
+is not. They are absent from the package database, so pacman refuses them with
+`target not found` no matter how many times the database is refreshed.
+
+UCRT64 is the supported successor: same gcc, same GTK, linked against UCRT
+instead of MSVCRT. Two naming differences to remember: every package is
+`mingw-w64-ucrt-x86_64-*`, and SQLite is `...-sqlite`, not `...-sqlite3`.
+
+Two consequences worth knowing:
+
+- **`uname` cannot be used to detect the environment.** In this MSYS2 build
+  `uname -s` prints `MINGW64_NT-10.0` for every environment, including UCRT64
+  and MSYS. The guards in both scripts read `MSYSTEM` instead, and the installer
+  additionally checks that `gcc` resolves to `/ucrt64/bin/gcc`, because
+  `MSYSTEM` can be set by hand while `PATH` points somewhere else.
+- **The bundle prefix is derived, not hard-coded.** `make-msys2-release.sh`
+  takes the directory of `gcc` and uses its parent as the prefix, then refuses
+  anything that is not `/ucrt64`, `/mingw64` or `/clang64`. A stale hard-coded
+  `/mingw64` would have produced a bundle with no loaders, no schemas, no icons
+  and no CA bundle, and nothing would have said so.
+
 
 | File | What it does |
 | --- | --- |
@@ -37,7 +70,7 @@ the bundle would fail on a clean machine with a dialog box that names one
 missing file at a time.
 
 `make-msys2-release.sh` walks `ldd` transitively instead: `ldd` the exe, copy
-every `/mingw64` dependency, then `ldd` each of those, until the queue is empty.
+every mingw-prefix dependency, then `ldd` each of those, until the queue is empty.
 The set is whatever the toolchain actually produced.
 
 Every line goes through `ci/classify-ldd.sh`, which returns one decision per
@@ -94,7 +127,7 @@ Each line is load-bearing:
 - **`XDG_DATA_DIRS`** — without it, `GTK_THEME` names a theme GTK cannot find,
   and it falls back to the default *silently*. This was missing and would have
   made the GTK-side theming look like it had never been written.
-- **`XDG_CONFIG_DIRS`** — GTK's compiled-in sysconfdir is `/mingw64/etc`, not
+- **`XDG_CONFIG_DIRS`** — GTK's compiled-in sysconfdir is `<prefix>/etc`, not
   the bundle root, so `etc/gtk-3.0/settings.ini` is only read because of this.
 - **`unix2dos`** — the heredoc writes LF. `cmd.exe` tolerates LF batch files
   until it does not, and this one is the entire delivery mechanism.
@@ -206,7 +239,7 @@ need the first real run.
 
 | Symptom | Likely cause |
 | --- | --- |
-| `missing gcc` / `missing pkg-config` | `msys-install-deps.sh` was not run, or you are in the MSYS shell rather than MINGW64 |
+| `missing gcc` / `missing pkg-config` | `msys-install-deps.sh` was not run, or you are in the MSYS shell rather than UCRT64 |
 | `Compatibility with CMake < 3.5 has been removed` | cmake is 4.x and `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` was dropped from `build-standalone.sh` |
 | configure cannot find a submodule target | `git submodule update --init --recursive` did not run; `build-standalone.sh` does it, a plain `cmake` does not |
 | `unresolved dependencies for ...` | a package is half-installed. `pacman -S --needed` again |

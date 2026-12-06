@@ -101,7 +101,8 @@ foreach ($pair in @(@("build-standalone.sh", $buildText), @("msys-install-deps.s
     $text = $pair[1]
     Ok "$name starts with an env shebang" ($text.StartsWith("#!/usr/bin/env bash"))
     Ok "$name sets -euo pipefail" ($text -match '(?m)^set -euo pipefail')
-    Ok "$name refuses to run outside MINGW64" ($text -match "MINGW64_NT\*" -and $text -match '\bexit 1\b')
+    Ok "$name refuses to run outside UCRT64" ($text -match 'MSYSTEM' -and $text -match 'UCRT64' -and $text -match '\bexit 1\b') `
+    "uname reports MINGW64_NT in every environment in this MSYS2 build, so the guard has to read MSYSTEM"
 }
 
 Write-Host ""
@@ -155,13 +156,16 @@ Ok "the preflight tool list was found" ($tools.Count -gt 0) "could not parse 'fo
 
 # tool -> the pacman package (or base MSYS2 component) that provides it.
 # pkgconf is the package; pkg-config is the binary it installs.
+#
+# The prefix is ucrt, not mingw: the mingw64 repository is down to 837 packages
+# and has lost gtkmm3, libhandy, libsodium, nlohmann-json and sqlite3 entirely.
 $provides = @{
     "git"        = "git"
-    "cmake"      = "mingw-w64-x86_64-cmake"
-    "ninja"      = "mingw-w64-x86_64-ninja"
-    "pkg-config" = "mingw-w64-x86_64-pkgconf"
-    "gcc"        = "mingw-w64-x86_64-toolchain"
-    "rustc"      = "mingw-w64-x86_64-rust"
+    "cmake"      = "mingw-w64-ucrt-x86_64-cmake"
+    "ninja"      = "mingw-w64-ucrt-x86_64-ninja"
+    "pkg-config" = "mingw-w64-ucrt-x86_64-pkgconf"
+    "gcc"        = "mingw-w64-ucrt-x86_64-toolchain"
+    "rustc"      = "mingw-w64-ucrt-x86_64-rust"
 }
 
 foreach ($tool in $tools) {
@@ -182,7 +186,7 @@ Write-Host "== the installer's package list is well formed"
 $pacmanBlock = [regex]::Match($installText, '(?s)pacman\s+-S\b(.*?)(?:\r?\n[^\s\\]|\r?\n\r?\n|$)')
 $packages = @()
 if ($pacmanBlock.Success) {
-    $packages = [regex]::Matches($pacmanBlock.Groups[1].Value, '(?m)^\s*(mingw-w64-x86_64-[a-z0-9._+-]+|[a-z0-9._+-]+)\s*\\?\s*$') |
+    $packages = [regex]::Matches($pacmanBlock.Groups[1].Value, '(?m)^\s*(mingw-w64-ucrt-x86_64-[a-z0-9._+-]+|[a-z0-9._+-]+)\s*\\?\s*$') |
         ForEach-Object { $_.Groups[1].Value }
 }
 Ok "the pacman package list was found" ($packages.Count -ge 10) "parsed $($packages.Count) entries"
@@ -191,17 +195,17 @@ $dupes = $packages | Group-Object | Where-Object { $_.Count -gt 1 } | ForEach-Ob
 Ok "no duplicate packages" ($dupes.Count -eq 0) ($dupes -join ", ")
 
 # A name with a version or an arch suffix is a typo, not a package.
-$suffixed = $packages | Where-Object { $_ -match '(-[0-9]|\.[0-9]|x86_64$)' -and $_ -notmatch '^mingw-w64-x86_64-' }
+$suffixed = $packages | Where-Object { $_ -match '(-[0-9]|\.[0-9]|x86_64$)' -and $_ -notmatch '^mingw-w64-ucrt-x86_64-' }
 Ok "no package carries a version or stray architecture" ($suffixed.Count -eq 0) ($suffixed -join ", ")
 
-$notMingw = $packages | Where-Object { $_ -notmatch '^mingw-w64-x86_64-' -and $_ -notin @("git", "unzip") }
+$notMingw = $packages | Where-Object { $_ -notmatch '^mingw-w64-ucrt-x86_64-' -and $_ -notin @("git", "unzip") }
 Ok "the only MSYS packages are git and unzip" ($notMingw.Count -eq 0) `
-    "MSYS-provided: $($notMingw -join ', ') - these live in a different prefix and are not on the MINGW64 pkg-config path"
+    "MSYS-provided: $($notMingw -join ', ') - these live in a different prefix and are not on the UCRT64 pkg-config path"
 
 # The toolchain is a pacman group, not a package: it has no entry in the
-# mingw64 file index and pacman resolves it from /groups instead. Verified
+# mingw index and pacman resolves it from /groups instead. Verified
 # against packages.msys2.org - the group page lists it, the package page 404s.
-Ok "the toolchain is requested as a group member name" ($packages -contains "mingw-w64-x86_64-toolchain") `
+Ok "the toolchain is requested as a group member name" ($packages -contains "mingw-w64-ucrt-x86_64-toolchain") `
     "replacing it with individual compilers would quietly drop the linker and windres"
 
 Write-Host ""

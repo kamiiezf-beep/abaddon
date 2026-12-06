@@ -64,30 +64,30 @@ $cmake = Get-Content -LiteralPath (Join-Path $root "CMakeLists.txt") -Raw
 $installer = Get-Content -LiteralPath (Join-Path $root "ci\msys-install-deps.sh") -Raw
 
 $provides = @{
-    "gtkmm"         = "mingw-w64-x86_64-gtkmm3"
-    "libhandy"      = "mingw-w64-x86_64-libhandy"
-    "libhandy-1"    = "mingw-w64-x86_64-libhandy"
-    "SQLite3"       = "mingw-w64-x86_64-sqlite3"
-    "spdlog"        = "mingw-w64-x86_64-spdlog"
-    "nlohmann_json" = "mingw-w64-x86_64-nlohmann-json"
-    "ZLIB"          = "mingw-w64-x86_64-zlib"
-    "OpenSSL"       = "mingw-w64-x86_64-openssl"
-    "Opus"          = "mingw-w64-x86_64-opus"
-    "libsodium"     = "mingw-w64-x86_64-libsodium"
-    "Threads"       = "mingw-w64-x86_64-toolchain"
+    "gtkmm"         = "mingw-w64-ucrt-x86_64-gtkmm3"
+    "libhandy"      = "mingw-w64-ucrt-x86_64-libhandy"
+    "libhandy-1"    = "mingw-w64-ucrt-x86_64-libhandy"
+    "SQLite3"       = "mingw-w64-ucrt-x86_64-sqlite"
+    "spdlog"        = "mingw-w64-ucrt-x86_64-spdlog"
+    "nlohmann_json" = "mingw-w64-ucrt-x86_64-nlohmann-json"
+    "ZLIB"          = "mingw-w64-ucrt-x86_64-zlib"
+    "OpenSSL"       = "mingw-w64-ucrt-x86_64-openssl"
+    "Opus"          = "mingw-w64-ucrt-x86_64-opus"
+    "libsodium"     = "mingw-w64-ucrt-x86_64-libsodium"
+    "Threads"       = "mingw-w64-ucrt-x86_64-toolchain"
     # asked for without REQUIRED, but linked unconditionally, so it is required
     # in practice and the reverse check should not call it dead weight
-    "CURL"          = "mingw-w64-x86_64-curl"
+    "CURL"          = "mingw-w64-ucrt-x86_64-curl"
 }
 
 # Not dependencies of the build, so CMakeLists.txt has no reason to name them.
 $buildOnly = @(
-    "mingw-w64-x86_64-toolchain",
-    "mingw-w64-x86_64-cmake",
-    "mingw-w64-x86_64-ninja",
-    "mingw-w64-x86_64-pkgconf",
-    "mingw-w64-x86_64-rust",
-    "mingw-w64-x86_64-ca-certificates"
+    "mingw-w64-ucrt-x86_64-toolchain",
+    "mingw-w64-ucrt-x86_64-cmake",
+    "mingw-w64-ucrt-x86_64-ninja",
+    "mingw-w64-ucrt-x86_64-pkgconf",
+    "mingw-w64-ucrt-x86_64-rust",
+    "mingw-w64-ucrt-x86_64-ca-certificates"
 )
 
 $required = New-Object System.Collections.Generic.List[string]
@@ -113,7 +113,7 @@ Ok "the installer installs every one of them" ($notInstalled.Count -eq 0) ("miss
 
 # And the reverse: a package in the list that nothing asks for is either dead
 # weight or a dependency somebody forgot to document.
-$listed = @([regex]::Matches($installer, 'mingw-w64-x86_64-[a-z0-9\-]+') | ForEach-Object { $_.Value } | Sort-Object -Unique)
+$listed = @([regex]::Matches($installer, 'mingw-w64-ucrt-x86_64-[a-z0-9\-]+') | ForEach-Object { $_.Value } | Sort-Object -Unique)
 $unused = @($listed | Where-Object { $provides.Values -notcontains $_ -and $buildOnly -notcontains $_ })
 Ok "nothing is installed that CMake does not ask for" ($unused.Count -eq 0) ("extra: " + ($unused -join ", "))
 
@@ -283,7 +283,7 @@ try {
         Ok "settings.ini agrees with GTK_THEME" ($ini -match "gtk-theme-name=Abaddon-$theme") "the two disagree"
 
         # GTK only reads etc/ because XDG_CONFIG_DIRS says so; its compiled-in
-        # sysconfdir is /mingw64/etc, not the bundle root.
+        # sysconfdir is <prefix>/etc, not the bundle root.
         $iniViaEnv = Join-Path $captured["XDG_CONFIG_DIRS"] "gtk-3.0\settings.ini"
         Ok "XDG_CONFIG_DIRS leads to settings.ini" (Test-Path -LiteralPath $iniViaEnv) "would not be read: $iniViaEnv"
     }

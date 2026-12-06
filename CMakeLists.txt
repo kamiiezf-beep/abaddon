@@ -32,6 +32,10 @@ endif ()
 
 if (MINGW OR WIN32)
     link_libraries(ws2_32)
+    # dwmapi is what lets the caption bar go dark: see ApplyDarkTitlebar in
+    # src/util.cpp. Without it the immersive-dark call is an unresolved symbol
+    # at link time rather than a silent no-op.
+    link_libraries(dwmapi)
 endif ()
 
 if (WIN32)
@@ -50,7 +54,13 @@ file(GLOB_RECURSE ABADDON_SOURCES
 list(FILTER ABADDON_SOURCES EXCLUDE REGEX ".*notifier_gio\\.cpp$")
 list(FILTER ABADDON_SOURCES EXCLUDE REGEX ".*notifier_fallback\\.cpp$")
 
-add_executable(abaddon ${ABADDON_SOURCES})
+# WIN32 is not window-shape here, it is subsystem: without it the binary is
+# linked as a console application, so double-clicking the launcher opens a black
+# window with the log stream in it, sitting behind the app. CMake ignores the
+# keyword on non-Windows platforms, so this is safe on Linux and macOS. Logs are
+# still produced - they just go to whatever console the process inherits, which
+# is nothing when it is started from Explorer.
+add_executable(abaddon WIN32 ${ABADDON_SOURCES})
 target_include_directories(abaddon PUBLIC ${PROJECT_SOURCE_DIR}/src)
 target_include_directories(abaddon PUBLIC ${PROJECT_BINARY_DIR})
 target_include_directories(abaddon PUBLIC ${GTKMM_INCLUDE_DIRS})
@@ -176,6 +186,18 @@ if (ENABLE_VOICE)
             INTERFACE_INCLUDE_DIRECTORIES "${NLOHMANN_JSON_INCLUDE_DIRS}")
     endif ()
 
+    # A shim MLSPPConfig.cmake is written into the build tree when mlspp comes
+    # from the submodule, and MLSPP_DIR is cached pointing at it. On the second
+    # configure find_package finds that shim, sets MLSPP_FOUND, and the
+    # subproject is never added - so MLSPP::mlspp never exists and libdave fails
+    # to generate with "the target was not found". That made every incremental
+    # configure fail; only CLEAN=1 worked. Drop the cache entry when it points
+    # inside our own build tree, which is the only case where it is a lie.
+    if (DEFINED MLSPP_DIR AND MLSPP_DIR MATCHES "^${CMAKE_BINARY_DIR}")
+        unset(MLSPP_DIR CACHE)
+        unset(MLSPP_FOUND CACHE)
+    endif ()
+
     find_package(MLSPP QUIET)
     if (NOT MLSPP_FOUND)
         message(STATUS "mlspp not found, using subproject")
@@ -191,6 +213,21 @@ if (ENABLE_VOICE)
             add_library(MLSPP::hpke ALIAS hpke)
         endif ()
         set(MLSPP_FOUND TRUE CACHE BOOL "" FORCE)
+        # mlspp compiles with -Werror and still calls ASN1_STRING_length, which
+        # OpenSSL 4.1 deprecated in favour of ASN1_STRING_get_length. Nothing in
+        # this project can change an upstream submodule's source, and the call
+        # still works - it is a rename, not a behaviour change - so the error is
+        # demoted to the warning it should be. Scoped to mlspp's targets so the
+        # rest of the tree stays -Werror clean.
+        #
+        # The specific -Wno-error=<warning> form wins over a plain -Werror
+        # regardless of the order they appear on the command line, which is why
+        # this works even though mlspp adds its flags after this point.
+        foreach (mlspp_target hpke mlspp tls_syntax bytes mlspp-tls)
+            if (TARGET ${mlspp_target})
+                target_compile_options(${mlspp_target} PRIVATE -Wno-error=deprecated-declarations)
+            endif ()
+        endforeach ()
         # Write a shim config so libdave's find_dependency(MLSPP) finds this
         # instead of the broken build-tree config that add_subdirectory generates
         file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/mlspp-shim/MLSPPConfig.cmake"

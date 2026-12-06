@@ -8,6 +8,7 @@
 #include <gtkmm/stack.h>
 #include <gtkmm/menubar.h>
 #include <gtkmm/checkmenuitem.h>
+#include <gtkmm/headerbar.h>
 
 class MainWindow : public Gtk::Window {
 public:
@@ -69,6 +70,7 @@ private:
 
     Glib::RefPtr<Gtk::AccelGroup> m_accels;
 
+    Gtk::HeaderBar m_header_bar;
     Gtk::MenuBar m_menu_bar;
     Gtk::MenuItem m_menu_discord;
     Gtk::Menu m_menu_discord_sub;

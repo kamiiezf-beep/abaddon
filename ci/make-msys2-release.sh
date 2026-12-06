@@ -31,7 +31,7 @@
 #   etc/gtk-3.0          settings.ini pointing at the bundled theme. GTK only
 #                        reads this if XDG_CONFIG_DIRS includes ./etc, which is
 #                        why run.bat sets it - GTK's own compiled-in sysconfdir
-#                        is /mingw64/etc, not the bundle root
+#                        is <prefix>/etc, not the bundle root
 #   run.bat              sets cwd and the few env vars, then starts the exe
 set -euo pipefail
 
@@ -39,7 +39,26 @@ EXE="${1:?usage: make-msys2-release.sh <abaddon.exe> <output-dir> [theme]}"
 OUT="${2:?usage: make-msys2-release.sh <abaddon.exe> <output-dir> [theme]}"
 THEME="${3:-onyx}"
 
-MINGW=/mingw64
+# The MSYS2 install prefix, derived from the compiler rather than hard-coded.
+# The mingw64 environment only has 837 packages now and is missing gtkmm3,
+# libhandy, libsodium, nlohmann-json and sqlite3, so the build runs in UCRT64,
+# whose prefix is /ucrt64. Deriving it means the bundler keeps working if that
+# moves again, and it fails loudly here rather than producing a bundle with no
+# loaders, no schemas and no icons.
+GCC_PATH="$(command -v gcc || true)"
+if [ -z "$GCC_PATH" ]; then
+    echo "no gcc on PATH - run ci/msys-install-deps.sh first" >&2
+    exit 1
+fi
+MINGW="$(cd "$(dirname "$GCC_PATH")/.." && pwd)"
+case "$MINGW" in
+    /ucrt64|/mingw64|/clang64) ;;
+    *)
+        echo "gcc resolves to $GCC_PATH, which is not inside an MSYS2 mingw prefix" >&2
+        exit 1
+        ;;
+esac
+echo "prefix $MINGW (from $GCC_PATH)"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 if [ ! -f "$EXE" ]; then
@@ -67,42 +86,61 @@ cp -f "$EXE" "$OUT/abaddon.exe"
 # up complete-looking and dead on a clean machine.
 
 declare -A SEEN=()
-queue=("$OUT/abaddon.exe")
 count=0
 
-while [ ${#queue[@]} -gt 0 ]; do
-    current="${queue[0]}"
-    queue=("${queue[@]:1}")
+# Takes any number of paths, walks ldd on each, and copies every dll the
+# classifier says to copy - then walks those too, until nothing new resolves.
+# Called once for the exe and once for the gdk-pixbuf loaders: a loader is a
+# plugin, not a dependency of the exe, so nothing in the exe's closure points at
+# librsvg. Without the second call the svg loader ships with an unresolved
+# import and GTK aborts the moment it asks for an icon-theme icon.
+collect_deps() {
+    local queue=("$@")
 
-    deps="$(ldd "$current" 2>/dev/null || true)"
+    while [ ${#queue[@]} -gt 0 ]; do
+        local current="${queue[0]}"
+        queue=("${queue[@]:1}")
 
-    if ! decisions="$(printf '%s\n' "$deps" | bash "$ROOT/ci/classify-ldd.sh")"; then
-        echo "unusable dependencies for $(basename "$current"):" >&2
-        printf '%s\n' "$decisions" | grep -v '^copy' | sed 's/^/  /' >&2
-        echo "the bundle would not run on a clean machine. fix the msys2 packages first." >&2
-        exit 1
-    fi
+        local deps decisions
+        deps="$(ldd "$current" 2>/dev/null || true)"
 
-    while IFS=$'\t' read -r kind dll; do
-        [ "$kind" = "copy" ] || continue
-        [ -z "$dll" ] && continue
-        base="$(basename "$dll")"
-        [ -n "${SEEN[$base]:-}" ] && continue
-        SEEN[$base]=1
-        cp -f "$dll" "$OUT/$base"
-        count=$((count + 1))
-        queue+=("$OUT/$base")
-    done <<< "$decisions"
-done
+        if ! decisions="$(printf '%s\n' "$deps" | bash "$ROOT/ci/classify-ldd.sh")"; then
+            echo "unusable dependencies for $(basename "$current"):" >&2
+            printf '%s\n' "$decisions" | grep -v '^copy' | sed 's/^/  /' >&2
+            echo "the bundle would not run on a clean machine. fix the msys2 packages first." >&2
+            exit 1
+        fi
 
+        local kind dll base
+        while IFS=$'\t' read -r kind dll; do
+            [ "$kind" = "copy" ] || continue
+            [ -z "$dll" ] && continue
+            base="$(basename "$dll")"
+            [ -n "${SEEN[$base]:-}" ] && continue
+            SEEN[$base]=1
+            cp -f "$dll" "$OUT/$base"
+            count=$((count + 1))
+            queue+=("$OUT/$base")
+        done <<< "$decisions"
+    done
+}
+
+collect_deps "$OUT/abaddon.exe"
 echo "  $count dlls"
 
 # ---- resources -------------------------------------------------------------
+# The repository's resource root is res/, and inside it sits another res/ - that
+# inner one is what upstream installs as <prefix>/res, alongside <prefix>/css and
+# <prefix>/fonts. Copying the outer folder wholesale put emojis.db at
+# res/res/emojis.db, which the app never looks at: GetResPath() is
+# FindResourceFolder() + "/res", so it opens ./res/emojis.db, finds nothing,
+# and sqlite3_open helpfully creates an empty database instead of failing. The
+# prepare inside then fails and the app opens with "The emoji file couldn't be
+# loaded!". Flattening the inner folder is the fix.
+mkdir -p "$OUT/res"
+cp -r "$ROOT/res/res/." "$OUT/res/"
 
-cp -r "$ROOT/res" "$OUT/res"
-# res/fonts is 7.4 MB of Twemoji. The app reads it from ./fonts, not ./res/fonts,
-# so the copy under res/ would only be dead weight in the bundle.
-rm -rf "$OUT/res/fonts"
+# res/fonts is 7.4 MB of Twemoji. The app reads it from ./fonts, not ./res/fonts.
 cp -r "$ROOT/res/fonts" "$OUT/fonts"
 
 # ---- the app stylesheet ----------------------------------------------------
@@ -143,6 +181,27 @@ mkdir -p "$OUT/lib/gdk-pixbuf-2.0/$PIXBUF_VERSION/loaders"
 cp -f "$MINGW/lib/gdk-pixbuf-2.0/$PIXBUF_VERSION/loaders/"*.dll \
       "$OUT/lib/gdk-pixbuf-2.0/$PIXBUF_VERSION/loaders/"
 
+# The svg loader pulls in librsvg, cairo, pango and their friends - none of
+# which the exe links directly, so the walk above never sees them. Run the same
+# closure over the loaders, or the bundle ships a loader dll whose imports do
+# not resolve and GTK aborts on the first icon it tries to draw.
+collect_deps "$OUT"/lib/gdk-pixbuf-2.0/"$PIXBUF_VERSION"/loaders/*.dll
+echo "  $count dlls total"
+
+# ldd does not fail on a missing dependency, it prints "not found" and carries
+# on. That is exactly the state the bundle was in before the loader pass above
+# existed: every file present, one import unresolved, and the app dying on an
+# assertion the moment a window asked for an icon. Check the word, not the exit
+# code.
+for loader in "$OUT"/lib/gdk-pixbuf-2.0/"$PIXBUF_VERSION"/loaders/*.dll; do
+    if ldd "$loader" 2>/dev/null | grep -q 'not found'; then
+        echo "unresolved imports for $(basename "$loader"):" >&2
+        ldd "$loader" 2>/dev/null | grep 'not found' | sed 's/^/  /' >&2
+        echo "the loader would fail to load and GTK would abort on the first icon." >&2
+        exit 1
+    fi
+done
+
 (
     cd "$OUT"
     loaders=""
@@ -150,6 +209,14 @@ cp -f "$MINGW/lib/gdk-pixbuf-2.0/$PIXBUF_VERSION/loaders/"*.dll \
         loaders="$loaders $dll"
     done
     gdk-pixbuf-query-loaders.exe $loaders > lib/gdk-pixbuf-2.0/loaders.cache
+
+    # gdk-pixbuf-query-loaders on Windows canonicalises its arguments even when
+    # handed relative paths, so the cache comes out carrying this machine's
+    # absolute path. It has always been like this - the guard below is what
+    # caught it - so the paths are rewritten back to relative here. pwd -W is
+    # the Windows form of the current directory, which is what the tool emits.
+    win_prefix="$(pwd -W)"
+    sed -i "s|$win_prefix/||g" lib/gdk-pixbuf-2.0/loaders.cache
 )
 
 # The relative-path trick above only works if the tool echoes what it was given.
@@ -158,9 +225,9 @@ cp -f "$MINGW/lib/gdk-pixbuf-2.0/$PIXBUF_VERSION/loaders/"*.dll \
 # moved or copied to another drive - with no error, because the loaders are
 # still there, just at a path that no longer exists. Catch it while it is still
 # a build failure.
-if grep -qE '"[A-Za-z]:[\\/]|"/mingw64/' "$OUT/lib/gdk-pixbuf-2.0/loaders.cache"; then
+if grep -qE '"[A-Za-z]:[\\/]|"/mingw64/|"/ucrt64/' "$OUT/lib/gdk-pixbuf-2.0/loaders.cache"; then
     echo "the loaders cache contains absolute paths:" >&2
-    grep -nE '"[A-Za-z]:[\\/]|"/mingw64/' "$OUT/lib/gdk-pixbuf-2.0/loaders.cache" | sed 's/^/  /' >&2
+    grep -nE '"[A-Za-z]:[\\/]|"/mingw64/|"/ucrt64/' "$OUT/lib/gdk-pixbuf-2.0/loaders.cache" | sed 's/^/  /' >&2
     echo "the bundle would lose every icon when moved. rewrite them relative first." >&2
     exit 1
 fi
@@ -187,8 +254,26 @@ mkdir -p "$OUT/share/themes/Abaddon-$THEME/gtk-3.0"
 } > "$OUT/share/themes/Abaddon-$THEME/gtk-3.0/gtk.css"
 
 mkdir -p "$OUT/etc/gtk-3.0"
-printf '[Settings]\ngtk-theme-name=Abaddon-%s\ngtk-application-prefer-dark-theme=1\n' "$THEME" \
-    > "$OUT/etc/gtk-3.0/settings.ini"
+# gtk-dialogs-use-header is the difference between a dark app with white
+# dialog captions and a dark app. When it is false - and GTK's own default on
+# Windows is false, regardless of what Adwaita asks for - GtkDialog falls back to
+# a native Win32 caption, which DWM paints in the system light colour and CSS
+# cannot reach. Turning it on gives every dialog a GTK headerbar instead, which
+# the theme already styles. It also means the dialog title, buttons and close
+# control all follow the sheet on every platform rather than only on the ones
+# where CSD happens to be the default.
+#
+# The rest are the small set of settings that make GTK look deliberate rather
+# than default: dark variant, and no GTK-drawn focus rectangles fighting the
+# theme's own.
+{
+    printf '[Settings]\n'
+    printf 'gtk-theme-name=Abaddon-%s\n' "$THEME"
+    printf 'gtk-application-prefer-dark-theme=1\n'
+    printf 'gtk-dialogs-use-header=1\n'
+    printf 'gtk-enable-animations=1\n'
+    printf 'gtk-primary-button-warps-slider=0\n'
+} > "$OUT/etc/gtk-3.0/settings.ini"
 
 # ---- tls -------------------------------------------------------------------
 
@@ -215,6 +300,32 @@ set "XDG_CONFIG_DIRS=%~dp0etc"
 start "" "%~dp0abaddon.exe"
 BAT
 
+# A second launcher that keeps a console open. The exe is linked as a GUI
+# subsystem binary, so run.bat produces no window - which is what you want until
+# it fails to start and you have nothing to read. This one keeps the log stream
+# in front of you and pauses on exit, so a missing DLL is a message instead of a
+# window that never appears.
+cat > "$OUT/run-console.bat" <<'BAT'
+@echo off
+setlocal
+cd /d "%~dp0"
+set "PATH=%~dp0;%PATH%"
+set "GDK_PIXBUF_MODULEDIR=%~dp0lib\gdk-pixbuf-2.0\PIXBUF_VERSION\loaders"
+set "GDK_PIXBUF_MODULE_FILE=%~dp0lib\gdk-pixbuf-2.0\loaders.cache"
+set "GSETTINGS_SCHEMA_DIR=%~dp0share\glib-2.0\schemas"
+set "GTK_THEME=Abaddon-THEME"
+set "SSL_CERT_FILE=%~dp0etc\ssl\certs\ca-bundle.crt"
+set "XDG_DATA_DIRS=%~dp0share"
+set "XDG_CONFIG_DIRS=%~dp0etc"
+"%~dp0abaddon.exe" 2>&1
+echo.
+echo abaddon exited with %ERRORLEVEL%
+pause
+BAT
+
+sed -i "s/Abaddon-THEME/Abaddon-$THEME/" "$OUT/run-console.bat"
+sed -i "s/PIXBUF_VERSION/$PIXBUF_VERSION/" "$OUT/run-console.bat"
+
 sed -i "s/Abaddon-THEME/Abaddon-$THEME/" "$OUT/run.bat"
 sed -i "s/PIXBUF_VERSION/$PIXBUF_VERSION/" "$OUT/run.bat"
 
@@ -222,7 +333,7 @@ sed -i "s/PIXBUF_VERSION/$PIXBUF_VERSION/" "$OUT/run.bat"
 # whole delivery mechanism, so make it CRLF rather than find out on a stranger's
 # machine.
 if command -v unix2dos >/dev/null 2>&1; then
-    unix2dos -q "$OUT/run.bat"
+    unix2dos -q "$OUT/run.bat" "$OUT/run-console.bat"
 fi
 
 # ---- manifest --------------------------------------------------------------

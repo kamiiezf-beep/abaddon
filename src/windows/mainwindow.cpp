@@ -12,14 +12,41 @@ MainWindow::MainWindow()
     , m_accels(Gtk::AccelGroup::create()) {
     set_default_size(1200, 800);
     get_style_context()->add_class("app-window");
+    ApplyDarkTitlebar(*this);
 
     add_accel_group(m_accels);
+
+    // Client-side decoration instead of the native caption bar. Windows paints
+    // the caption through DWM, in the system colour - #2b2b2b in dark mode on
+    // Windows 10 - so a black window gets a grey band across the top that no
+    // stylesheet can reach. A GtkHeaderBar is drawn by GTK, which means it takes
+    // the theme's colour, its border radius and its hover states, and it pulls
+    // the menu bar up into the title strip instead of leaving it as a second
+    // grey row underneath.
+    m_header_bar.set_show_close_button(true);
+    m_header_bar.get_style_context()->add_class("app-header");
+    m_header_bar.pack_start(m_menu_bar);
+    set_titlebar(m_header_bar);
+    m_header_bar.show();
+
+    // Every Windows user expects a double click in the title strip to toggle
+    // maximize, and GTK3 does not do it on its own here. The first press still
+    // falls through to GTK's own drag handling; the second one would have
+    // started a drag that is already in progress, so swallowing it costs
+    // nothing.
+    m_header_bar.signal_button_press_event().connect([this](GdkEventButton *event) {
+        if (event->button != 1 || event->type != GDK_2BUTTON_PRESS) return false;
+        if (is_maximized())
+            unmaximize();
+        else
+            maximize();
+        return true;
+    });
 
     m_content_box.set_hexpand(true);
     m_content_box.set_vexpand(true);
     m_content_box.show();
 
-    m_main_box.add(m_menu_bar);
     m_main_box.add(m_content_box);
     m_main_box.show();
 

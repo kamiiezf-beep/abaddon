@@ -13,14 +13,14 @@
 # Run ci/msys-install-deps.sh first, once.
 set -euo pipefail
 
-case "$(uname -s)" in
-    MINGW64_NT*) ;;
-    *)
-        echo "run this inside the MSYS2 MINGW64 shell, not $(uname -s)" >&2
-        echo '  C:\msys64\msys2_shell.cmd -mingw64' >&2
-        exit 1
-        ;;
-esac
+# uname reports MINGW64_NT for every environment in this MSYS2 build, so it
+# cannot distinguish UCRT64 from MSYS. MSYSTEM can, and the compiler path proves
+# PATH agrees with it.
+if [ "${MSYSTEM:-}" != "UCRT64" ]; then
+    echo "run this inside the MSYS2 UCRT64 shell, not ${MSYSTEM:-an unset MSYSTEM} (uname says $(uname -s))" >&2
+    echo '  C:\msys64\msys2_shell.cmd -ucrt64' >&2
+    exit 1
+fi
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD="$ROOT/build-standalone"
