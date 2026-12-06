@@ -1156,6 +1156,40 @@ menuitem:hover {
     color: ${p.text};
 }
 
+/* View > Channels and View > Members are GtkCheckMenuItems, both switched on,
+   and neither drew a thing. GTK3 draws the indicator as a CSS gadget named
+   check and sizes the menu item from that gadget's preferred width - so with
+   no rule for the node the box is 0x0, the item reserves no space for it, and
+   the state is invisible. Adwaita normally supplies the size, frame and glyph;
+   this sheet is the whole GTK theme here, not an override, so nothing did. */
+menuitem check,
+menuitem radio {
+    min-width: 15px;
+    min-height: 15px;
+    margin-right: 8px;
+    border: 1px solid ${p.border};
+    border-radius: 3px;
+    background-color: transparent;
+    color: ${p.accent};
+}
+
+menuitem check:checked,
+menuitem radio:checked {
+    background-color: ${p.accent};
+    border-color: ${p.accent};
+    color: ${p.onAccent};
+    -gtk-icon-source: -gtk-icontheme("object-select-symbolic");
+}
+
+/* The shortcut column had no rule at all, and a long accelerator sat flush
+   against its label - "Mark Server as ReadShift+Escape". GTK draws the shortcut
+   inside the item's own GtkAccelLabel, so there is no separate node to pad; the
+   menu itself has to be wide enough that the right-aligned shortcut clears the
+   text. */
+menu {
+    min-width: 250px;
+}
+
 popover > list,
 popover > box {
     background-color: transparent;

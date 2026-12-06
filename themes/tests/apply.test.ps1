@@ -113,6 +113,17 @@ try {
     )
 
     Write-Host ""
+    Write-Host "== re-installing does not double the sheet"
+
+    # Once a theme is installed, css\main.css is stock + theme. Resolving the
+    # stock sheet from it again appends the theme to a sheet that already has it,
+    # so every re-run made the file bigger. The backup is the stock source.
+    $once = (Get-Item -LiteralPath $target).Length
+    & $apply -Theme $themes[0] -InstallDir $app *> $null
+    $twice = (Get-Item -LiteralPath $target).Length
+    Ok "a third install produces the same sheet" ($once -eq $twice) "$once bytes, then $twice bytes"
+
+    Write-Host ""
     Write-Host "== revert restores the exact bytes"
 
     & $apply -Revert -InstallDir $app *> $null

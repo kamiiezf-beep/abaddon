@@ -576,7 +576,11 @@ void MainWindow::SetupMenu() {
     m_menu_view_friends.set_label("Friends");
     m_menu_view_pins.set_label("Pins");
     m_menu_view_threads.set_label("Threads");
-    m_menu_view_mark_guild_as_read.set_label("Mark Server as Read");
+    // "Mark Server as Read" is wide enough that its own visible shortcut ran into
+    // the end of the label - GTK sizes a menu to its widest item, and the widest
+    // item's accelerator starts exactly where its text stops. Shorter label, and
+    // the sheet gives menus a minimum width so the shortcut column has slack.
+    m_menu_view_mark_guild_as_read.set_label("Mark Server Read");
     m_menu_view_mark_guild_as_read.add_accelerator("activate", m_accels, GDK_KEY_Escape, Gdk::SHIFT_MASK, Gtk::ACCEL_VISIBLE);
     m_menu_view_channels.set_label("Channels");
     m_menu_view_channels.add_accelerator("activate", m_accels, GDK_KEY_L, Gdk::CONTROL_MASK, Gtk::ACCEL_VISIBLE);

@@ -156,6 +156,16 @@ for (const file of files) {
   );
   note(`${selectorCount} selectors, ${applied.size} class names available`);
 
+  // GTK3 draws a check menu item's indicator as a CSS gadget named `check` and
+  // sizes the item from that gadget's preferred width. With no rule for the
+  // node the box is 0x0, the item reserves no space for it, and View > Channels
+  // and View > Members - both switched on - looked exactly like plain commands.
+  ok(
+    "check menu items have an indicator",
+    /menuitem check,\s*\nmenuitem radio \{/.test(text) && /menuitem check:checked/.test(text),
+    "an invisible toggle is a broken toggle",
+  );
+
   // A disabled control that keeps its live colours is a lie: the token dialog's
   // Set Token button sat in full accent over an empty field. GTK does paint
   // :disabled, but every rule here sets background-color explicitly, which

@@ -29,8 +29,13 @@ function Resolve-InstallDir([string]$path) {
 }
 
 function Find-StockSheet([string]$dir) {
+    # The backup comes first: once a theme has been installed, css\main.css is
+    # stock + theme, and using it as the stock sheet again doubles the whole
+    # sheet on every re-run. The backup is by definition the untouched copy.
+    #
     # Packaged builds ship res\css\main.css; some unpackaged ones put it in css\.
     $candidates = @(
+        (Join-Path $dir "css\main.stock.css"),
         (Join-Path $dir "res\css\main.css"),
         (Join-Path $dir "css\main.css"),
         (Join-Path $dir "main.css")
