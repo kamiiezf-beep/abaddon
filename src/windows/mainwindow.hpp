@@ -57,6 +57,7 @@ private:
     // View > Members preference is kept in the menu item, so this consults it
     // rather than overriding it.
     void UpdateMembersPaneVisibility();
+    void UpdateChannelPaneVisibility();
 
     // Window geometry. Saved 700ms after the last resize and again on the way
     // out, because a window that forgets its size every launch is a window that

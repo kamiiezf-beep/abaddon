@@ -166,6 +166,16 @@ for (const file of files) {
     "an invisible toggle is a broken toggle",
   );
 
+  // A GtkSeparatorMenuItem is a bare `separator` node with no class, so the
+  // generic separator rule draws it edge to edge. Adwaita supplies the inset;
+  // this sheet is the whole theme, so the line ran into the rounded corners of
+  // File > Quit's menu like a table border.
+  ok(
+    "menu separators are inset",
+    /menu separator \{[\s\S]{0,160}margin:/.test(text),
+    "a full-bleed rule inside a rounded menu reads as a table edge",
+  );
+
   // A disabled control that keeps its live colours is a lie: the token dialog's
   // Set Token button sat in full accent over an empty field. GTK does paint
   // :disabled, but every rule here sets background-color explicitly, which

@@ -205,6 +205,7 @@ MainWindow::MainWindow()
     SetupMenu();
     SetupDND();
     UpdateMembersPaneVisibility();
+    UpdateChannelPaneVisibility();
 }
 
 void MainWindow::UpdateComponents() {
@@ -222,7 +223,16 @@ void MainWindow::UpdateComponents() {
         m_members.UpdateMemberList();
     }
     UpdateMembersPaneVisibility();
+    UpdateChannelPaneVisibility();
     UpdateChannelListing();
+}
+
+// Signed out there is no guild, no channel and no DM, so the rail is 200px of
+// nothing with a divider down the middle of the window, and the empty state is
+// centred in what is left of it. The rail is hidden until there is a client to
+// list, which is also what makes the placeholder read as the whole window.
+void MainWindow::UpdateChannelPaneVisibility() {
+    m_left_pane.set_visible(Abaddon::Get().IsDiscordActive());
 }
 
 void MainWindow::UpdateMembers() {

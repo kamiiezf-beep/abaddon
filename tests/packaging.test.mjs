@@ -281,6 +281,20 @@ ok(
   /m_chat\.UpdatePlaceholder\(discord_active, Abaddon::Get\(\)\.IsDiscordReady\(\)/.test(read("src/windows/mainwindow.cpp"))
 );
 
+// The rail is 200px of nothing while signed out, and the placeholder centres
+// itself in the remainder - so "Not signed in" sat right of the window's middle
+// with a divider running past it for no reason.
+ok(
+  "the empty rail is hidden while signed out",
+  /void MainWindow::UpdateChannelPaneVisibility\(\) \{[\s\S]{0,200}m_left_pane\.set_visible\(Abaddon::Get\(\)\.IsDiscordActive\(\)\);/.test(read("src/windows/mainwindow.cpp")),
+  "a column with nothing in it is a divider, not a channel list"
+);
+ok(
+  "the rail is restored on every connection change",
+  (read("src/windows/mainwindow.cpp").match(/UpdateChannelPaneVisibility\(\);/g) || []).length >= 2,
+  "hiding it at construction and never asking again leaves it hidden after a successful login"
+);
+
 /* -------------------------------------------------------------------------- */
 /* window frame                                                               */
 /* -------------------------------------------------------------------------- */
