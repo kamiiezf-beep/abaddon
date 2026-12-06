@@ -1156,6 +1156,18 @@ menuitem:hover {
     color: ${p.text};
 }
 
+/* Discord > Connect, Disconnect and Set Status are all insensitive while signed
+   out, and all three drew in the same white as Set Token - a menu of five items
+   where three of them did nothing. */
+menuitem:disabled {
+    color: ${p.dim};
+}
+
+menuitem:disabled:hover {
+    background-color: transparent;
+    color: ${p.dim};
+}
+
 /* View > Channels and View > Members are GtkCheckMenuItems, both switched on,
    and neither drew a thing. GTK3 draws the indicator as a CSS gadget named
    check and sizes the menu item from that gadget's preferred width - so with

@@ -176,6 +176,15 @@ for (const file of files) {
     "a full-bleed rule inside a rounded menu reads as a table edge",
   );
 
+  // Discord > Connect, Disconnect and Set Status are insensitive while signed
+  // out and all three drew in the same white as Set Token. Measured on the
+  // window: 190 peak luminance for every row, enabled or not.
+  ok(
+    "insensitive menu items are dimmed",
+    /menuitem:disabled \{[\s\S]{0,120}color:/.test(text),
+    "a menu of five items where three do nothing should not look like five commands",
+  );
+
   // A disabled control that keeps its live colours is a lie: the token dialog's
   // Set Token button sat in full accent over an empty field. GTK does paint
   // :disabled, but every rule here sets background-color explicitly, which
