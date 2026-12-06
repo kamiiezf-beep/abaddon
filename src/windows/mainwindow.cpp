@@ -210,6 +210,11 @@ MainWindow::MainWindow()
 void MainWindow::UpdateComponents() {
     bool discord_active = Abaddon::Get().IsDiscordActive();
 
+    // The empty column is the whole window while signed out, so it is told which
+    // of the three situations it is in every time anything about the connection
+    // changes.
+    m_chat.UpdatePlaceholder(discord_active, Abaddon::Get().IsDiscordReady(), !Abaddon::Get().GetDiscordToken().empty());
+
     if (!discord_active) {
         m_chat.Clear();
         m_members.Clear();

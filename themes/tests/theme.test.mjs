@@ -156,6 +156,16 @@ for (const file of files) {
   );
   note(`${selectorCount} selectors, ${applied.size} class names available`);
 
+  // A disabled control that keeps its live colours is a lie: the token dialog's
+  // Set Token button sat in full accent over an empty field. GTK does paint
+  // :disabled, but every rule here sets background-color explicitly, which
+  // overrides whatever Adwaita would have done with it.
+  ok(
+    "disabled buttons are dimmed",
+    /button:disabled/.test(text) && /button\.suggested-action:disabled/.test(text) && /entry:disabled/.test(text),
+    "an insensitive button that wears the accent reads as the thing to press",
+  );
+
   // GTK3's selector grammar is smaller than the web's, and an unsupported
   // pseudo-class does not merely fail to match - it fails the WHOLE rule. So a
   // selector list like

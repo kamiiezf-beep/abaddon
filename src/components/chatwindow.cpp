@@ -155,6 +155,10 @@ ChatWindow::ChatWindow() {
         m_signal_action_connect.emit();
     });
 
+    m_placeholder_title = placeholder_title;
+    m_placeholder_hint = placeholder_hint;
+    m_placeholder_action = placeholder_action;
+
     m_placeholder->add(*placeholder_title);
     m_placeholder->add(*placeholder_hint);
     m_placeholder->add(*placeholder_action);
@@ -182,6 +186,31 @@ void ChatWindow::Clear() {
     // (MainWindow::UpdateMembersPaneVisibility, for one) get a truthful answer.
     m_active_channel = Snowflake::Invalid;
     m_root->set_visible_child(*m_placeholder);
+}
+
+void ChatWindow::UpdatePlaceholder(bool discord_started, bool discord_ready, bool has_token) {
+    if (discord_started && !discord_ready) {
+        m_placeholder_title->set_text("Connecting to Discord");
+        m_placeholder_hint->set_text("This takes a few seconds.");
+        m_placeholder_action->hide();
+    } else if (discord_ready) {
+        m_placeholder_title->set_text("Nothing open");
+        m_placeholder_hint->set_text("Pick a conversation from the list.");
+        m_placeholder_action->hide();
+    } else if (!has_token) {
+        // "Pick a conversation from the list" over an empty list is the kind of
+        // small lie that makes a window feel broken. Signed out has its own words
+        // and its own one action.
+        m_placeholder_title->set_text("Not signed in");
+        m_placeholder_hint->set_text("Abaddon signs in with a Discord token. Set one to load your conversations.");
+        m_placeholder_action->set_label("Set Token");
+        m_placeholder_action->show();
+    } else {
+        m_placeholder_title->set_text("Not signed in");
+        m_placeholder_hint->set_text("Connect to Discord to load your conversations.");
+        m_placeholder_action->set_label("Connect to Discord");
+        m_placeholder_action->show();
+    }
 }
 
 void ChatWindow::SetMessages(const std::vector<Message> &msgs) {

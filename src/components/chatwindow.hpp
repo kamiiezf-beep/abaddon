@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include <set>
+#include <gtkmm/button.h>
 #include <gtkmm/eventbox.h>
 #include <gtkmm/stack.h>
 #include "discord/discord.hpp"
@@ -27,6 +28,10 @@ public:
     Snowflake GetActiveChannel() const;
 
     void Clear();
+    // The empty column says the same thing whether the client is signed out,
+    // still connecting, or connected with nothing open - three different
+    // situations with three different next steps, so it is told which one it is.
+    void UpdatePlaceholder(bool discord_started, bool discord_ready, bool has_token);
     void SetMessages(const std::vector<Message> &msgs); // clear contents and replace with given set
     void SetActiveChannel(Snowflake id);
     void AddNewMessage(const Message &data);              // append new message to bottom
@@ -81,6 +86,9 @@ protected:
     // stack shows m_placeholder instead. See the note in the constructor.
     Gtk::Stack *m_root;
     Gtk::Box *m_placeholder;
+    Gtk::Label *m_placeholder_title;
+    Gtk::Label *m_placeholder_hint;
+    Gtk::Button *m_placeholder_action;
 
     Gtk::EventBox m_topic; // todo probably make everything else go on the stack
     Gtk::Label m_topic_text;

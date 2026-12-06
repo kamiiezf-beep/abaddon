@@ -424,12 +424,17 @@ void Abaddon::StartDiscord() {
 
 void Abaddon::StopDiscord() {
     if (m_discord.IsStarted()) SaveState();
+    m_discord_ready = false;
     m_discord.Stop();
     m_main_window->UpdateMenus();
 }
 
 bool Abaddon::IsDiscordActive() const {
     return m_discord.IsStarted();
+}
+
+bool Abaddon::IsDiscordReady() const {
+    return m_discord_ready;
 }
 
 std::string Abaddon::GetDiscordToken() const {
@@ -447,6 +452,7 @@ const DiscordClient &Abaddon::GetDiscordClient() const {
 }
 
 void Abaddon::DiscordOnReady() {
+    m_discord_ready = true;
     m_main_window->UpdateComponents();
     LoadState();
 }
@@ -496,11 +502,21 @@ void Abaddon::DiscordOnDisconnect(bool is_reconnecting, GatewayCloseCode close_c
     m_channels_history_loading.clear();
     m_channels_requested.clear();
     if (is_reconnecting) return;
+    m_discord_ready = false;
     m_main_window->set_title(APP_TITLE);
     m_main_window->UpdateComponents();
 
     if (close_code == GatewayCloseCode::AuthenticationFailed) {
-        ConfirmDialog::ShowMessage(*m_main_window, "Discord", "Discord rejected your token.");
+        ConfirmDialog::ShowMessage(*m_main_window, "Discord", "Discord rejected your token. Set a new one from the Discord menu.");
+
+        // The socket closed, but the client still reports itself as started, and
+        // every menu entry that could fix the token - Set Token, Login with QR,
+        // Connect - is disabled while it does. That leaves Disconnect as the only
+        // way out, and nothing on screen says so. Stopping after the message
+        // closes puts the menu back in the state that can set a token.
+        Glib::signal_timeout().connect_once([this]() {
+            if (m_discord.IsStarted()) StopDiscord();
+        }, 0);
     } else if (close_code != GatewayCloseCode::Normal) {
         ConfirmDialog::ShowMessage(*m_main_window, "Connection lost",
                                    "Lost connection with Discord's gateway. Try reconnecting (code " + std::to_string(static_cast<unsigned>(close_code)) + ").");
@@ -928,8 +944,20 @@ Snowflake Abaddon::GetActiveChannelID() const noexcept {
 }
 
 void Abaddon::ActionConnect() {
-    if (!m_discord.IsStarted())
+    // A token is what a connection is made with. Without one, starting the
+    // gateway is a guaranteed authentication failure followed by a modal, which
+    // is a strange thing for the one button on an empty window to do.
+    if (m_discord_token.empty()) {
+        ActionSetToken();
+        return;
+    }
+
+    if (!m_discord.IsStarted()) {
+        // The gateway takes seconds to answer and gives nothing back until it
+        // does. UpdateComponents reads the connection state and puts the
+        // "Connecting" copy in the empty column.
         StartDiscord();
+    }
     m_main_window->UpdateComponents();
 }
 

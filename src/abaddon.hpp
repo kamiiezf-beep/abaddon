@@ -84,6 +84,7 @@ public:
 
     std::string GetDiscordToken() const;
     bool IsDiscordActive() const;
+    bool IsDiscordReady() const;
 
     DiscordClient &GetDiscordClient();
     const DiscordClient &GetDiscordClient() const;
@@ -178,6 +179,10 @@ private:
 
     DiscordClient m_discord;
     std::string m_discord_token;
+    // Set when Discord has accepted the identify, not when the socket opens: the
+    // gateway HELLO arrives before the token is checked, so a rejected token
+    // would otherwise count as connected for the second before the close.
+    bool m_discord_ready = false;
 
     std::unordered_set<Snowflake> m_channels_requested;
     std::unordered_set<Snowflake> m_channels_history_loaded;

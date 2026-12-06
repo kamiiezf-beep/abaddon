@@ -221,6 +221,66 @@ ok("ShowMessage exists", /void ConfirmDialog::ShowMessage\(/.test(confirmBody));
 ok("ShowMessage sets the caption", /dlg\.set_title\(title\)/.test(confirmBody), "a dialog with no title has no caption strip");
 ok("ShowMessage is single-button", /dlg\.SetAcceptOnly\(true\)/.test(confirmBody));
 
+// The token dialog is the first thing a fresh install shows and the only way in.
+// It used to be a 300x50 box holding an unlabelled password field with two
+// buttons packed to the left, which says neither what it wants nor what to do
+// with it.
+const tokenBody = read("src/dialogs/token.cpp");
+const tokenHeader = read("src/dialogs/token.hpp");
+const abaddonSource = read("src/abaddon.cpp");
+
+ok("the token dialog explains itself", /dialog-description/.test(tokenBody));
+ok("the token dialog labels its field", /dialog-label/.test(tokenBody));
+ok(
+  "the token dialog uses the action area",
+  /add_button\("Cancel", Gtk::RESPONSE_CANCEL\)/.test(tokenBody) && /add_button\("Set Token", Gtk::RESPONSE_OK\)/.test(tokenBody),
+  "a hand-packed box sits at the left edge under an entry that ends at the right one"
+);
+ok("the token dialog cannot submit nothing", /set->set_sensitive\(false\)/.test(tokenBody) && /signal_changed\(\)/.test(tokenBody));
+ok("the token can be revealed", /set_visibility\(/.test(tokenHeader) === false && /set_visibility\(m_reveal\.get_active\(\)\)/.test(tokenBody));
+ok("the token is trimmed", /m_token = trim\(m_entry\.get_text\(\)\)/.test(tokenBody));
+
+ok(
+  "connect asks for a token when there is none",
+  /if \(m_discord_token\.empty\(\)\) \{\s*ActionSetToken\(\);\s*return;/.test(abaddonSource),
+  "starting the gateway with no token is a guaranteed rejection followed by a modal"
+);
+ok(
+  "a rejected token stops the client",
+  /AuthenticationFailed[\s\S]{0,700}StopDiscord\(\)/.test(abaddonSource),
+  "the client still reports itself as started, which disables Set Token, QR login and Connect - Disconnect is the only way out and nothing says so"
+);
+
+// The empty column said "Nothing open" from the click to the rejection, and told
+// a signed-out reader to "pick a conversation from the list" over an empty list.
+const chatHeader = read("src/components/chatwindow.hpp");
+const chatSource = read("src/components/chatwindow.cpp");
+ok(
+  "the empty column knows which situation it is in",
+  /UpdatePlaceholder\(bool discord_started, bool discord_ready, bool has_token\)/.test(chatHeader) &&
+    /void ChatWindow::UpdatePlaceholder\(bool discord_started, bool discord_ready, bool has_token\)/.test(chatSource)
+);
+ok(
+  "signed out has its own words and its own button",
+  /m_placeholder_title->set_text\("Not signed in"\)/.test(chatSource) &&
+    /m_placeholder_action->set_label\("Set Token"\)/.test(chatSource),
+  "\"Pick a conversation from the list\" over an empty list is the kind of small lie that makes a window feel broken"
+);
+ok(
+  "connecting says so",
+  /set_text\("Connecting to Discord"\)/.test(chatSource),
+  "the gateway takes seconds and returns nothing until it does"
+);
+ok(
+  "readiness is Discord accepting the identify, not the socket opening",
+  /m_discord_ready = true;/.test(abaddonSource) && /bool IsDiscordReady\(\) const;/.test(read("src/abaddon.hpp")),
+  "the gateway HELLO arrives before the token is checked, so a rejected token would count as connected"
+);
+ok(
+  "the window tells the empty column on every connection change",
+  /m_chat\.UpdatePlaceholder\(discord_active, Abaddon::Get\(\)\.IsDiscordReady\(\)/.test(read("src/windows/mainwindow.cpp"))
+);
+
 /* -------------------------------------------------------------------------- */
 /* window frame                                                               */
 /* -------------------------------------------------------------------------- */
@@ -229,7 +289,7 @@ section("the window remembers and can be resized");
 
 const settingsHeader = read("src/settings.hpp");
 const settingsBody = read("src/settings.cpp");
-const mainWindowSource = read("src/windows/mainwindow.cpp");
+const menuSource = read("src/windows/mainwindow.cpp");
 const mainWindowHeader = read("src/windows/mainwindow.hpp");
 
 // Every one of these was a real failure first: the settings existed and were
@@ -244,25 +304,25 @@ ok(
   /m_read_settings = m_settings;/.test(settingsBody),
   "without the snapshot, a value toggled and toggled back is never written at all"
 );
-ok("the size is recorded from the allocation", /m_main_box\.signal_size_allocate\(\)\.connect/.test(mainWindowSource), "a window resized by the system reports no configure event here");
+ok("the size is recorded from the allocation", /m_main_box\.signal_size_allocate\(\)\.connect/.test(menuSource), "a window resized by the system reports no configure event here");
 ok(
   "the recorded size is content, not window",
-  !/^\s*signal_size_allocate\(\)\.connect/m.test(mainWindowSource),
+  !/^\s*signal_size_allocate\(\)\.connect/m.test(menuSource),
   "set_default_size sizes the content and GTK adds the title strip on top of it, so saving the window's own height makes every launch one titlebar taller"
 );
-ok("a maximized size is never stored as the restored size", /if \(is_maximized\(\) \|\| m_geometry_maximized\) return;/.test(mainWindowSource));
-ok("the restored size is clamped to the screen", /std::min\(height, screen->get_height\(\) - kChrome\)/.test(mainWindowSource), "a saved content size has to leave room for the title strip and the border");
+ok("a maximized size is never stored as the restored size", /if \(is_maximized\(\) \|\| m_geometry_maximized\) return;/.test(menuSource));
+ok("the restored size is clamped to the screen", /std::min\(height, screen->get_height\(\) - kChrome\)/.test(menuSource), "a saved content size has to leave room for the title strip and the border");
 
-ok("the frame has resize borders", /begin_resize_drag\(edge/.test(mainWindowSource));
+ok("the frame has resize borders", /begin_resize_drag\(edge/.test(menuSource));
 ok("there are six of them", /Gtk::EventBox m_resize_borders\[6\];/.test(mainWindowHeader));
-ok("the top edge is hit-tested on the header", /m_header_bar\.signal_button_press_event\(\)[\s\S]{0,900}Gdk::WINDOW_EDGE_NORTH/.test(mainWindowSource), "a titlebar is not part of the content area, so the overlay strips cannot reach its top edge");
-ok("the header bar is the titlebar itself", /set_titlebar\(m_header_bar\)/.test(mainWindowSource), "wrapping it in an overlay stops GtkWindow telling it it is the titlebar: no title, and a maximize button that never updates");
+ok("the top edge is hit-tested on the header", /m_header_bar\.signal_button_press_event\(\)[\s\S]{0,900}Gdk::WINDOW_EDGE_NORTH/.test(menuSource), "a titlebar is not part of the content area, so the overlay strips cannot reach its top edge");
+ok("the header bar is the titlebar itself", /set_titlebar\(m_header_bar\)/.test(menuSource), "wrapping it in an overlay stops GtkWindow telling it it is the titlebar: no title, and a maximize button that never updates");
 ok(
   "corners are added after the edges",
-  mainWindowSource.indexOf("Gdk::WINDOW_EDGE_SOUTH_WEST") > mainWindowSource.indexOf("Gdk::WINDOW_EDGE_SOUTH,"),
+  menuSource.indexOf("Gdk::WINDOW_EDGE_SOUTH_WEST") > menuSource.indexOf("Gdk::WINDOW_EDGE_SOUTH,"),
   "an overlay child added later sits above an earlier one, so a corner added first loses its overlap to the edge"
 );
-ok("a resize is refused while maximized", /if \(is_maximized\(\)\) return false;/.test(mainWindowSource));
+ok("a resize is refused while maximized", /if \(is_maximized\(\)\) return false;/.test(menuSource));
 
 /* -------------------------------------------------------------------------- */
 /* stylebook                                                                  */

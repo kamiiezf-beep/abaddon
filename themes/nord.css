@@ -392,6 +392,26 @@ dialog,
     color: #d8dee9;
 }
 
+/* Dialog copy: a heading, one sentence of explanation and the field label. The
+   stock dialog has no such distinction, so a title, a paragraph and a label all
+   arrive at the same weight and the reader has to work out which is which. */
+.dialog-title {
+    color: #eceff4;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.dialog-description {
+    color: #9aa7b8;
+    font-size: 13px;
+}
+
+.dialog-label {
+    color: #eceff4;
+    font-size: 12px;
+    font-weight: 600;
+}
+
 entry,
 spinbutton,
 combobox,
@@ -446,6 +466,31 @@ button.destructive-action {
     background-color: rgba(191, 97, 106, 0.12);
     border-color: rgba(191, 97, 106, 0.4);
     color: #bf616a;
+}
+
+/* Nothing in the client was ever insensitive before the token dialog's empty
+   field, so no rule existed and an insensitive button kept its live colours -
+   Set Token sat there in full champagne looking like the thing to press. */
+button:disabled,
+button.suggested-action:disabled,
+button.destructive-action:disabled {
+    background-image: none;
+    background-color: #434c5e;
+    border-color: #4c566a;
+    color: #9aa7b8;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+entry:disabled,
+spinbutton:disabled {
+    background-color: #3b4252;
+    border-color: #4c566a;
+    color: #9aa7b8;
+}
+
+checkbutton:disabled label {
+    color: #9aa7b8;
 }
 
 .ratelimit-indicator {
