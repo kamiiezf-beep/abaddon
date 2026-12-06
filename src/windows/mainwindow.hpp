@@ -72,14 +72,14 @@ private:
     // A decorated GTK3 window has no pixels to grab on Windows: GTK derives the
     // resize border from the shadow width of the decoration node, and this theme
     // paints no shadow (it draws its own 1px border instead), so the border is
-    // zero pixels wide and every edge drag lands on the content. Eight thin
-    // event boxes laid over the frame call begin_resize_drag, which is the same
-    // call GTK makes from its own border hit-test.
+    // zero pixels wide and every edge drag lands on the content. Six thin event
+    // boxes laid over the content call begin_resize_drag, and the header bar
+    // hit-tests its own top edge, which is the same call GTK makes from its own
+    // border hit-test.
     void SetupResizeBorders();
     void AddResizeBorder(Gtk::Overlay &overlay, Gdk::WindowEdge edge, Gtk::Align halign, Gtk::Align valign, int width, int height);
     Gtk::Overlay m_root_overlay;
-    Gtk::Overlay m_header_overlay;
-    Gtk::EventBox m_resize_borders[8];
+    Gtk::EventBox m_resize_borders[6];
     int m_resize_border_count = 0;
 
     void HandleDroppedURIs(const Gtk::SelectionData &selection);

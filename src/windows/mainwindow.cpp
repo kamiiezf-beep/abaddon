@@ -33,10 +33,11 @@ MainWindow::MainWindow()
     m_header_bar.set_show_close_button(true);
     m_header_bar.get_style_context()->add_class("app-header");
     m_header_bar.pack_start(m_menu_bar);
-    m_header_overlay.add(m_header_bar);
-    m_header_overlay.set_hexpand(true);
-    m_header_overlay.show();
-    set_titlebar(m_header_overlay);
+    // set_titlebar, not an overlay wrapping it: GtkWindow only tells a header
+    // bar that it is the titlebar when it is given the header bar itself, and
+    // without that link the bar draws no title and its maximize button never
+    // changes state.
+    set_titlebar(m_header_bar);
     m_header_bar.show();
 
     // Every Windows user expects a double click in the title strip to toggle
@@ -45,7 +46,33 @@ MainWindow::MainWindow()
     // started a drag that is already in progress, so swallowing it costs
     // nothing.
     m_header_bar.signal_button_press_event().connect([this](GdkEventButton *event) {
-        if (event->button != 1 || event->type != GDK_2BUTTON_PRESS) return false;
+        if (event->button != 1) return false;
+
+        // The top edge and the two top corners live inside the title strip, so
+        // they are hit-tested here instead of by a strip laid over the bar: an
+        // overlay cannot wrap the header bar without breaking the link that
+        // makes it a titlebar in the first place.
+        constexpr int kEdge = 5;
+        constexpr int kCorner = 10;
+        const int width = m_header_bar.get_width();
+        const bool top_left = event->y < kCorner && event->x < kCorner;
+        const bool top_right = event->y < kCorner && event->x > width - kCorner;
+
+        if ((event->y < kEdge || top_left || top_right) && !is_maximized()) {
+            const auto edge = top_left ? Gdk::WINDOW_EDGE_NORTH_WEST
+                             : top_right ? Gdk::WINDOW_EDGE_NORTH_EAST
+                                         : Gdk::WINDOW_EDGE_NORTH;
+            begin_resize_drag(edge, event->button,
+                              static_cast<int>(event->x_root), static_cast<int>(event->y_root), event->time);
+            return true;
+        }
+
+        // Every Windows user expects a double click in the title strip to toggle
+        // maximize, and GTK3 does not do it on its own here. The first press
+        // still falls through to GTK's own drag handling; the second one would
+        // have started a drag that is already in progress, so swallowing it
+        // costs nothing.
+        if (event->type != GDK_2BUTTON_PRESS) return false;
         if (is_maximized())
             unmaximize();
         else
@@ -237,19 +264,43 @@ void MainWindow::SetupResizeBorders() {
     constexpr int kEdge = 5;
     constexpr int kCorner = 10;
 
-    // Edges first, corners last: a later overlay child sits above an earlier
-    // one, so the corners have to come after the edges they overlap.
+    // The top edge and the top corners belong to the title strip and are
+    // handled by the header bar's own press handler, so these six are the rest
+    // of the frame. Edges first, corners last: a later overlay child sits above
+    // an earlier one, and the reverse order gives the edges the corners.
     AddResizeBorder(m_root_overlay, Gdk::WINDOW_EDGE_WEST, Gtk::ALIGN_START, Gtk::ALIGN_FILL, kEdge, -1);
     AddResizeBorder(m_root_overlay, Gdk::WINDOW_EDGE_EAST, Gtk::ALIGN_END, Gtk::ALIGN_FILL, kEdge, -1);
     AddResizeBorder(m_root_overlay, Gdk::WINDOW_EDGE_SOUTH, Gtk::ALIGN_FILL, Gtk::ALIGN_END, -1, kEdge);
-    // The titlebar is not part of the window's content area, which is why the
-    // top edge has to be caught on a strip laid over the header instead.
-    AddResizeBorder(m_header_overlay, Gdk::WINDOW_EDGE_NORTH, Gtk::ALIGN_FILL, Gtk::ALIGN_START, -1, kEdge);
-
-    AddResizeBorder(m_header_overlay, Gdk::WINDOW_EDGE_NORTH_WEST, Gtk::ALIGN_START, Gtk::ALIGN_START, kCorner, kCorner);
-    AddResizeBorder(m_header_overlay, Gdk::WINDOW_EDGE_NORTH_EAST, Gtk::ALIGN_END, Gtk::ALIGN_START, kCorner, kCorner);
     AddResizeBorder(m_root_overlay, Gdk::WINDOW_EDGE_SOUTH_WEST, Gtk::ALIGN_START, Gtk::ALIGN_END, kCorner, kCorner);
     AddResizeBorder(m_root_overlay, Gdk::WINDOW_EDGE_SOUTH_EAST, Gtk::ALIGN_END, Gtk::ALIGN_END, kCorner, kCorner);
+
+    // The pointer affordance for the top edge: the strips give the other edges
+    // their cursor from their own GdkWindow, and the header bar has to do it
+    // from wherever the pointer is inside it.
+    m_header_bar.add_events(Gdk::POINTER_MOTION_MASK);
+    m_header_bar.signal_motion_notify_event().connect([this](GdkEventMotion *event) {
+        auto window = m_header_bar.get_window();
+        if (!window) return false;
+        auto display = Gdk::Display::get_default();
+        if (!display) return false;
+
+        constexpr int kEdge = 5;
+        constexpr int kCorner = 10;
+        const int width = m_header_bar.get_width();
+        const bool top_left = event->y < kCorner && event->x < kCorner;
+        const bool top_right = event->y < kCorner && event->x > width - kCorner;
+
+        Gdk::CursorType type = Gdk::ARROW;
+        if (top_left || top_right)
+            type = top_left ? Gdk::TOP_LEFT_CORNER : Gdk::TOP_RIGHT_CORNER;
+        else if (event->y < kEdge)
+            type = Gdk::SB_V_DOUBLE_ARROW;
+        else if (event->y < kCorner && (event->x < kCorner || event->x > width - kCorner))
+            type = event->x < kCorner ? Gdk::TOP_LEFT_CORNER : Gdk::TOP_RIGHT_CORNER;
+
+        window->set_cursor(Gdk::Cursor::create(display, type));
+        return false;
+    });
 }
 
 void MainWindow::AddResizeBorder(Gtk::Overlay &overlay, Gdk::WindowEdge edge, Gtk::Align halign, Gtk::Align valign, int width, int height) {

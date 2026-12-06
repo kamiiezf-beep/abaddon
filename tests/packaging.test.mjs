@@ -254,11 +254,12 @@ ok("a maximized size is never stored as the restored size", /if \(is_maximized\(
 ok("the restored size is clamped to the screen", /std::min\(height, screen->get_height\(\) - kChrome\)/.test(mainWindowSource), "a saved content size has to leave room for the title strip and the border");
 
 ok("the frame has resize borders", /begin_resize_drag\(edge/.test(mainWindowSource));
-ok("there are eight of them", /Gtk::EventBox m_resize_borders\[8\];/.test(mainWindowHeader));
-ok("the top strip is on the header", /AddResizeBorder\(m_header_overlay, Gdk::WINDOW_EDGE_NORTH,/.test(mainWindowSource));
+ok("there are six of them", /Gtk::EventBox m_resize_borders\[6\];/.test(mainWindowHeader));
+ok("the top edge is hit-tested on the header", /m_header_bar\.signal_button_press_event\(\)[\s\S]{0,900}Gdk::WINDOW_EDGE_NORTH/.test(mainWindowSource), "a titlebar is not part of the content area, so the overlay strips cannot reach its top edge");
+ok("the header bar is the titlebar itself", /set_titlebar\(m_header_bar\)/.test(mainWindowSource), "wrapping it in an overlay stops GtkWindow telling it it is the titlebar: no title, and a maximize button that never updates");
 ok(
   "corners are added after the edges",
-  mainWindowSource.indexOf("Gdk::WINDOW_EDGE_NORTH_WEST") > mainWindowSource.indexOf("Gdk::WINDOW_EDGE_SOUTH,"),
+  mainWindowSource.indexOf("Gdk::WINDOW_EDGE_SOUTH_WEST") > mainWindowSource.indexOf("Gdk::WINDOW_EDGE_SOUTH,"),
   "an overlay child added later sits above an earlier one, so a corner added first loses its overlap to the edge"
 );
 ok("a resize is refused while maximized", /if \(is_maximized\(\)\) return false;/.test(mainWindowSource));

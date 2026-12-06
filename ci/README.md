@@ -282,13 +282,21 @@ need the first real run.
 **A themed CSD window has no resize border.** GTK3 asks the decoration node
 for its shadow extents and uses that number as the width of the draggable
 frame; `themes/build.mjs` paints a 1px border and no shadow, so the number is
-zero and every edge drag lands on the widget underneath. `MainWindow` lays
-eight `Gtk::EventBox` strips over the frame — five pixels for the edges, ten
-for the corners — and calls `begin_resize_drag` with the edge under the press.
-The top strip lives on a `Gtk::Overlay` wrapped around the header bar, because
-a titlebar is not part of the window's content area and an overlay added to the
-content cannot reach it. Corners are added after edges: a later overlay child
-sits above an earlier one, and the reverse order gives the edges the corners.
+zero and every edge drag lands on the widget underneath. `MainWindow` lays six
+`Gtk::EventBox` strips over the content — five pixels for the left, right and
+bottom edges, ten for the bottom corners — and calls `begin_resize_drag` with
+the edge under the press. The top edge and the two top corners are hit-tested
+by the header bar's own press handler, because a titlebar is not part of the
+content area and an overlay added to the content cannot reach it. Corners are
+added after edges: a later overlay child sits above an earlier one, and the
+reverse order gives the edges the corners.
+
+The header bar has to stay the window's direct titlebar. Wrapping it in a
+`Gtk::Overlay` to get a strip over the top edge works visually and breaks two
+things silently: `GtkWindow` only calls `gtk_header_bar_set_window` when it is
+handed the header bar itself, and without that link the bar draws no title at
+all, and its own maximize button never changes state. The blank title strip on
+a fresh launch was that, not a CSS colour.
 
 **A resize by the system sizing loop delivers no configure event.** Watching
 for `Gtk::Window::signal_configure_event` catches the maximize and nothing
