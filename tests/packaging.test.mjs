@@ -295,6 +295,15 @@ ok(
   "hiding it at construction and never asking again leaves it hidden after a successful login"
 );
 
+// Stop() closes the socket without going through DiscordOnDisconnect, so a
+// rejected token used to leave "Connecting to Discord" and the rail on screen
+// for the life of the process - observed, not theorised.
+ok(
+  "stopping the client refreshes the window",
+  /void Abaddon::StopDiscord\(\) \{[\s\S]{0,400}m_discord\.Stop\(\);[\s\S]{0,600}UpdateComponents\(\);/.test(read("src/abaddon.cpp")),
+  "nothing else tells the empty column that the client is gone"
+);
+
 /* -------------------------------------------------------------------------- */
 /* window frame                                                               */
 /* -------------------------------------------------------------------------- */

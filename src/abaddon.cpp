@@ -428,6 +428,11 @@ void Abaddon::StopDiscord() {
     m_discord_ready = false;
     m_discord.Stop();
     m_main_window->UpdateMenus();
+    // Stop() closes the socket without going through DiscordOnDisconnect, so
+    // nothing told the window the client is gone. A rejected token left the
+    // empty column reading "Connecting to Discord" and the rail on screen for as
+    // long as the process lived.
+    m_main_window->UpdateComponents();
 }
 
 bool Abaddon::IsDiscordActive() const {
