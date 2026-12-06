@@ -8,6 +8,7 @@
 #include <gtkmm/statusicon.h>
 #include "discord/discord.hpp"
 #include "windows/mainwindow.hpp"
+#include "windows/stylebook.hpp"
 #include "settings.hpp"
 #include "imgmanager.hpp"
 #include "emojis.hpp"
@@ -15,6 +16,11 @@
 #include "audio/manager.hpp"
 
 #define APP_TITLE "Abaddon"
+
+// --stylebook opens the theme page instead of the client. It is a developer
+// surface: the application is a Discord client, so without a token there is one
+// empty state and no way to look at a channel row or a message.
+extern bool g_stylebook;
 
 class AudioManager;
 
@@ -190,6 +196,7 @@ private:
     Glib::RefPtr<Gtk::CssProvider> m_css_provider;
     Glib::RefPtr<Gtk::StatusIcon> m_tray;
     std::unique_ptr<MainWindow> m_main_window; // wah wah cant create a gtkstylecontext fuck you
+    std::unique_ptr<StylebookWindow> m_stylebook_window;
 
     Notifications m_notifications;
 };

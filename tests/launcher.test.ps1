@@ -16,7 +16,7 @@
 # is retyped, so this cannot drift into testing a launcher that is not the one
 # that ships.
 #
-# The one line that is replaced is the final `start "" "%~dp0abaddon.exe"`,
+# The one line that is replaced is the final `start "" "%~dp0abaddon.exe" %*`,
 # because there is no abaddon.exe to start. It is swapped for a probe script
 # that dumps the working directory and the environment. That means this proves
 # every set line, the cd, and the quoting of %~dp0 - everything except the app
@@ -159,7 +159,9 @@ foreach ($required in @(
 }
 
 $last = $template[$template.Count - 1].Trim()
-Ok "the last line starts the exe from the bundle" ($last -eq 'start "" "%~dp0abaddon.exe"') "got: $last"
+Ok "the last line starts the exe from the bundle" ($last -eq 'start "" "%~dp0abaddon.exe" %*') "got: $last"
+Ok "the launcher forwards its arguments" ($last.EndsWith('%*')) "run.bat --stylebook has to reach the exe"
+Ok "the console launcher forwards them too" (($lines -join "`n") -match '"%~dp0abaddon\.exe" %\* 2>&1') "run-console.bat --stylebook has to reach the exe"
 
 # ---- substitute exactly as the bundler does --------------------------------
 
@@ -215,7 +217,7 @@ try {
     ) -join "`r`n"
     Set-Content -LiteralPath (Join-Path $app "probe.bat") -Value $probe -Encoding ASCII -NoNewline
 
-    $runBat = $crlf -replace [regex]::Escape('start "" "%~dp0abaddon.exe"'), 'call "%~dp0probe.bat"'
+    $runBat = $crlf -replace [regex]::Escape('start "" "%~dp0abaddon.exe" %*'), 'call "%~dp0probe.bat"'
 
     # ASCII, no BOM. A BOM in front of "echo off" is a cmd.exe parse error on
     # the first line, and the bundler writes this through a heredoc so it never

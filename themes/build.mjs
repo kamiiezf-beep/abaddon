@@ -1115,6 +1115,171 @@ popover > list,
 popover > box {
     background-color: transparent;
 }
+
+/* ---- member list rows and the composer entry ---- */
+
+/* Members are drawn as plain labels with no padding, so four names stack like a
+   paragraph. The composer is one rounded field holding a text entry, and a
+   second border inside it reads as a box in a box. */
+.member-list row {
+    padding: 3px 8px 3px 8px;
+    border-radius: 6px;
+    transition-property: background-color, color;
+    transition-duration: 130ms;
+    transition-timing-function: ease-out;
+}
+
+.member-list row:hover {
+    background-color: ${p.raised};
+    color: ${p.text};
+}
+
+.message-input entry,
+.message-input entry:focus {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    padding: 4px 2px 4px 2px;
+}
+
+/* ---- controls: switch, check, radio ---- */
+
+/* The stock sheet never styled these because the client has none, so they fell
+   back to Adwaita's light-on-dark drawings - a switch read as a grey dot with a
+   shadow, and a checkbox as a white box. The stylebook is the first place they
+   are visible at all. */
+switch {
+    background-color: ${p.raised};
+    border: 1px solid ${p.border};
+    border-radius: 12px;
+    min-width: 40px;
+    min-height: 22px;
+    padding: 0;
+    color: transparent;
+    transition-property: background-color, border-color;
+    transition-duration: 130ms;
+    transition-timing-function: ease-out;
+}
+
+switch:checked {
+    background-color: ${p.accent};
+    border-color: ${p.accent};
+}
+
+switch slider {
+    background-color: ${p.dim};
+    border: none;
+    border-radius: 9px;
+    min-width: 18px;
+    min-height: 18px;
+    margin: 1px;
+    box-shadow: none;
+    transition-property: background-color;
+    transition-duration: 130ms;
+}
+
+switch:checked slider {
+    background-color: ${p.onAccent};
+}
+
+checkbutton check,
+radiobutton radio {
+    background-color: ${p.raised};
+    border: 1px solid ${p.border};
+    color: ${p.text};
+    min-width: 15px;
+    min-height: 15px;
+    margin-right: 7px;
+    transition-property: background-color, border-color;
+    transition-duration: 130ms;
+}
+
+checkbutton check {
+    border-radius: 4px;
+}
+
+radiobutton radio {
+    border-radius: 8px;
+}
+
+checkbutton:hover check,
+radiobutton:hover radio {
+    border-color: ${p.muted};
+}
+
+checkbutton check:checked {
+    background-color: ${p.accent};
+    border-color: ${p.accent};
+    color: ${p.onAccent};
+}
+
+radiobutton radio:checked {
+    background-color: ${p.accent};
+    border-color: ${p.accent};
+    color: ${p.onAccent};
+}
+
+checkbutton check:disabled,
+radiobutton radio:disabled {
+    background-color: ${p.panel};
+    border-color: ${p.borderSoft};
+}
+
+/* ---- stylebook: the theme page, opened with --stylebook ---- */
+
+.stylebook {
+    background-color: ${p.bg};
+}
+
+.stylebook-section {
+    color: ${p.muted};
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.stylebook-display {
+    font-size: 26px;
+    font-weight: 700;
+    color: ${p.text};
+}
+
+.stylebook-heading {
+    font-size: 17px;
+    font-weight: 600;
+    color: ${p.text};
+}
+
+.stylebook-body {
+    font-size: 14px;
+    color: ${p.body};
+}
+
+.stylebook-muted {
+    font-size: 13px;
+    color: ${p.muted};
+}
+
+.stylebook-caption {
+    font-size: 11px;
+    font-weight: 600;
+    color: ${p.muted};
+    padding: 8px 4px 6px 4px;
+}
+
+.stylebook-avatar {
+    background-color: ${p.raised};
+    border: 1px solid ${p.border};
+    border-radius: 19px;
+    min-width: 36px;
+    min-height: 36px;
+}
+
+.stylebook-avatar-initial {
+    color: ${p.accent};
+    font-size: 15px;
+    font-weight: 700;
+}
 `;
 }
 

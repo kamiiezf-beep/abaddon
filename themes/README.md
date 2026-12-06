@@ -116,6 +116,16 @@ node themes\tests\theme.test.mjs
 You do not need Node to *install* a theme — the generated sheets are committed.
 Node is only for changing one.
 
+To look at a theme without a Discord account, build the bundle and run the
+stylebook page — it is made from the app's own style classes, so it shows what
+the channel list, the member list, a message, an embed and the composer actually
+draw:
+
+```powershell
+cd dist\Abaddon
+run.bat --stylebook
+```
+
 ## The premium layer
 
 Colour alone still reads like a Linux app. `premium()` in `build.mjs` appends the
@@ -129,6 +139,7 @@ same block to every palette, and it is what makes the sheet look paid for:
 | messages | 3 px/10 px padding, bold author, timestamps at 55% opacity that come to full opacity on row hover, pill reactions |
 | composer | rounded textview with inner padding and an accent focus ring |
 | scrollbars | 4 px rounded sliders, quiet until hovered |
+| controls | switch, check and radio drawn in the palette — the client has none, so the stock sheet never styled them and they fell back to Adwaita's light drawings |
 | GTK internals | menus, popovers and menubars styled by element so the context menu matches the app |
 
 Nothing in the layer changes a size class, reorders a widget, or hides a control.

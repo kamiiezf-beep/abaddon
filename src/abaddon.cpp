@@ -28,6 +28,8 @@
 #include <future>
 #include <memory>
 
+bool g_stylebook = false;
+
 // The connection-info fetch is started once, at startup, and finished whenever
 // the two requests come back. Its state lives here rather than in Abaddon so the
 // header does not grow a dispatcher and a future that nothing else touches.
@@ -225,7 +227,12 @@ static void MainEventHandler(GdkEvent *event, void *main_window) {
 }
 
 int Abaddon::StartGTK() {
-    m_gtk_app = Gtk::Application::create("io.github.uowuo.abaddon");
+    // One instance per id: a second process with the same id is refused by
+    // GtkApplication and only activates the first one's window. The stylebook is
+    // a separate surface, so it gets a separate id - otherwise opening the theme
+    // page while the client is running shows nothing at all, and opening the
+    // client while the page is up does the same.
+    m_gtk_app = Gtk::Application::create(g_stylebook ? "io.github.uowuo.abaddon.stylebook" : "io.github.uowuo.abaddon");
     Glib::set_application_name(APP_TITLE);
 
 #ifdef WITH_LIBHANDY
@@ -367,7 +374,12 @@ int Abaddon::StartGTK() {
     m_gtk_app->add_action(action_go_to_channel);
 
     m_gtk_app->hold();
-    m_main_window->show();
+    if (g_stylebook) {
+        m_stylebook_window = std::make_unique<StylebookWindow>();
+        m_stylebook_window->show();
+    } else {
+        m_main_window->show();
+    }
 
 #if defined(__APPLE__)
     CFNotificationCenterAddObserver(CFNotificationCenterGetDistributedCenter(),
@@ -380,8 +392,15 @@ int Abaddon::StartGTK() {
     macOSThemeChanged();
 #endif
 
-    RunFirstTimeDiscordStartup();
+    // No scrape and no autoconnect in the stylebook: it is a page of widgets,
+    // not a client, and a first run should not announce a connection it is not
+    // going to make.
+    if (!g_stylebook) RunFirstTimeDiscordStartup();
 
+    // Gtk::Application::run(Window&) shows the window it is given, so the
+    // stylebook has to be the one passed here - handing it the client would
+    // put the empty state on top of the page.
+    if (g_stylebook) return m_gtk_app->run(*m_stylebook_window);
     return m_gtk_app->run(*m_main_window);
 }
 
@@ -1215,6 +1234,10 @@ void Abaddon::on_window_hide() {
 }
 
 int main(int argc, char **argv) {
+    for (int i = 1; i < argc; i++) {
+        if (std::string(argv[i]) == "--stylebook") g_stylebook = true;
+    }
+
     if (std::getenv("ABADDON_NO_FC") == nullptr) {
         Platform::SetupFonts();
     }

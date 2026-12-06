@@ -265,6 +265,44 @@ ok(
 ok("a resize is refused while maximized", /if \(is_maximized\(\)\) return false;/.test(mainWindowSource));
 
 /* -------------------------------------------------------------------------- */
+/* stylebook                                                                  */
+/* -------------------------------------------------------------------------- */
+
+section("the theme can be looked at without an account");
+
+const abaddonBody = read("src/abaddon.cpp");
+const stylebookBody = read("src/windows/stylebook.cpp");
+const stylebookHeader = read("src/windows/stylebook.hpp");
+const themeScript = read("themes/build.mjs");
+
+// With no token the client is one empty state, so a channel row, a member row,
+// a message and an embed are all unreachable - and all four carry theme rules.
+ok("--stylebook is parsed", /argv\[i\]\) == "--stylebook"/.test(abaddonBody));
+ok(
+  "the stylebook is a separate application id",
+  /g_stylebook \? "io\.github\.uowuo\.abaddon\.stylebook" : "io\.github\.uowuo\.abaddon"/.test(abaddonBody),
+  "GtkApplication refuses a second process with the same id and only activates the first window, so the page and the client would lock each other out"
+);
+ok(
+  "the client is not the window that is run",
+  /if \(g_stylebook\) return m_gtk_app->run\(\*m_stylebook_window\);/.test(abaddonBody),
+  "Gtk::Application::run shows the window it is given, so passing the client puts the empty state on top of the page"
+);
+ok("the stylebook skips the first-run scrape", /if \(!g_stylebook\) RunFirstTimeDiscordStartup\(\);/.test(abaddonBody));
+ok("only one window is shown at a time", /if \(g_stylebook\) \{[\s\S]{0,160}\} else \{/.test(abaddonBody));
+
+// The point of the page is that it is made of the real classes: a mock-up built
+// from its own class names proves nothing about what the client draws.
+for (const cls of ["channel-list", "member-list", "message-container", "embed", "message-input", "reaction-box"]) {
+  ok(`the page uses the real .${cls}`, stylebookBody.includes(`"${cls}"`));
+}
+ok("the page is built once, in the constructor", (stylebookBody.match(/Build[A-Z][a-zA-Z]+\(\);/g) || []).length >= 7);
+ok("the pages' children are actually shown", /show_all_children\(\);/.test(stylebookBody), "a label packed into an already-shown box stays hidden until something shows it");
+
+ok("every sheet carries the stylebook rules", /\.stylebook-section \{/.test(themeScript) && /\.stylebook-avatar \{/.test(themeScript));
+ok("the theme styles the controls the client never showed", /switch:checked slider \{/.test(themeScript) && /radiobutton radio \{/.test(themeScript));
+
+/* -------------------------------------------------------------------------- */
 /* line endings                                                               */
 /* -------------------------------------------------------------------------- */
 

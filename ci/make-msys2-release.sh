@@ -297,7 +297,7 @@ set "GTK_THEME=Abaddon-THEME"
 set "SSL_CERT_FILE=%~dp0etc\ssl\certs\ca-bundle.crt"
 set "XDG_DATA_DIRS=%~dp0share"
 set "XDG_CONFIG_DIRS=%~dp0etc"
-start "" "%~dp0abaddon.exe"
+start "" "%~dp0abaddon.exe" %*
 BAT
 
 # A second launcher that keeps a console open. The exe is linked as a GUI
@@ -317,7 +317,7 @@ set "GTK_THEME=Abaddon-THEME"
 set "SSL_CERT_FILE=%~dp0etc\ssl\certs\ca-bundle.crt"
 set "XDG_DATA_DIRS=%~dp0share"
 set "XDG_CONFIG_DIRS=%~dp0etc"
-"%~dp0abaddon.exe" 2>&1
+"%~dp0abaddon.exe" %* 2>&1
 echo.
 echo abaddon exited with %ERRORLEVEL%
 pause

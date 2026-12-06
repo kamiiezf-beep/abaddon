@@ -168,6 +168,34 @@ Each line is load-bearing:
   shipped LF and said nothing. `sed` is part of the base MSYS2 the script already
   needs.
 
+## Looking at the theme without an account
+
+The app is a Discord client. With no token there is exactly one screen — the
+"Nothing open" empty state — so a channel row, a member row, a message, an embed
+and a reaction chip cannot be looked at at all, and every one of them carries a
+theme rule that could be wrong.
+
+```bat
+cd dist\Abaddon
+run.bat --stylebook
+```
+
+The flag opens a page that is built from the same style classes the real widgets
+carry — `channel-list`, `member-list`, `message-container`, `embed`,
+`message-input`, `reaction-box` — instead of the client. It is not a mock-up: it
+is the same rules against the same class names, so a row that looks wrong here
+looks wrong in a guild. It opens no network connection, does no first-run
+scrape, and does not read a token.
+
+The window it shows has to be the window passed to `Gtk::Application::run`. The
+obvious version constructs the page and then runs the client, and the empty
+state draws on top of it — the page is visible behind the client window in the
+screenshots that caught it.
+
+Nothing here is a substitute for the real thing. The page cannot show a live
+voice call, a typing indicator timing out, an image attachment loading, or a
+scroll position under real traffic; those still need an account.
+
 ## What has actually been run
 
 The bundle has been built and started. `bash ci/build-standalone.sh` on MSYS2
