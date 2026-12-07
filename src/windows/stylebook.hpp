@@ -27,6 +27,7 @@ private:
     void BuildType();
     void BuildButtons();
     void BuildControls();
+    void BuildRail();
     void BuildMessages();
     void BuildEmbed();
     void BuildLists();

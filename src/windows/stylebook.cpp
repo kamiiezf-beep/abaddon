@@ -2,14 +2,17 @@
 
 #include <gtkmm/checkbutton.h>
 #include <gtkmm/entry.h>
+#include <gtkmm/eventbox.h>
 #include <gtkmm/label.h>
 #include <gtkmm/listbox.h>
 #include <gtkmm/radiobutton.h>
+#include <gtkmm/scrolledwindow.h>
 #include <gtkmm/separator.h>
 #include <gtkmm/switch.h>
 
 #include <string>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 // The style classes are added with a literal at every call site on purpose.
@@ -60,6 +63,7 @@ StylebookWindow::StylebookWindow()
     BuildType();
     BuildButtons();
     BuildControls();
+    BuildRail();
     BuildMessages();
     BuildEmbed();
     BuildLists();
@@ -164,6 +168,57 @@ void StylebookWindow::BuildControls() {
     row.pack_start(*toggle, Gtk::PACK_SHRINK);
     row.pack_start(*Gtk::make_managed<Gtk::CheckButton>("Show members"), Gtk::PACK_SHRINK);
     row.pack_start(*Gtk::make_managed<Gtk::RadioButton>("Online"), Gtk::PACK_SHRINK);
+}
+
+void StylebookWindow::BuildRail() {
+    AddSection("Guild rail");
+
+    // The rail is the one column of the client that is pure chrome: a scroller
+    // holding a listbox of 48px items, with the unread marker drawn as a
+    // gradient on the item itself. Without a connection it is never built, so
+    // this is the only place its padding, its hover and its marker can be seen.
+    auto *scroll = Gtk::make_managed<Gtk::ScrolledWindow>();
+    scroll->get_style_context()->add_class("guild-list-scroll");
+    scroll->set_policy(Gtk::POLICY_NEVER, Gtk::POLICY_NEVER);
+    scroll->set_halign(Gtk::ALIGN_START);
+    scroll->set_margin_bottom(14);
+
+    auto *rail = Gtk::make_managed<Gtk::ListBox>();
+    rail->get_style_context()->add_class("classic-guild-list");
+    rail->set_selection_mode(Gtk::SELECTION_NONE);
+
+    for (const auto &[initial, unread] : std::vector<std::pair<std::string, bool>> {
+             {"@", false}, {"A", true}, {"S", false}, {"Y", false}}) {
+        auto *item = Gtk::make_managed<Gtk::EventBox>();
+        item->get_style_context()->add_class("classic-guild-list-guild");
+        if (unread) item->get_style_context()->add_class("has-unread");
+
+        // The client puts a 48px pixbuf here and GTK3 does not clip a pixbuf to
+        // a border radius, so the real icons are square. The stand-in is a
+        // rounded tile with the guild's initial, the same trade the avatars make.
+        auto *disc = Gtk::make_managed<Gtk::Box>(Gtk::ORIENTATION_VERTICAL, 0);
+        disc->get_style_context()->add_class("stylebook-rail-disc");
+        disc->set_size_request(48, 48);
+        // The real item is a box with padding-left: 10px around the icon, and
+        // the unread marker is a 7px dot painted on the item at x 0. A tile
+        // flush against the item's left edge covers that dot completely, which
+        // is exactly what happened the first time this was looked at.
+        disc->set_margin_start(10);
+
+        auto *label = Gtk::make_managed<Gtk::Label>(initial);
+        label->get_style_context()->add_class("stylebook-rail-initial");
+        label->set_halign(Gtk::ALIGN_CENTER);
+        label->set_valign(Gtk::ALIGN_CENTER);
+        disc->pack_start(*label, Gtk::PACK_EXPAND_WIDGET);
+
+        item->add(*disc);
+        item->show_all_children();
+        rail->append(*item);
+    }
+
+    scroll->add(*rail);
+    scroll->show_all_children();
+    m_page.pack_start(*scroll, Gtk::PACK_SHRINK);
 }
 
 void StylebookWindow::BuildMessages() {
