@@ -20,55 +20,50 @@
 # A resolved-but-ignored dependency is the worst case - the build succeeds, the
 # bundle looks complete, and the app dies on a stranger's machine with a dialog
 # box naming a DLL. This turns that into a line of text during the build.
+#
+# Why it is one awk and not a read loop: the first version split each line with
+# `awk` and `sed` inside command substitution, which is three forks per
+# dependency. A fork on Windows costs tens of milliseconds, ldd on a GTK dll
+# prints a hundred lines, and the closure walks seventy dlls - the bundler spent
+# most of a build in fork. Same decisions, same exit status, one process.
 set -uo pipefail
 
-status=0
+awk '
+    # ldd on Windows ends its lines with CRLF. A stray CR is not worth a false
+    # "unknown", so it goes before anything looks at the field.
+    { sub(/\r$/, "") }
 
-while IFS= read -r line || [ -n "$line" ]; do
-    # A CRLF fixture is not worth a false "unknown".
-    line="${line%$'\r'}"
-    # ldd lines that carry a decision are "  soname => path (0x...)".
-    case "$line" in
-        *"=>"*) ;;
-        *) continue ;;
-    esac
+    # Only lines of the form "  soname => path (0x...)" carry a decision.
+    !/=>/ { next }
 
-    soname="$(printf '%s\n' "$line" | awk '{ print $1 }')"
-    rest="$(printf '%s\n' "$line" | sed 's/^[^=]*=>[[:space:]]*//')"
-    path="$(printf '%s\n' "$rest" | awk '{ print $1 }')"
+    {
+        soname = $1
+        if (soname == "") next
 
-    [ -n "$soname" ] || continue
+        # Everything after the first "=>", then the first field of that.
+        rest = $0
+        sub(/^[^=]*=>[[:space:]]*/, "", rest)
+        path = rest
+        sub(/[[:space:]].*$/, "", path)
 
-    case "$rest" in
-        "not found"*)
-            printf 'missing\t%s\n' "$soname"
-            status=1
-            continue
-            ;;
-    esac
+        if (rest ~ /^not found/) { printf "missing\t%s\n", soname; bad = 1; next }
 
-    case "$path" in
-        /mingw64/*|/clang64/*|/ucrt64/*)
-            printf 'copy\t%s\n' "$path"
-            ;;
-        /usr/*|/bin/*|/lib/*)
-            # msys-2.0.dll lives here. A mingw build that links it is not
-            # standalone, and copying it drags in the whole msys runtime.
-            printf 'runtime\t%s\n' "$path"
-            status=1
-            ;;
-        [A-Za-z]:[\\/]*|/c/*|/cygdrive/*|/windows/*|/Windows/*)
-            printf 'system\t%s\n' "$path"
-            ;;
-        "")
-            printf 'missing\t%s\n' "$soname"
-            status=1
-            ;;
-        *)
-            printf 'unknown\t%s\n' "$path"
-            status=1
-            ;;
-    esac
-done
+        if (path ~ /^\/(mingw64|clang64|ucrt64)\//) { printf "copy\t%s\n", path; next }
 
-exit "$status"
+        # msys-2.0.dll lives here. A mingw build that links it is not
+        # standalone, and copying it drags in the whole msys runtime.
+        if (path ~ /^\/(usr|bin|lib)\//) { printf "runtime\t%s\n", path; bad = 1; next }
+
+        if (path ~ /^[A-Za-z]:[\\\/]/ || path ~ /^\/c\// || path ~ /^\/cygdrive\// || path ~ /^\/[Ww]indows\//) {
+            printf "system\t%s\n", path
+            next
+        }
+
+        if (path == "") { printf "missing\t%s\n", soname; bad = 1; next }
+
+        printf "unknown\t%s\n", path
+        bad = 1
+    }
+
+    END { exit bad ? 1 : 0 }
+'
