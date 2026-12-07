@@ -578,10 +578,12 @@ void MainWindow::SetupMenu() {
     m_menu_discord_add_recipient.set_label("Add user to DM");
     m_menu_discord_sub.append(m_menu_discord_connect);
     m_menu_discord_sub.append(m_menu_discord_disconnect);
+    m_menu_discord_sub.append(m_menu_discord_sep_session);
     m_menu_discord_sub.append(m_menu_discord_set_token);
     m_menu_discord_sub.append(m_menu_discord_login_qr);
-    m_menu_discord_sub.append(m_menu_discord_set_status);
     m_menu_discord_sub.append(m_menu_discord_add_recipient);
+    m_menu_discord_sub.append(m_menu_discord_sep_status);
+    m_menu_discord_sub.append(m_menu_discord_set_status);
     m_menu_discord.set_submenu(m_menu_discord_sub);
 
     m_menu_file.set_label("File");
@@ -627,9 +629,11 @@ void MainWindow::SetupMenu() {
     m_menu_view_sub.append(m_menu_view_pins);
     m_menu_view_sub.append(m_menu_view_threads);
     m_menu_view_sub.append(m_menu_view_mark_guild_as_read);
+    m_menu_view_sub.append(m_menu_view_sep_places);
     m_menu_view_sub.append(m_menu_view_channels);
     m_menu_view_sub.append(m_menu_view_members);
 #ifdef WITH_LIBHANDY
+    m_menu_view_sub.append(m_menu_view_sep_history);
     m_menu_view_sub.append(m_menu_view_go_back);
     m_menu_view_sub.append(m_menu_view_go_forward);
 #endif

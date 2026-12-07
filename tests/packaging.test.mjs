@@ -376,6 +376,32 @@ ok(
 );
 ok("Quit reaches the application", /void Abaddon::ActionQuit\(\) \{[\s\S]{0,200}m_gtk_app->quit\(\);/.test(appSource), "Application::quit runs signal_shutdown, which is where settings and geometry are written");
 
+// File had one separator and the other two menus had none, so Discord was five
+// commands in a column and View was eight - four of them dead while signed out -
+// with nothing saying which was which. Framed all three.
+ok(
+  "the Discord menu groups session, credentials and status",
+  menuSource.indexOf("append(m_menu_discord_sep_session)") > menuSource.indexOf("append(m_menu_discord_disconnect)") &&
+    menuSource.indexOf("append(m_menu_discord_sep_session)") < menuSource.indexOf("append(m_menu_discord_set_token)") &&
+    menuSource.indexOf("append(m_menu_discord_sep_status)") > menuSource.indexOf("append(m_menu_discord_add_recipient)") &&
+    menuSource.indexOf("append(m_menu_discord_sep_status)") < menuSource.indexOf("append(m_menu_discord_set_status)"),
+  "Connect, Disconnect, Set Token, Login with QR and Set Status read as five peers"
+);
+ok(
+  "the View menu groups places, panes and history",
+  menuSource.indexOf("append(m_menu_view_sep_places)") > menuSource.indexOf("append(m_menu_view_mark_guild_as_read)") &&
+    menuSource.indexOf("append(m_menu_view_sep_places)") < menuSource.indexOf("append(m_menu_view_channels)") &&
+    menuSource.indexOf("append(m_menu_view_sep_history)") > menuSource.indexOf("append(m_menu_view_members)") &&
+    menuSource.indexOf("append(m_menu_view_sep_history)") < menuSource.indexOf("append(m_menu_view_go_back)"),
+  "a toggle sitting in the same column as a jump reads as the same kind of thing"
+);
+ok(
+  "the history separator is inside the same guard as the items it introduces",
+  /#ifdef WITH_LIBHANDY\s*\n\s*m_menu_view_sub\.append\(m_menu_view_sep_history\);/.test(menuSource),
+  "without libhandy the menu ends on a separator with nothing under it"
+);
+
+
 /* -------------------------------------------------------------------------- */
 /* stylebook                                                                  */
 /* -------------------------------------------------------------------------- */

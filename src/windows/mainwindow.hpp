@@ -119,10 +119,12 @@ private:
     Gtk::Menu m_menu_discord_sub;
     Gtk::MenuItem m_menu_discord_connect;
     Gtk::MenuItem m_menu_discord_disconnect;
+    Gtk::SeparatorMenuItem m_menu_discord_sep_session;
     Gtk::MenuItem m_menu_discord_set_token;
     Gtk::MenuItem m_menu_discord_login_qr;
     Gtk::MenuItem m_menu_discord_set_status;
     Gtk::MenuItem m_menu_discord_add_recipient; // move me somewhere else some day
+    Gtk::SeparatorMenuItem m_menu_discord_sep_status;
     void OnDiscordSubmenuPopup();
 
     Gtk::MenuItem m_menu_file;
@@ -139,8 +141,10 @@ private:
     Gtk::MenuItem m_menu_view_pins;
     Gtk::MenuItem m_menu_view_threads;
     Gtk::MenuItem m_menu_view_mark_guild_as_read;
+    Gtk::SeparatorMenuItem m_menu_view_sep_places;
     Gtk::CheckMenuItem m_menu_view_channels;
     Gtk::CheckMenuItem m_menu_view_members;
+    Gtk::SeparatorMenuItem m_menu_view_sep_history;
 #ifdef WITH_LIBHANDY
     Gtk::MenuItem m_menu_view_go_back;
     Gtk::MenuItem m_menu_view_go_forward;

@@ -224,6 +224,31 @@ for (const file of files) {
     "a full-bleed rule inside a rounded menu reads as a table edge",
   );
 
+  // borderSoft on onyx is #141417 over a #050506 menu panel: fifteen levels
+  // above the background, which is a line that exists and cannot be seen. Framed
+  // the File menu and measured the row: peak channel 23 against a floor of 6.
+  // Structure gets drawn at a fraction of the text colour, not at a fraction of
+  // the border colour.
+  ok(
+    "menu separators are visible against the panel",
+    /menu separator \{[\s\S]{0,200}background-color: rgba\(/.test(text),
+    "a hairline fifteen levels above black is not a divider, it is a rumour",
+  );
+
+  // The selected channel's accent used to be `box-shadow: inset 2px 0 0`, and a
+  // box-shadow is clipped by the border radius. On a 7px-radius row that renders
+  // the strip as a crescent - framed at 5x, the accent was a parenthesis hanging
+  // off the left edge of the pill. The obvious fix, a gradient with a
+  // background-size to inset it, is not available: GTK3 drops the whole
+  // declaration for background-size, background-position and background-repeat.
+  // So the accent is a wash and accent text, which has no geometry to get wrong.
+  ok(
+    "the selected channel is a wash, not a bar clipped by the radius",
+    /\.channel-list row:selected \{[^}]*background-color: rgba\([^}]*color:/.test(text) &&
+      !/\.channel-list row:selected \{[^}]*inset \d+px 0 0/.test(text),
+    "an inset strip on a rounded row renders as a crescent",
+  );
+
   // Discord > Connect, Disconnect and Set Status are insensitive while signed
   // out and all three drew in the same white as Set Token. Measured on the
   // window: 190 peak luminance for every row, enabled or not.
