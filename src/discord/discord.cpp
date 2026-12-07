@@ -2465,7 +2465,12 @@ void DiscordClient::HandleGatewayVoiceServerUpdate(const GatewayMessage &msg) {
 
     VoiceServerUpdateData data = msg.Data;
     spdlog::get("discord")->debug("Voice server endpoint: {}", data.Endpoint);
-    spdlog::get("discord")->debug("Voice token: {}", data.Token);
+    // Not the token itself. This line used to print it, and the voice token is a
+    // bearer credential for the RTC connection even though it lasts one call: on a
+    // build run from a terminal with SPDLOG_LEVEL=debug, or with stdout redirected
+    // to a file, it would have been sitting in plain text. Length is enough to
+    // tell a real token from an empty or truncated one when something goes wrong.
+    spdlog::get("discord")->debug("Voice token: <redacted, {} chars>", data.Token.size());
     m_voice.SetEndpoint(data.Endpoint);
     m_voice.SetToken(data.Token);
     if (data.GuildID.has_value()) {
@@ -2819,7 +2824,14 @@ void DiscordClient::SendResume() {
     msg.Sequence = m_last_sequence;
     msg.SessionID = m_session_id;
     msg.Token = m_token;
+    // Same guard as SendIdentify(), and it was missing here. Websocket::Send only
+    // prints at trace, but trace is one environment variable away (spdlog reads
+    // SPDLOG_LEVEL), and the resume frame carries the account token in clear.
+    // Identify had this guard already; resume is the other frame that does.
+    const bool b = m_websocket.GetPrintMessages();
+    m_websocket.SetPrintMessages(false);
     m_websocket.Send(msg);
+    m_websocket.SetPrintMessages(b);
 }
 
 void DiscordClient::SetHeaders() {

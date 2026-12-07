@@ -319,6 +319,56 @@ ok(
   "a hint longer than the measure wraps into a full line and an orphan under a centred headline",
 );
 
+// A token is a bearer credential: whoever reads it is the account until it is
+// revoked. The app writes no log file - every logger is a stdout_color sink - so
+// in the shipped configuration nothing lands on disk. But stdout is not a safe
+// sink either: run the client from a terminal, or redirect it, or set
+// SPDLOG_LEVEL, and the line is a file. Two frames carry the account token and
+// both are now kept out of the frame printer, and the voice token - a credential
+// for the RTC connection, valid for one call - is printed as a length.
+const srcFiles = [];
+(function walk(dir) {
+  for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
+    const rel = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) walk(rel);
+    else if (/\.(cpp|hpp)$/.test(entry.name)) srcFiles.push(rel);
+  }
+})("src");
+
+const logLines = srcFiles.flatMap((rel) =>
+  read(rel)
+    .split("\n")
+    .map((line, i) => ({ rel, n: i + 1, line }))
+    .filter((l) => /spdlog::.*->(trace|debug|info|warn|error|critical)\(/.test(l.line)),
+);
+
+// The check is on the arguments, not the prose. "Keychain error setting token"
+// and "Voice token: <redacted>" are both fine - the word appears in a string
+// literal. What is not fine is a token *value* reaching the call, so the literals
+// and the trailing comment come out first, and a length() of the token is allowed
+// because a length is not a credential. `authorization` is in the pattern too:
+// the HTTP layer holds the same bearer credential under m_authorization, so the
+// variable name is not something the check can afford to trust.
+const codeOnly = (line) =>
+  line
+    .replace(/\/\/.*$/, "")
+    .replace(/"(\\.|[^"\\])*"/g, '""');
+
+const leaky = logLines.filter((l) => /\b(?:token|authorization)\b(?!\.(?:size|length)\(\))/i.test(codeOnly(l.line)));
+ok(
+  "no log line prints a token",
+  leaky.length === 0,
+  leaky.length ? `credential in a log line: ${leaky.map((l) => `${l.rel}:${l.n}`).join(", ")}` : "",
+);
+
+const tokenFrames = [...read("src/discord/discord.cpp").matchAll(/void DiscordClient::(SendIdentify|SendResume)\(\)\s*\{[\s\S]*?\n\}/g)];
+ok(
+  "both frames that carry the account token are kept out of the frame printer",
+  tokenFrames.length === 2 &&
+    tokenFrames.every((m) => /SetPrintMessages\(false\)/.test(m[0]) && /SetPrintMessages\(b\)/.test(m[0])),
+  "Websocket::Send prints at trace, and trace is one environment variable away",
+);
+
 // The rail is 200px of nothing while signed out, and the placeholder centres
 // itself in the remainder - so "Not signed in" sat right of the window's middle
 // with a divider running past it for no reason.
