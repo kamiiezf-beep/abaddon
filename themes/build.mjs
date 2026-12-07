@@ -1190,6 +1190,12 @@ menuitem radio:checked {
     background-color: ${p.accent};
     border-color: ${p.accent};
     color: ${p.onAccent};
+    /* -gtk-icontheme, not builtin: the builtin value is valid and draws nothing
+       here - framed, the box came out solid champagne with no glyph. The
+       icontheme lookup does draw the tick (the bundle carries
+       share/icons/Adwaita/symbolic/actions/object-select-symbolic.svg) and logs
+       "Could not find the icon" on the way, which is console noise, not a
+       visible defect. */
     -gtk-icon-source: -gtk-icontheme("object-select-symbolic");
 }
 

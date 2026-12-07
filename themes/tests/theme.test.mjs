@@ -166,6 +166,15 @@ for (const file of files) {
     "an invisible toggle is a broken toggle",
   );
 
+  // -gtk-icon-source: builtin is a legal value and draws nothing on a check
+  // gadget here: framed, the box was solid champagne with no glyph. Only the
+  // icontheme lookup produces the tick, even though it logs a miss.
+  ok(
+    "the check glyph is an icon, not builtin",
+    /-gtk-icon-source: -gtk-icontheme\("object-select-symbolic"\)/.test(text),
+    "builtin was tried and framed: no glyph at all",
+  );
+
   // A GtkSeparatorMenuItem is a bare `separator` node with no class, so the
   // generic separator rule draws it edge to edge. Adwaita supplies the inset;
   // this sheet is the whole theme, so the line ran into the rounded corners of
