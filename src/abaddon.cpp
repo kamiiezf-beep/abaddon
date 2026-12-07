@@ -235,6 +235,14 @@ int Abaddon::StartGTK() {
     m_gtk_app = Gtk::Application::create(g_stylebook ? "io.github.uowuo.abaddon.stylebook" : "io.github.uowuo.abaddon");
     Glib::set_application_name(APP_TITLE);
 
+    // Every window and dialog inherits this unless it sets its own. Without it
+    // GTK falls back to a themed stock icon - that is where the token dialog's
+    // little globe came from, and a globe in the title strip of a private client
+    // is the sort of detail that reads as unfinished. The bundle ships the art
+    // beside the other resources; a source tree without it keeps the fallback.
+    const auto window_icon = Platform::FindResourceFolder() + "/res/icon.png";
+    if (util::IsFile(window_icon)) Gtk::Window::set_default_icon_from_file(window_icon);
+
 #ifdef WITH_LIBHANDY
     m_gtk_app->signal_activate().connect([] {
         hdy_init();
@@ -349,7 +357,19 @@ int Abaddon::StartGTK() {
     AttachCSSMonitor();
 
     if (m_settings.GetSettings().HideToTray) {
-        m_tray = Gtk::StatusIcon::create("discord");
+        // The stock code asked the icon theme for "discord", and the bundled
+        // Adwaita does not carry it, so the tray cell came up blank - a hidden
+        // window with an invisible way back. The bundle ships a 64px PNG of the
+        // app art beside the other resources. create_from_file hands back a
+        // status icon even when the file is missing, so the existence check is
+        // what decides, not a null return.
+        const auto tray_png = Platform::FindResourceFolder() + "/res/icon.png";
+        if (util::IsFile(tray_png)) {
+            m_tray = Gtk::StatusIcon::create_from_file(tray_png);
+        } else {
+            m_tray = Gtk::StatusIcon::create("discord");
+        }
+        m_tray->set_tooltip_text("Abaddon");
         m_tray->signal_activate().connect(sigc::mem_fun(*this, &Abaddon::on_tray_click));
         m_tray->signal_popup_menu().connect(sigc::mem_fun(*this, &Abaddon::on_tray_popup_menu));
     }

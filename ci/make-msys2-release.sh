@@ -107,7 +107,13 @@ collect_deps() {
         queue=("${queue[@]:1}")
 
         local deps decisions
-        deps="$(ldd "$current" 2>/dev/null || true)"
+        # A hung ldd is worse than a missing line: the build sits on a pipe with
+        # no output and no error, which is what happened once here - the bundler
+        # stalled for minutes at 70 dlls and said nothing. 60s is two orders of
+        # magnitude over the real cost (ldd on the exe is ~0.3s), so a timeout
+        # means something is genuinely wrong, and the classifier reports it as a
+        # missing dependency instead of the build waiting forever.
+        deps="$(timeout 60 ldd "$current" 2>/dev/null || true)"
 
         if ! decisions="$(printf '%s\n' "$deps" | bash "$ROOT/ci/classify-ldd.sh")"; then
             echo "unusable dependencies for $(basename "$current"):" >&2
@@ -171,6 +177,11 @@ mkdir -p "$OUT/css"
 # old behaviour: apply twice and the sheet doubled, -Revert died on a missing
 # backup, and the only stock copy lived in res/ which the bundle does not carry.
 cp "$STOCK" "$OUT/css/main.stock.css"
+
+# The tray icon is loaded at runtime from res/icon.png: gtk asked the icon theme
+# for "discord" before, which nothing in this bundle provides, so [gui]
+# hide_to_tray produced a hidden window with a blank tray cell.
+cp "$ROOT/res/desktop/icon-64.png" "$OUT/res/icon.png"
 
 # ---- gdk-pixbuf ------------------------------------------------------------
 # The cache is generated from relative paths and the launcher cds to the bundle

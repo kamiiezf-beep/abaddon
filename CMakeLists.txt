@@ -61,6 +61,19 @@ list(FILTER ABADDON_SOURCES EXCLUDE REGEX ".*notifier_fallback\\.cpp$")
 # still produced - they just go to whatever console the process inherits, which
 # is nothing when it is started from Explorer.
 add_executable(abaddon WIN32 ${ABADDON_SOURCES})
+
+# The exe's own icon. Explorer, the taskbar and Alt-Tab read it out of the PE
+# resource table, and since GTK draws this window's decorations there is no
+# runtime icon that could override it - without the resource the taskbar shows
+# the generic application glyph. windres only finds icon.ico next to the .rc if
+# it is told that directory is on the include path.
+if (WIN32)
+    enable_language(RC)
+    target_sources(abaddon PRIVATE res/desktop/abaddon.rc)
+    set_source_files_properties(res/desktop/abaddon.rc PROPERTIES
+        COMPILE_FLAGS "-I${PROJECT_SOURCE_DIR}/res/desktop")
+endif ()
+
 target_include_directories(abaddon PUBLIC ${PROJECT_SOURCE_DIR}/src)
 target_include_directories(abaddon PUBLIC ${PROJECT_BINARY_DIR})
 target_include_directories(abaddon PUBLIC ${GTKMM_INCLUDE_DIRS})

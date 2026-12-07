@@ -467,6 +467,125 @@ ok(
   "using css/main.css as the base doubles the whole sheet on every run",
 );
 
+// Observed once: the bundler sat at 70 dlls for minutes with no output and no
+// error, because one ldd never returned. A timeout turns that into a reported
+// missing dependency instead of a build that looks busy forever.
+ok(
+  "the bundler puts a timeout on ldd",
+  /\$\(timeout 60 ldd "\$current"/.test(release),
+  "a hung ldd stalls the whole bundle silently",
+);
+
+/* -------------------------------------------------------------------------- */
+/* the exe carries an icon                                                    */
+/* -------------------------------------------------------------------------- */
+
+section("the exe carries an icon");
+
+const icoPath = join(root, "res", "desktop", "icon.ico");
+ok("res/desktop/icon.ico exists", existsSync(icoPath), "run res/desktop/make-ico.ps1");
+
+if (existsSync(icoPath)) {
+  const ico = readFileSync(icoPath);
+  const count = ico.readUInt16LE(4);
+  ok(
+    "the icon file is a real ICO",
+    ico.readUInt16LE(0) === 0 && ico.readUInt16LE(2) === 1 && count >= 5,
+    `reserved/type/count = ${ico.readUInt16LE(0)}/${ico.readUInt16LE(2)}/${count}`,
+  );
+
+  const sizes = [];
+  let inBounds = true;
+  for (let i = 0; i < count; i++) {
+    const at = 6 + 16 * i;
+    sizes.push(ico[at] === 0 ? 256 : ico[at]);
+    const length = ico.readUInt32LE(at + 8);
+    const offset = ico.readUInt32LE(at + 12);
+    if (offset + length > ico.length) inBounds = false;
+  }
+
+  ok("the icon carries a 256px frame", sizes.includes(256), `sizes: ${sizes.join(", ")}`);
+  ok("the icon carries a 32px frame", sizes.includes(32), `sizes: ${sizes.join(", ")}`);
+  ok("every icon frame lies inside the file", inBounds, "a short frame draws as noise");
+}
+
+const rc = "res/desktop/abaddon.rc";
+ok(`${rc} exists`, has(rc), "without it the taskbar shows the generic glyph");
+if (has(rc)) {
+  ok("the resource script points at icon.ico", /ICON\s+"icon\.ico"/.test(read(rc)), "no ICON statement");
+}
+
+ok(
+  "CMake compiles the resource script",
+  /target_sources\(abaddon PRIVATE res\/desktop\/abaddon\.rc\)/.test(cmake),
+  "the .rc is never built",
+);
+ok(
+  "CMake puts the icon on windres' include path",
+  /-I\$\{PROJECT_SOURCE_DIR\}\/res\/desktop/.test(cmake),
+  "windres resolves ICON paths against -I, not the .rc directory",
+);
+
+// The .rc existing proves nothing; windres has to have run. A linked exe with
+// resources carries a .rsrc section, so its absence means the icon never made it
+// into the binary even though every source file looks right.
+const distExe = join(root, "dist", "Abaddon", "abaddon.exe");
+if (existsSync(distExe)) {
+  const pe = readFileSync(distExe);
+  const lfanew = pe.readUInt32LE(0x3c);
+  const sectionCount = pe.readUInt16LE(lfanew + 6);
+  const optionalSize = pe.readUInt16LE(lfanew + 20);
+  const names = [];
+  for (let i = 0, at = lfanew + 24 + optionalSize; i < sectionCount; i++, at += 40) {
+    names.push(pe.subarray(at, at + 8).toString("ascii").replace(/\0+$/, ""));
+  }
+  ok("the built exe has a resource section", names.includes(".rsrc"), `sections: ${names.join(", ")}`);
+} else {
+  console.log("  --   dist/Abaddon/abaddon.exe is absent; resource section not checked");
+}
+
+/* -------------------------------------------------------------------------- */
+/* the tray icon is a real image, not a theme lookup                          */
+/* -------------------------------------------------------------------------- */
+
+section("the tray icon resolves");
+
+const trayPng = "res/desktop/icon-64.png";
+ok(`${trayPng} exists`, has(trayPng), "run res/desktop/make-ico.ps1");
+ok(
+  "make-ico.ps1 writes the tray png",
+  /icon-\$traySize\.png/.test(read("res/desktop/make-ico.ps1")),
+  "the png is what the tray loads at runtime",
+);
+ok(
+  "the release script ships the tray png as res/icon.png",
+  /cp\s+"\$ROOT\/res\/desktop\/icon-64\.png"\s+"\$OUT\/res\/icon\.png"/.test(release),
+  "without it res/icon.png is missing and the tray falls back to a blank cell",
+);
+
+const abaddonSrc = read("src/abaddon.cpp");
+ok(
+  "the tray loads res/icon.png",
+  /m_tray = Gtk::StatusIcon::create_from_file\(tray_png\)/.test(abaddonSrc) &&
+    /const auto tray_png = Platform::FindResourceFolder\(\) \+ "\/res\/icon\.png"/.test(abaddonSrc),
+  "asking the icon theme for \"discord\" draws nothing in this bundle",
+);
+ok(
+  "the tray still falls back to the theme name",
+  /m_tray = Gtk::StatusIcon::create\("discord"\)/.test(abaddonSrc) && /util::IsFile\(tray_png\)/.test(abaddonSrc),
+  "create_from_file never returns null, so the existence check is the branch",
+);
+
+// The token dialog's title strip carried a stock globe from the icon theme.
+// Every window inherits the default icon unless it sets its own, and none of
+// them do, so one call covers the dialogs, the profile window and the stylebook.
+ok(
+  "windows and dialogs inherit the app icon",
+  /const auto window_icon = Platform::FindResourceFolder\(\) \+ "\/res\/icon\.png"/.test(abaddonSrc) &&
+    /Gtk::Window::set_default_icon_from_file\(window_icon\)/.test(abaddonSrc),
+  "without it GTK draws a themed stock icon in every headerbar",
+);
+
 /* -------------------------------------------------------------------------- */
 /* no suite goes unregistered                                                 */
 /* -------------------------------------------------------------------------- */

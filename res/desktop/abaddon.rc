@@ -1,0 +1,14 @@
+// The icon Explorer, the taskbar and Alt-Tab read out of the binary.
+//
+// GTK draws its own decorations here, so there is no window icon to set at
+// runtime: on Windows the shell takes a top-level window's icon from the exe's
+// resource table unless the window overrides it, and nothing in this app does.
+// Without this file the taskbar shows the generic application glyph.
+//
+// icon.ico is generated from icon.svg by make-ico.ps1 - eight frames, 16 to 256.
+// A number rather than IDI_APPLICATION so the .rc needs no windows.h on the
+// windres include path.
+
+#define IDI_ABADDON 1
+
+IDI_ABADDON ICON "icon.ico"

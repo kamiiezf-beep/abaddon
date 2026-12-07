@@ -848,6 +848,50 @@ entry:focus {
     box-shadow: 0 0 0 2px rgba(203, 166, 247, 0.22);
 }
 
+/* ---- keyboard focus ----
+   Adwaita draws focus as a 2px near-white outline. On a black sheet that reads
+   as a light leak along the widget edge, and the buttons had no ring at all:
+   tabbing through the token dialog gave no sign of where the keyboard was. The
+   ring is champagne and inset by its own width, so it never widens a control or
+   moves its neighbours.
+
+   Buttons get an outline; check and radio get a shadow on their gadget. An
+   inset box-shadow was tried on the buttons first and framed: GTK3 painted it
+   as a filled square behind the rounded pill, corners and all. An outline is
+   the only thing that comes out as a line. Check and radio are gadgets, and a
+   gadget is never asked to draw an outline, so those two carry the ring as a
+   shadow on the check/radio node itself - framed, it hugs the little box.
+
+   Entries are not listed - they already carry the halo above, and a ring on top
+   of it doubles the border. */
+
+button:focus {
+    outline: 2px solid #cba6f7;
+    outline-offset: -2px;
+}
+
+/* A champagne ring on a champagne fill is no ring at all: the two accent-filled
+   buttons need the ink colour their label already uses. */
+button.suggested-action:focus,
+button.destructive-action:focus {
+    outline-color: #1e1e2e;
+}
+
+button:focus:hover {
+    outline-color: #d7b8ff;
+}
+
+button.suggested-action:focus:hover,
+button.destructive-action:focus:hover {
+    outline-color: #1e1e2e;
+}
+
+checkbutton:focus check,
+radiobutton:focus radio {
+    border-color: #cba6f7;
+    box-shadow: 0 0 0 2px rgba(203, 166, 247, 0.45);
+}
+
 .completer {
     border-radius: 10px;
     padding: 4px;
@@ -1172,7 +1216,10 @@ switch:checked slider {
 checkbutton check,
 radiobutton radio {
     background-color: #313244;
-    border: 1px solid #45475a;
+    /* Not p.border. At #1e1e22 on a #0b0b0d fill the box disappears into the
+       black behind it - framed, "Show token" looked like a bare label. A quarter
+       of the text colour is the weakest value that still reads as a box. */
+    border: 1px solid rgba(205, 214, 244, 0.26);
     color: #cdd6f4;
     min-width: 15px;
     min-height: 15px;

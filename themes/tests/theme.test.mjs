@@ -175,6 +175,33 @@ for (const file of files) {
     "builtin was tried and framed: no glyph at all",
   );
 
+  // Adwaita's focus outline is near-white, which on a black sheet reads as a
+  // light leak, and the token dialog's buttons had no ring at all - tabbing
+  // through it gave no sign of where the keyboard was.
+  ok(
+    "keyboard focus draws a champagne ring",
+    /button:focus \{\s*outline: 2px solid #/.test(text),
+    "a focus state that draws nothing is a broken keyboard path",
+  );
+
+  // Framed: tabbing onto Set Token drew a champagne ring on a champagne fill -
+  // no ring at all. The accent-filled buttons ring in their own ink colour.
+  ok(
+    "accent-filled buttons ring in ink, not accent",
+    /button\.suggested-action:focus,\s*button\.destructive-action:focus \{\s*outline-color: #/.test(text),
+    "a ring the same colour as the fill is not a ring",
+  );
+
+  // Check and radio are CSS gadgets and a gadget is never asked to draw an
+  // outline, so "checkbutton:focus check { outline }" parsed, matched, and drew
+  // nothing - framed, the checkbox took focus with no visible sign. The ring is
+  // a shadow on the gadget instead, which does render.
+  ok(
+    "check and radio focus ring hugs the gadget",
+    /checkbutton:focus check,\s*radiobutton:focus radio \{\s*border-color: #[0-9a-f]{6};\s*box-shadow: 0 0 0 2px/.test(text),
+    "outline on a gadget is silently dropped",
+  );
+
   // A GtkSeparatorMenuItem is a bare `separator` node with no class, so the
   // generic separator rule draws it edge to edge. Adwaita supplies the inset;
   // this sheet is the whole theme, so the line ran into the rounded corners of
