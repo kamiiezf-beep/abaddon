@@ -133,7 +133,7 @@ ChatWindow::ChatWindow() {
     m_placeholder->set_valign(Gtk::ALIGN_CENTER);
     m_placeholder->set_hexpand(true);
     m_placeholder->set_vexpand(true);
-    m_placeholder->set_spacing(6);
+    m_placeholder->set_spacing(8);
 
     auto *placeholder_title = Gtk::manage(new Gtk::Label("Nothing open"));
     placeholder_title->get_style_context()->add_class("chat-placeholder-title");
@@ -142,7 +142,10 @@ ChatWindow::ChatWindow() {
     placeholder_hint->get_style_context()->add_class("chat-placeholder-hint");
     placeholder_hint->set_line_wrap(true);
     placeholder_hint->set_justify(Gtk::JUSTIFY_CENTER);
-    placeholder_hint->set_max_width_chars(46);
+    // The measure is wide enough that the longest of the four sentences lands on
+    // one line. At 46 it wrapped into a full line and a three-word orphan, which
+    // under a centred headline reads as a ragged block rather than a caption.
+    placeholder_hint->set_max_width_chars(56);
 
     // The only thing a window with nothing in it can usefully offer is the one
     // action that fills it. Before this the empty state named the File menu and
@@ -189,6 +192,17 @@ void ChatWindow::Clear() {
 }
 
 void ChatWindow::UpdatePlaceholder(bool discord_started, bool discord_ready, bool has_token) {
+    // Signed out is the first thing a new install ever shows and the only state
+    // that offers an action, so it gets the larger headline. Everything else is
+    // a state the reader drove to and gets the quiet one.
+    const bool lead = !discord_started && !discord_ready;
+    auto ctx = m_placeholder->get_style_context();
+    if (lead) {
+        ctx->add_class("chat-placeholder-lead");
+    } else {
+        ctx->remove_class("chat-placeholder-lead");
+    }
+
     if (discord_started && !discord_ready) {
         m_placeholder_title->set_text("Connecting to Discord");
         m_placeholder_hint->set_text("This takes a few seconds.");
@@ -202,7 +216,7 @@ void ChatWindow::UpdatePlaceholder(bool discord_started, bool discord_ready, boo
         // small lie that makes a window feel broken. Signed out has its own words
         // and its own one action.
         m_placeholder_title->set_text("Not signed in");
-        m_placeholder_hint->set_text("Abaddon signs in with a Discord token. Set one to load your conversations.");
+        m_placeholder_hint->set_text("Set a Discord token to load your conversations.");
         m_placeholder_action->set_label("Set Token");
         m_placeholder_action->show();
     } else {

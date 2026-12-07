@@ -553,28 +553,41 @@ checkbutton:disabled label {
 
 /* A window with no channel open used to be a black rectangle with a composer
    at the bottom. Quiet, centred, and the same word whether the client is
-   connected or not, because both states mean the same thing to the reader. */
+   connected or not, because both states mean the same thing to the reader.
+
+   It was too quiet. The headline was 16px in muted grey - the colour reserved
+   for timestamps - and the only sentence on the page was 12px in dim, which is
+   the lowest-contrast text the sheet defines. On a fresh install that is the
+   entire first impression: a black window with fine print in the middle of it.
+   The headline is text-coloured now, the hint is one step up in size and colour,
+   and the signed-out state gets a larger headline than the routine one, because
+   it is the only state with an action and the only one a new reader has seen. */
+
 .chat-placeholder {
     background-color: transparent;
 }
 
 .chat-placeholder-title {
-    font-size: 16px;
+    font-size: 18px;
     font-weight: 600;
-    color: #a6adc8;
+    color: #cdd6f4;
+}
+
+.chat-placeholder-lead .chat-placeholder-title {
+    font-size: 24px;
 }
 
 .chat-placeholder-hint {
-    font-size: 12px;
-    color: #7f849c;
+    font-size: 13px;
+    color: #a6adc8;
 }
 
 /* The one action in an empty window gets room around it rather than the 4px of
    a toolbar button, because there is nothing else on the page competing for the
    eye. */
 .chat-placeholder button {
-    padding: 6px 18px 6px 18px;
-    margin-top: 4px;
+    padding: 8px 22px 8px 22px;
+    margin-top: 10px;
 }
 
 /* ---- voice ---- */

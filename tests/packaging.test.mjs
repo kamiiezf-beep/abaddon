@@ -286,6 +286,39 @@ ok(
   /m_chat\.UpdatePlaceholder\(discord_active, Abaddon::Get\(\)\.IsDiscordReady\(\)/.test(read("src/windows/mainwindow.cpp"))
 );
 
+const buildSrc = read("themes/build.mjs");
+
+// The empty state is the whole of a fresh install: a black window with one
+// sentence in it. It was 16px in muted grey - the colour used for timestamps -
+// over 12px of dim, the lowest-contrast text in the sheet, and the sentence was
+// long enough to wrap into a full line and a three-word orphan under a centred
+// headline. It is a headline now, and the signed-out state - the only one with
+// an action - is larger than the routine one.
+ok(
+  "the empty headline is text-coloured, not muted",
+  /\.chat-placeholder-title \{[\s\S]{0,160}?color: \$\{p\.text\}/.test(buildSrc),
+  "a grey headline reads as a disabled control, and on a fresh install it is the only thing on screen",
+);
+ok(
+  "the signed-out state is larger than the routine one",
+  (() => {
+    const lead = Number((/\.chat-placeholder-lead \.chat-placeholder-title \{[\s\S]{0,80}?font-size: (\d+)px/.exec(buildSrc) || [])[1] || 0);
+    const base = Number((/\.chat-placeholder-title \{[\s\S]{0,160}?font-size: (\d+)px/.exec(buildSrc) || [])[1] || 0);
+    return lead > 0 && base > 0 && lead > base;
+  })(),
+  "the one state with an action should not be the same size as the one without",
+);
+ok(
+  "every empty-state hint fits the measure it is given",
+  (() => {
+    const measure = Number((/set_max_width_chars\((\d+)\)/.exec(chatSource) || [])[1] || 0);
+    if (!measure) return false;
+    const hints = [...chatSource.matchAll(/m_placeholder_hint->set_text\("([^"]+)"\)/g)].map(m => m[1]);
+    return hints.length >= 4 && hints.every(h => h.length <= measure);
+  })(),
+  "a hint longer than the measure wraps into a full line and an orphan under a centred headline",
+);
+
 // The rail is 200px of nothing while signed out, and the placeholder centres
 // itself in the remainder - so "Not signed in" sat right of the window's middle
 // with a divider running past it for no reason.
