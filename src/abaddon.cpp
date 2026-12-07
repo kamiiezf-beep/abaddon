@@ -243,6 +243,45 @@ int Abaddon::StartGTK() {
     const auto window_icon = Platform::FindResourceFolder() + "/res/icon.png";
     if (util::IsFile(window_icon)) Gtk::Window::set_default_icon_from_file(window_icon);
 
+    // The bundle ships share/icons/Adwaita, but nothing told GTK to use it. An
+    // unset gtk-icon-theme-name falls back to hicolor, which on a Windows machine
+    // has no icons in it at all, so every stock icon the client asks for came
+    // back empty: the DM button's user glyph, the folder chevron, the mic and
+    // deafen markers in the channel list, the composer's send glyph, and the
+    // check on a checked menu item. They failed silently - a missing icon is a
+    // blank space, not an error - and the only trace was one warning on stderr
+    // the first time a menu opened.
+    //
+    // Setting it in etc/gtk-3.0/settings.ini is not enough: the icon theme is
+    // resolved from a search path GTK builds out of the prefix it derives for
+    // itself, and a folder that has been copied somewhere else is not on it. So
+    // the theme is named and its directory appended, both from where the exe
+    // actually is.
+    const auto icons_dir = Platform::FindResourceFolder() + "/share/icons";
+    if (util::IsFolder(icons_dir + "/Adwaita")) {
+        Gtk::Settings::get_default()->set_property("gtk-icon-theme-name", Glib::ustring("Adwaita"));
+        gtk_icon_theme_append_search_path(gtk_icon_theme_get_default(), icons_dir.c_str());
+
+        // One icon the sheet and the client both ask for, used as a canary. A
+        // theme that is named but not loadable looks exactly like a working one
+        // until something asks for a glyph, and then the glyph is simply absent -
+        // so this is the one place a missing icon theme can still say something.
+        // has_icon is not enough to ask: it answers from the theme's index, so it
+        // said yes while every SVG in the bundle was failing to decode for want
+        // of a loaders.cache. Loading one proves the whole chain.
+        GError *icon_error = nullptr;
+        if (auto *pixbuf = gtk_icon_theme_load_icon(gtk_icon_theme_get_default(), "object-select-symbolic", 16, GTK_ICON_LOOKUP_FORCE_SIZE, &icon_error)) {
+            g_object_unref(pixbuf);
+        } else {
+            spdlog::get("discord")->warn("icon theme '{}' cannot load object-select-symbolic: {} - "
+                                         "stock icons will draw as blank space; check that "
+                                         "lib/gdk-pixbuf-2.0/*/loaders.cache shipped",
+                                         Gtk::Settings::get_default()->property_gtk_icon_theme_name().get_value().c_str(),
+                                         icon_error != nullptr ? icon_error->message : "no error reported");
+        }
+        if (icon_error != nullptr) g_error_free(icon_error);
+    }
+
 #ifdef WITH_LIBHANDY
     m_gtk_app->signal_activate().connect([] {
         hdy_init();

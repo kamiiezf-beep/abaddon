@@ -591,6 +591,54 @@ ok(
   "without it GTK draws a themed stock icon in every headerbar",
 );
 
+// The bundle ships share/icons/Adwaita and nothing named it. An unset
+// gtk-icon-theme-name resolves to hicolor, which holds nothing on Windows, so
+// every stock glyph the client asks for - the DM button, the folder chevron, the
+// mic and deafen markers, the send glyph, the check on a checked menu item -
+// drew as blank space and said nothing about it.
+ok(
+  "the bundled icon theme is named at startup",
+  /set_property\("gtk-icon-theme-name", Glib::ustring\("Adwaita"\)\)/.test(abaddonSrc),
+  "unset means hicolor, and hicolor is empty on a Windows machine",
+);
+ok(
+  "the bundled icon directory is on the theme search path",
+  /gtk_icon_theme_append_search_path\(gtk_icon_theme_get_default\(\), icons_dir\.c_str\(\)\)/.test(abaddonSrc),
+  "a copied bundle is not under the prefix GTK derives for itself",
+);
+ok(
+  "the icon theme is only set when the icons shipped",
+  /util::IsFolder\(icons_dir \+ "\/Adwaita"\)/.test(abaddonSrc),
+  "a source tree without share/icons keeps whatever the system provides",
+);
+ok(
+  "the release script ships share/icons/Adwaita",
+  /cp -r "\$MINGW\/share\/icons\/Adwaita" "\$OUT\/share\/icons\/Adwaita"/.test(release),
+  "naming a theme that is not in the bundle changes nothing",
+);
+
+// Every symbolic icon in the theme is an SVG, so the pixbuf SVG loader has to
+// load for any of them to draw. gdk-pixbuf finds its loaders through a cache
+// file, and there are two places it looks: the one run.bat exports, and the
+// default path under the installation prefix. Only the first existed, so a
+// launch from a shortcut - or a double-click on the exe, which is what anyone
+// does first - silently lost every stock glyph in the client.
+ok(
+  "the loaders cache is written where run.bat points",
+  /gdk-pixbuf-query-loaders\.exe \$loaders > lib\/gdk-pixbuf-2\.0\/loaders\.cache/.test(release),
+  "without it no loader module is registered at all",
+);
+ok(
+  "the loaders cache is also written at the default lookup path",
+  /cp -f "\$OUT\/lib\/gdk-pixbuf-2\.0\/loaders\.cache" "\$OUT\/lib\/gdk-pixbuf-2\.0\/\$PIXBUF_VERSION\/loaders\.cache"/.test(release),
+  "a launch without GDK_PIXBUF_MODULE_FILE finds nothing otherwise",
+);
+ok(
+  "the release script rejects absolute paths in the cache",
+  /grep -qE '"\[A-Za-z\]:\[\\\\\/\]/.test(release),
+  "absolute paths stop working the moment the folder is copied elsewhere",
+);
+
 /* -------------------------------------------------------------------------- */
 /* no suite goes unregistered                                                 */
 /* -------------------------------------------------------------------------- */

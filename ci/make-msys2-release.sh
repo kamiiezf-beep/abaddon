@@ -255,6 +255,22 @@ if grep -qE '"[A-Za-z]:[\\/]|"/mingw64/|"/ucrt64/' "$OUT/lib/gdk-pixbuf-2.0/load
     exit 1
 fi
 
+# The same cache, at the path gdk-pixbuf looks in when nothing tells it
+# otherwise. run.bat exports GDK_PIXBUF_MODULE_FILE and points at the copy
+# above; a user who double-clicks abaddon.exe - which is the obvious thing to
+# click, and what a shortcut would point at - has no such variable, and
+# gdk-pixbuf then falls back to <prefix>/lib/gdk-pixbuf-2.0/<version>/loaders.cache.
+# With the cache only at the other path that lookup fails silently: every SVG
+# icon in the theme stops loading, so the DM button, the folder chevron, the mic
+# and deafen markers, the composer's send glyph and the check on a checked menu
+# item all draw as blank space. The only trace is one GTK warning on stderr the
+# first time a menu opens, and a launched-from-a-shortcut user never sees stderr.
+#
+# Two copies of a 4 KB text file, so the app works however it is started. The
+# paths inside are relative to the bundle root either way.
+mkdir -p "$OUT/lib/gdk-pixbuf-2.0/$PIXBUF_VERSION"
+cp -f "$OUT/lib/gdk-pixbuf-2.0/loaders.cache" "$OUT/lib/gdk-pixbuf-2.0/$PIXBUF_VERSION/loaders.cache"
+
 # ---- schemas ---------------------------------------------------------------
 
 mkdir -p "$OUT/share/glib-2.0/schemas"

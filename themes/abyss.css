@@ -1156,10 +1156,11 @@ menuitem radio:checked {
     border-color: #35d0ba;
     color: #04120f;
     /* -gtk-icontheme, not builtin: the builtin value is legal and draws nothing
-       here - framed, the box came out solid champagne with no glyph. The lookup
-       resolves against the bundled Adwaita, which carries
-       symbolic/actions/object-select-symbolic.svg, and logs nothing: framed with
-       a checked item on screen, the console was clean. */
+       here. The lookup resolves against the bundled Adwaita, which carries
+       symbolic/actions/object-select-symbolic.svg. It only resolves when the
+       gdk-pixbuf SVG loader loaded - a missing loaders.cache turns this box into
+       a solid champagne square with no glyph, which is what it looked like
+       before that was found. */
     -gtk-icon-source: -gtk-icontheme("object-select-symbolic");
 }
 
