@@ -365,6 +365,28 @@ BAT
 sed -i "s/Abaddon-THEME/Abaddon-$THEME/" "$OUT/run-console.bat"
 sed -i "s/PIXBUF_VERSION/$PIXBUF_VERSION/" "$OUT/run-console.bat"
 
+# The stylebook is the other half of the app and it is behind a flag, so it is
+# reachable only by someone who already knows the flag exists. A launcher next to
+# run.bat costs one file and makes the theme reviewable by double-clicking; the
+# alternative was a menu entry, which is a permanent control for a developer page.
+cat > "$OUT/stylebook.bat" <<'BAT'
+@echo off
+setlocal
+cd /d "%~dp0"
+set "PATH=%~dp0;%PATH%"
+set "GDK_PIXBUF_MODULEDIR=%~dp0lib\gdk-pixbuf-2.0\PIXBUF_VERSION\loaders"
+set "GDK_PIXBUF_MODULE_FILE=%~dp0lib\gdk-pixbuf-2.0\loaders.cache"
+set "GSETTINGS_SCHEMA_DIR=%~dp0share\glib-2.0\schemas"
+set "GTK_THEME=Abaddon-THEME"
+set "SSL_CERT_FILE=%~dp0etc\ssl\certs\ca-bundle.crt"
+set "XDG_DATA_DIRS=%~dp0share"
+set "XDG_CONFIG_DIRS=%~dp0etc"
+start "" "%~dp0abaddon.exe" --stylebook
+BAT
+
+sed -i "s/Abaddon-THEME/Abaddon-$THEME/" "$OUT/stylebook.bat"
+sed -i "s/PIXBUF_VERSION/$PIXBUF_VERSION/" "$OUT/stylebook.bat"
+
 sed -i "s/Abaddon-THEME/Abaddon-$THEME/" "$OUT/run.bat"
 sed -i "s/PIXBUF_VERSION/$PIXBUF_VERSION/" "$OUT/run.bat"
 
@@ -375,7 +397,7 @@ sed -i "s/PIXBUF_VERSION/$PIXBUF_VERSION/" "$OUT/run.bat"
 # This used to call unix2dos behind `command -v`, which meant a machine without
 # the dos2unix package shipped LF and said nothing. sed is part of the base MSYS2
 # this script already requires, so the conversion cannot be skipped.
-for bat in "$OUT/run.bat" "$OUT/run-console.bat"; do
+for bat in "$OUT/run.bat" "$OUT/run-console.bat" "$OUT/stylebook.bat"; do
     sed -i 's/$/\r/' "$bat"
 
     # Fail here rather than deliver a launcher with the wrong line endings.
@@ -399,6 +421,8 @@ done
     printf 'gtkmm        %s\n' "$(pkg-config --modversion gtkmm-3.0)"
     printf 'opus         %s\n' "$(pkg-config --modversion opus)"
     printf '\nrun it with run.bat. nothing outside this folder is required.\n'
+    printf 'run-console.bat keeps a terminal open when it fails to start.\n'
+    printf 'stylebook.bat opens the theme page, with no Discord account needed.\n'
 } > "$OUT/BUILD.txt"
 
 echo

@@ -514,11 +514,20 @@ ok("only one window is shown at a time", /if \(g_stylebook\) \{[\s\S]{0,160}\} e
 
 // The point of the page is that it is made of the real classes: a mock-up built
 // from its own class names proves nothing about what the client draws.
-for (const cls of ["channel-list", "member-list", "message-container", "embed", "message-input", "reaction-box"]) {
+for (const cls of ["channel-list", "member-list", "message-container", "embed", "message-input", "reaction-box", "chat-placeholder"]) {
   ok(`the page uses the real .${cls}`, stylebookBody.includes(`"${cls}"`));
 }
 ok("the page is built once, in the constructor", (stylebookBody.match(/Build[A-Z][a-zA-Z]+\(\);/g) || []).length >= 7);
 ok("the pages' children are actually shown", /show_all_children\(\);/.test(stylebookBody), "a label packed into an already-shown box stays hidden until something shows it");
+
+// The empty chat is the largest type in the app and the only thing a new install
+// shows, so it belongs on the page that exists to show every surface - and both
+// sizes belong on it, because the difference between them is the design decision.
+ok(
+  "the page shows both empty-chat treatments",
+  /"chat-placeholder-lead"/.test(stylebookBody) && /BuildPlaceholder\(\)/.test(stylebookBody) && /void BuildPlaceholder\(\);/.test(stylebookHeader),
+  "a surface the page does not build is a surface nobody reviews",
+);
 
 ok("every sheet carries the stylebook rules", /\.stylebook-section \{/.test(themeScript) && /\.stylebook-avatar \{/.test(themeScript));
 ok("the theme styles the controls the client never showed", /switch:checked slider \{/.test(themeScript) && /radiobutton radio \{/.test(themeScript));
@@ -549,7 +558,7 @@ function lineEndings(path) {
   return { crlf, loneLf };
 }
 
-for (const name of ["run.bat", "run-console.bat"]) {
+for (const name of ["run.bat", "run-console.bat", "stylebook.bat"]) {
   const path = join(root, "dist", "Abaddon", name);
   if (!existsSync(path)) {
     console.log(`  --   dist/Abaddon/${name} is absent; not checked`);
@@ -566,6 +575,17 @@ for (const name of ["run.bat", "run-console.bat"]) {
 section("the stock sheet ships beside the themed one");
 
 const release = read("ci/make-msys2-release.sh");
+
+// The stylebook is behind a flag, and a flag nobody can find is a page nobody
+// looks at. It ships as a launcher beside run.bat - deliberately a file and not a
+// menu entry, because a developer page does not belong in a permanent menu.
+ok(
+  "the bundle carries a launcher for the stylebook",
+  /cat > "\$OUT\/stylebook\.bat"/.test(release) &&
+    /--stylebook/.test(release) &&
+    /for bat in "\$OUT\/run\.bat" "\$OUT\/run-console\.bat" "\$OUT\/stylebook\.bat"/.test(release),
+  "a flag with no launcher is a page only its author has seen",
+);
 ok(
   "the release script copies the stock sheet to css/main.stock.css",
   /cp\s+"\$STOCK"\s+"\$OUT\/css\/main\.stock\.css"/.test(release),

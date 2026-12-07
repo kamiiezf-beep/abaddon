@@ -65,6 +65,7 @@ StylebookWindow::StylebookWindow()
     BuildButtons();
     BuildControls();
     BuildRail();
+    BuildPlaceholder();
     BuildMessages();
     BuildEmbed();
     BuildLists();
@@ -238,6 +239,54 @@ void StylebookWindow::BuildRail() {
     scroll->add(*rail);
     scroll->show_all_children();
     m_page.pack_start(*scroll, Gtk::PACK_SHRINK);
+}
+
+void StylebookWindow::BuildPlaceholder() {
+    AddSection("Empty chat");
+
+    // The sheet draws this at two sizes and the difference is the whole point:
+    // signed out is the first thing a new install shows and the only state with an
+    // action, so it gets the larger headline; every other state is one the reader
+    // drove to and stays quiet. Without a connection the real one is the only
+    // thing in the window, so this page is the only place both can be seen at
+    // once, at full width, against the same black.
+    //
+    // Stacked rather than side by side: each pane is the whole chat column in the
+    // real window, and two half-width panes centred on their own natural widths
+    // put the two headlines at unrelated x positions, which reads as a mistake.
+    auto make_pane = [](bool lead, const Glib::ustring &title, const Glib::ustring &hint, const Glib::ustring &action) {
+        auto *pane = Gtk::make_managed<Gtk::Box>(Gtk::ORIENTATION_VERTICAL, 8);
+        pane->get_style_context()->add_class("chat-placeholder");
+        if (lead) pane->get_style_context()->add_class("chat-placeholder-lead");
+        pane->set_halign(Gtk::ALIGN_FILL);
+        pane->set_valign(Gtk::ALIGN_CENTER);
+        pane->set_size_request(-1, 150);
+
+        auto *heading = Gtk::make_managed<Gtk::Label>(title);
+        heading->get_style_context()->add_class("chat-placeholder-title");
+        pane->pack_start(*heading, Gtk::PACK_SHRINK);
+
+        auto *caption = Gtk::make_managed<Gtk::Label>(hint);
+        caption->get_style_context()->add_class("chat-placeholder-hint");
+        caption->set_line_wrap(true);
+        caption->set_justify(Gtk::JUSTIFY_CENTER);
+        caption->set_max_width_chars(56);
+        pane->pack_start(*caption, Gtk::PACK_SHRINK);
+
+        // Only the signed-out state offers an action, so the quiet pane has none -
+        // building one here would be showing a button the real window hides.
+        if (!action.empty()) {
+            auto *button = Gtk::make_managed<Gtk::Button>(action);
+            button->get_style_context()->add_class("suggested-action");
+            button->set_halign(Gtk::ALIGN_CENTER);
+            pane->pack_start(*button, Gtk::PACK_SHRINK);
+        }
+
+        return pane;
+    };
+
+    m_page.pack_start(*make_pane(true, "Not signed in", "Set a Discord token to load your conversations.", "Set Token"), Gtk::PACK_SHRINK);
+    m_page.pack_start(*make_pane(false, "Nothing open", "Pick a conversation from the list.", ""), Gtk::PACK_SHRINK);
 }
 
 void StylebookWindow::BuildMessages() {
