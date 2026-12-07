@@ -235,6 +235,18 @@ void MainWindow::UpdateChannelPaneVisibility() {
     m_left_pane.set_visible(Abaddon::Get().IsDiscordActive());
 }
 
+// Everything UpdateComponents would do for a client that is not running, said
+// outright for a client that is running but has no connection. A socket that has
+// closed knows no guild, no channel and no DM, and the two things that read
+// "started" - the rail and the "Connecting to Discord" copy - are both lies for
+// as long as the client object has not been stopped yet.
+void MainWindow::ShowDisconnectedState() {
+    m_left_pane.set_visible(false);
+    m_chat.Clear();
+    m_chat.UpdatePlaceholder(false, false, !Abaddon::Get().GetDiscordToken().empty());
+    m_members.Clear();
+}
+
 void MainWindow::UpdateMembers() {
     m_members.UpdateMemberList();
 }

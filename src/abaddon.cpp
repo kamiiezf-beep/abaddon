@@ -571,6 +571,16 @@ void Abaddon::DiscordOnDisconnect(bool is_reconnecting, GatewayCloseCode close_c
     m_main_window->set_title(APP_TITLE);
     m_main_window->UpdateComponents();
 
+    // UpdateComponents derives the rail and the empty column from IsStarted(), and
+    // Stop() has not run at this point - it is deferred to a zero timeout below,
+    // because this callback runs inside the client's own dispatch with its lock
+    // held. So between the socket closing and the client being stopped, the window
+    // showed a 200px Direct Messages rail and "Connecting to Discord" over a
+    // connection that was already gone. Framed: 201px of rail behind the rejection
+    // dialog, and the empty column read "Connecting" for as long as the dialog was
+    // open. Told what is actually true instead, before any dialog is raised.
+    m_main_window->ShowDisconnectedState();
+
     if (close_code == GatewayCloseCode::AuthenticationFailed) {
         ConfirmDialog::ShowMessage(*m_main_window, "Discord", "Discord rejected your token. Set a new one from the Discord menu.");
 

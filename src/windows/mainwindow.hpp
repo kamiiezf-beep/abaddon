@@ -19,6 +19,14 @@ public:
     MainWindow();
 
     void UpdateComponents();
+
+    // The window's picture of the connection, stated outright instead of derived.
+    // See Abaddon::DiscordOnDisconnect: the socket has closed but the client has
+    // not been stopped yet, so IsDiscordActive() still reads true and
+    // UpdateComponents would put the rail and the "Connecting" copy back up over
+    // a connection that no longer exists.
+    void ShowDisconnectedState();
+
     void UpdateMembers();
     void UpdateChannelListing();
     void UpdateChatWindowContents();

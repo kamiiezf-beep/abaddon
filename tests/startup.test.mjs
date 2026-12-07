@@ -159,6 +159,41 @@ ok(
   "an empty page would be parsed and fail silently"
 );
 
+// A closed socket is not a running client. Stop() is deferred to a zero timeout
+// because the disconnect callback runs inside the client's own dispatch with its
+// lock held, so between the close and the stop the window has to be told the
+// truth outright - otherwise the rail and the "Connecting to Discord" copy stay
+// up over a connection that no longer exists.
+console.log("\nthe disconnect path");
+
+const mainWindowCpp = read("src/windows/mainwindow.cpp");
+const onDisconnect = bodyOf(abaddonCpp, "void Abaddon::DiscordOnDisconnect(");
+
+ok("the disconnect handler exists", onDisconnect !== "", "could not find the function body");
+ok(
+  "a closed socket hides the rail immediately",
+  /m_main_window->ShowDisconnectedState\(\)/.test(onDisconnect),
+  "the window keeps a 200px Direct Messages rail over a dead connection"
+);
+ok(
+  "the state is shown before any dialog is raised",
+  onDisconnect.indexOf("ShowDisconnectedState()") < onDisconnect.indexOf("ConfirmDialog"),
+  "the dialog reads over a window that still claims to be connecting"
+);
+ok(
+  "the state hides the rail, clears the column and rewrites the copy",
+  /void MainWindow::ShowDisconnectedState\(\)\s*\{[^}]*m_left_pane\.set_visible\(false\);[^}]*m_chat\.Clear\(\);[^}]*m_chat\.UpdatePlaceholder\(false, false,[^}]*\);[^}]*m_members\.Clear\(\);/s.test(
+    mainWindowCpp
+  ),
+  "one of the three surfaces is left reading the old state"
+);
+ok(
+  "the stop is still deferred, not called from the callback",
+  /Glib::signal_timeout\(\)\.connect_once/.test(onDisconnect) &&
+    !/m_discord\.Stop\(\)/.test(onDisconnect),
+  "stopping the socket inside its own dispatch callback is a deadlock"
+);
+
 console.log("\nthe startup path");
 
 const startup = bodyOf(abaddonCpp, "void Abaddon::RunFirstTimeDiscordStartup()");
