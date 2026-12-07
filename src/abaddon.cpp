@@ -1067,8 +1067,13 @@ void Abaddon::ActionLoginQR() {
 #ifdef WITH_QRLOGIN
     RemoteAuthDialog dlg(*m_main_window);
     auto response = dlg.run();
-    if (response == Gtk::RESPONSE_OK) {
-        m_discord_token = dlg.GetToken();
+    // The dialog carries no OK button any more - it closes itself when the token
+    // arrives - but a response can still be OK with nothing behind it if the
+    // client stops between emitting the token and the dialog answering. An empty
+    // token is a connection attempt that can only fail, so it is not taken.
+    const auto token = dlg.GetToken();
+    if (response == Gtk::RESPONSE_OK && !token.empty()) {
+        m_discord_token = token;
         m_discord.UpdateToken(m_discord_token);
         m_main_window->UpdateComponents();
         GetSettings().DiscordToken = m_discord_token;

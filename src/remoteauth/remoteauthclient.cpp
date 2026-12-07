@@ -281,16 +281,18 @@ void RemoteAuthClient::OnWebsocketOpen() {
 }
 
 void RemoteAuthClient::OnWebsocketClose(const ix::WebSocketCloseInfo &info) {
+    m_log->debug("Websocket closed (remote={}): {} ({})", info.remote, info.code, info.reason);
+
+    if (!m_connected) return;
+
+    // A machine with no route to Discord met "Error. Websocket closed (local): 0
+    // ()" - a socket, a zero and an empty pair of parentheses, in a modal, on the
+    // one screen that exists to get somebody signed in. The code and the reason
+    // are for the log; the modal says what happened and what to do next.
     if (info.remote) {
-        m_log->debug("Websocket closed (remote): {} ({})", info.code, info.reason);
-        if (m_connected) {
-            m_signal_error.emit("Error. Websocket closed (remote): " + std::to_string(info.code) + " (" + info.reason + ")");
-        }
+        m_signal_error.emit("Discord closed the connection before the code was scanned. Try again.");
     } else {
-        m_log->debug("Websocket closed (local): {} ({})", info.code, info.reason);
-        if (m_connected) {
-            m_signal_error.emit("Error. Websocket closed (local): " + std::to_string(info.code) + " (" + info.reason + ")");
-        }
+        m_signal_error.emit("Couldn't reach Discord's login service. Check your connection and try again.");
     }
 }
 

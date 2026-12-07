@@ -5,6 +5,7 @@
 #include "remoteauthdialog.hpp"
 
 #include <gdkmm/pixbufloader.h>
+#include <gtkmm/button.h>
 #include <qrcodegen.hpp>
 
 #include "abaddon.hpp"
@@ -13,25 +14,45 @@
 
 RemoteAuthDialog::RemoteAuthDialog(Gtk::Window &parent)
     : Gtk::Dialog("Login with QR Code", parent, true)
-    , m_layout(Gtk::ORIENTATION_VERTICAL)
-    , m_ok("OK")
-    , m_cancel("Cancel")
-    , m_bbox(Gtk::ORIENTATION_HORIZONTAL) {
-    set_default_size(300, 50);
+    , m_instruction("In Discord on your phone, open Settings, then Scan QR Code, and point it at this code.")
+    , m_status("Connecting...")
+    , m_layout(Gtk::ORIENTATION_VERTICAL, 12) {
     get_style_context()->add_class("app-window");
     get_style_context()->add_class("app-popup");
+    get_style_context()->add_class("qr-dialog");
 
-    m_ok.signal_clicked().connect([&]() {
-        response(Gtk::RESPONSE_OK);
-    });
+    set_default_size(320, -1);
+    set_resizable(false);
 
-    m_cancel.signal_clicked().connect([&]() {
-        response(Gtk::RESPONSE_CANCEL);
-    });
+    m_instruction.set_line_wrap(true);
+    m_instruction.set_max_width_chars(40);
+    m_instruction.set_justify(Gtk::JUSTIFY_CENTER);
+    m_instruction.set_halign(Gtk::ALIGN_CENTER);
+    m_instruction.get_style_context()->add_class("dialog-description");
 
-    m_bbox.pack_start(m_ok, Gtk::PACK_SHRINK);
-    m_bbox.pack_start(m_cancel, Gtk::PACK_SHRINK);
-    m_bbox.set_layout(Gtk::BUTTONBOX_END);
+    m_image.set_size_request(256, 256);
+    m_image.set_halign(Gtk::ALIGN_CENTER);
+
+    m_status.set_halign(Gtk::ALIGN_CENTER);
+    m_status.get_style_context()->add_class("dialog-description");
+
+    m_layout.pack_start(m_instruction, Gtk::PACK_SHRINK);
+    m_layout.pack_start(m_image, Gtk::PACK_SHRINK);
+    m_layout.pack_start(m_status, Gtk::PACK_SHRINK);
+    m_layout.set_margin_start(20);
+    m_layout.set_margin_end(20);
+    m_layout.set_margin_top(18);
+    m_layout.set_margin_bottom(6);
+    get_content_area()->add(m_layout);
+
+    // Cancel is the only thing a reader can do here, because the dialog closes
+    // itself the moment Discord hands over a token. The stock OK was live from the
+    // first frame and its one effect was to close this dialog and open the token
+    // dialog with the QR session gone - a button offering to finish a login and
+    // instead abandoning it. A control that cannot do what it says does not belong
+    // in the window.
+    auto *cancel = add_button("Cancel", Gtk::RESPONSE_CANCEL);
+    cancel->get_style_context()->add_class("flat");
 
     m_ra.signal_hello().connect(sigc::mem_fun(*this, &RemoteAuthDialog::OnHello));
     m_ra.signal_fingerprint().connect(sigc::mem_fun(*this, &RemoteAuthDialog::OnFingerprint));
@@ -41,17 +62,6 @@ RemoteAuthDialog::RemoteAuthDialog(Gtk::Window &parent)
     m_ra.signal_error().connect(sigc::mem_fun(*this, &RemoteAuthDialog::OnError));
 
     m_ra.Start();
-
-    m_image.set_size_request(256, 256);
-
-    m_status.set_text("Connecting...");
-    m_status.set_hexpand(true);
-    m_status.set_halign(Gtk::ALIGN_CENTER);
-
-    m_layout.add(m_image);
-    m_layout.add(m_status);
-    m_layout.add(m_bbox);
-    get_content_area()->add(m_layout);
 
     show_all_children();
 }

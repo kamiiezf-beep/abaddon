@@ -19,11 +19,12 @@ public:
 
 protected:
     Gtk::Image m_image;
+    // What to do with the code. The dialog used to carry a status line and
+    // nothing else, so a reader who had never used QR login was looking at a
+    // picture and a sentence about the client's progress.
+    Gtk::Label m_instruction;
     Gtk::Label m_status;
     Gtk::Box m_layout;
-    Gtk::Button m_ok;
-    Gtk::Button m_cancel;
-    Gtk::ButtonBox m_bbox;
 
 private:
     RemoteAuthClient m_ra;

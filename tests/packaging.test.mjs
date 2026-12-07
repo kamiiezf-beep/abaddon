@@ -285,6 +285,35 @@ ok(
   "the client still reports itself as started, which disables Set Token, QR login and Connect - Disconnect is the only way out and nothing says so"
 );
 
+// QR login is the second way in and the only one that needs no token, so it is
+// reachable from the Discord menu on a fresh install. Checked by opening it: the
+// code rendered, and under it was one status line, two grey buttons and no
+// statement of what to do with a QR code.
+const qrBody = read("src/remoteauth/remoteauthdialog.cpp");
+const qrHeader = read("src/remoteauth/remoteauthdialog.hpp");
+const qrClient = read("src/remoteauth/remoteauthclient.cpp");
+
+ok(
+  "the QR dialog says what to do with the code",
+  /dialog-description/.test(qrBody) && /open Settings, then Scan QR Code/.test(qrBody),
+  "a picture and a progress line are not an instruction"
+);
+ok(
+  "the QR dialog carries no button that cannot do its job",
+  /add_button\("Cancel", Gtk::RESPONSE_CANCEL\)/.test(qrBody) && !/add_button\("OK"/.test(qrBody) && !/m_ok\b/.test(qrBody) && !/m_bbox/.test(qrHeader),
+  "OK was live from the first frame; its one effect was to close the dialog and open the token dialog with the QR session discarded"
+);
+ok(
+  "QR login does not take an empty token",
+  /const auto token = dlg\.GetToken\(\);[\s\S]{0,240}?!token\.empty\(\)/.test(abaddonSource),
+  "an empty token is a connection attempt that can only fail"
+);
+ok(
+  "a QR connection failure is written for a reader",
+  /Couldn't reach Discord's login service/.test(qrClient) && !/m_signal_error\.emit\("Error\./.test(qrClient),
+  'the stock text was a socket code and an empty pair of parentheses: "Error. Websocket closed (local): 0 ()"'
+);
+
 // The empty column said "Nothing open" from the click to the rejection, and told
 // a signed-out reader to "pick a conversation from the list" over an empty list.
 const chatHeader = read("src/components/chatwindow.hpp");
