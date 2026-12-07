@@ -17,7 +17,13 @@ public:
         get_style_context()->add_class("classic-guild-list-dm");
         set_size_request(48, 48);
 
-        m_img.property_icon_name() = "user-available-symbolic"; // meh
+        // user-available-symbolic is Adwaita's speech bubble and it is drawn as a
+        // solid shape with no interior, so at 16px in a 48px tile the first thing
+        // in the rail was a grey lump with a tail - framed at 5x it read as a
+        // missing asset, not as an icon. Two people has interior detail and says
+        // what the button is: the list of people you talk to. Upstream had already
+        // marked the old one `// meh`.
+        m_img.property_icon_name() = "system-users-symbolic";
         m_img.property_icon_size() = Gtk::ICON_SIZE_DND;
         add(m_img);
         show_all_children();

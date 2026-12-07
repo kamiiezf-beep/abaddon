@@ -643,6 +643,24 @@ ok(
   "naming a theme that is not in the bundle changes nothing",
 );
 
+// The rail's first button is a named theme icon, not an avatar, so it is the one
+// glyph in the client that a missing icon theme turns into an empty square.
+// user-available-symbolic was a solid speech bubble with no interior - a grey
+// lump at 16px - so it is system-users-symbolic now, which has to be in the
+// bundle or the button goes blank.
+const guildListSrc = read("src/components/channellist/classic/guildlist.cpp");
+ok(
+  "the DM button names a theme icon",
+  /property_icon_name\(\) = "system-users-symbolic"/.test(guildListSrc),
+  "the rail opens with a solid grey blob instead of an icon",
+);
+ok(
+  "the release script ships the icon the rail asks for",
+  /share\/icons\/Adwaita\/symbolic\/legacy\/system-users-symbolic\.svg/.test(release) ||
+    /cp -r "\$MINGW\/share\/icons\/Adwaita"/.test(release),
+  "a named icon that is not shipped draws nothing and says nothing",
+);
+
 // libcurl resolves its default CA bundle from the prefix it was built against,
 // and a copied folder is not that prefix. Measured with the bundled libcurl:
 // https://discord.com/app exits 77 (CURLE_SSL_CACERT_BADFILE) with no CA env and

@@ -200,7 +200,7 @@ void StylebookWindow::BuildRail() {
     dm->set_tooltip_text("Direct messages");
 
     auto *dm_icon = Gtk::make_managed<Gtk::Image>();
-    dm_icon->property_icon_name() = "user-available-symbolic";
+    dm_icon->property_icon_name() = "system-users-symbolic";
     dm_icon->property_icon_size() = Gtk::ICON_SIZE_DND;
     dm->add(*dm_icon);
     dm->show_all_children();
