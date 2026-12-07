@@ -139,6 +139,26 @@ ok(
   "the modal class is still there"
 );
 
+// Discord stopped setting __dcfduid and __sdcfduid, so the cookie gate was
+// closed on every machine: the build number was never scraped at all, and the
+// client went to the gateway with a stale one or none. The page is what carries
+// the script tag, so the page is enough.
+ok(
+  "the page is kept when the cookies are missing",
+  /return\s*\{\s*std::nullopt,\s*res\.text\s*\}/.test(startupCpp),
+  "the body is thrown away with the cookies, and the build number with it"
+);
+ok(
+  "the build number is scraped without a cookie",
+  /info\.BuildNumber\s*=\s*GetBuildNumberFromJSURL\(\*js_url,\s*info\.Cookie\.value_or\(""\)\)/.test(startupCpp),
+  "the scrape is still gated on a cookie Discord no longer sets"
+);
+ok(
+  "the scrape is gated on the page, not on the cookie",
+  /if\s*\(app_page\.empty\(\)\)\s*return\s+info;/.test(startupCpp),
+  "an empty page would be parsed and fail silently"
+);
+
 console.log("\nthe startup path");
 
 const startup = bodyOf(abaddonCpp, "void Abaddon::RunFirstTimeDiscordStartup()");
@@ -172,17 +192,27 @@ ok(
 ok(
   "a failure is written back as a flag",
   /settings\.SetupWarned\s*=\s*true/.test(startup),
-  "nothing records that the user was already told"
+  "nothing records that the machine has been here before"
 );
 ok(
-  "the flag gates the dialog",
+  "the flag still gates the log line",
   /had_cache\s*\|\|\s*settings\.SetupWarned\)\s*return;/.test(startup),
-  "the dialog is not gated on the flag, so it can repeat forever"
+  "the flag is not read, so the line repeats every launch"
 );
 ok(
   "the flag is persisted immediately",
   /m_settings\.Close\(\)/.test(startup),
   "the flag is only saved at exit, so a kill loses it"
+);
+ok(
+  "a failed scrape does not raise a modal",
+  !/ConfirmDialog/.test(startup) && !/\.run\(\)/.test(startup),
+  "a dead-end dialog over the empty state is the first thing a new install says"
+);
+ok(
+  "a failed scrape is logged instead",
+  /spdlog::get\("discord"\)->warn\(/.test(startup),
+  "the condition is neither shown nor recorded"
 );
 
 console.log("\nthe files still parse");

@@ -1,8 +1,36 @@
 #include "http.hpp"
 
+#include <cstdlib>
 #include <utility>
 
+#include "platform.hpp"
+#include "util.hpp"
+
 // #define USE_LOCAL_PROXY
+
+namespace {
+// libcurl resolves its default CA bundle from the prefix it was built against.
+// The bundle is not that prefix, so on a copied folder every HTTPS request dies
+// with CURLE_SSL_CACERT_BADFILE - measured with the bundled libcurl, which
+// exits 77 on https://discord.com/app with no CA env and 200 with --cacert
+// pointed at the file the bundle already ships. Everything the client fetches
+// goes through here: the connection-details scrape, every avatar, every custom
+// emoji. The fix is one option per handle.
+//
+// CURL_CA_BUNDLE still wins if it is set, so a machine that wants its own store
+// keeps it.
+const std::string &CABundlePath() {
+    static const std::string path = []() -> std::string {
+        if (const char *env = std::getenv("CURL_CA_BUNDLE"); env != nullptr && *env != '\0') {
+            return env;
+        }
+        auto bundled = Platform::FindResourceFolder() + "/etc/ssl/certs/ca-bundle.crt";
+        if (util::IsFile(bundled)) return bundled;
+        return {};
+    }();
+    return path;
+}
+} // namespace
 
 namespace http {
 request::request(EMethod method, std::string url)
@@ -181,6 +209,11 @@ response request::execute() {
 
 void request::prepare() {
     m_curl = curl_easy_init();
+    if (m_curl == nullptr) return;
+
+    if (const auto &ca = CABundlePath(); !ca.empty()) {
+        curl_easy_setopt(m_curl, CURLOPT_CAINFO, ca.c_str());
+    }
 }
 
 namespace detail {

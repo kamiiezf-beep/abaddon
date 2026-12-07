@@ -786,19 +786,23 @@ void Abaddon::RunFirstTimeDiscordStartup() {
         }
 
         // A scrape that fails on a machine with a working cache is not news -
-        // the cached values are still in force. Only a first run with nothing to
-        // fall back on gets told, and only once.
+        // the cached values are still in force. A first run with nothing to fall
+        // back on used to get a modal about it: "Discord's connection details
+        // could not be fetched", one OK button, shown over the empty state
+        // before the user had done anything at all. It was not actionable, it
+        // described a condition the user could not change, and because the
+        // scrape has been dead upstream for a long time it fired on every fresh
+        // machine - the first thing a new install said was a complaint.
+        //
+        // The condition is worth recording, not worth interrupting for. It goes
+        // to the log, and the flag still records that this machine has been here
+        // so a later run can tell the difference.
         if (had_cache || settings.SetupWarned) return;
 
         settings.SetupWarned = true;
         m_settings.Close();
-
-        ConfirmDialog confirm(*m_main_window);
-        confirm.SetConfirmText("Discord's connection details could not be fetched. "
-                               "The client will still connect, but Discord may treat it as a browser it has not seen before. "
-                               "This is only mentioned once.");
-        confirm.SetAcceptOnly(true);
-        confirm.run();
+        spdlog::get("discord")->warn("connection details could not be fetched; connecting with the cached build number ({})",
+                                     settings.BuildNumber);
     });
 
     *fetch.Future = std::async(std::launch::async, []() {

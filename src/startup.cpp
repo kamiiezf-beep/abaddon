@@ -105,7 +105,12 @@ std::pair<std::optional<std::string>, std::string> GetCookieTask() {
         return { "__dcfduid=" + dcfduid + "; __sdcfduid=" + sdcfduid + "; __cfruid=" + cfruid + "; _cfuvid=" + cfuvid, res.text };
     }
 
-    return {};
+    // The page came back, the cookies did not. Discord stopped handing out
+    // __dcfduid and __sdcfduid a long time ago, so this is now the normal case
+    // rather than an error - and the body is still worth having, because the
+    // build number is scraped out of it and the build number is the only one of
+    // the two the gateway actually reads.
+    return { std::nullopt, res.text };
 }
 
 } // namespace
@@ -115,11 +120,18 @@ ConnectionInfo FetchConnectionInfo() {
 
     auto [opt_cookie, app_page] = GetCookieTask();
     info.Cookie = opt_cookie;
-    if (!opt_cookie.has_value()) return info;
+
+    // The cookie used to be the gate on everything below it. It cannot be any
+    // more: Discord no longer sets the two cookies this looks for, so gating on
+    // them meant the build number was never scraped at all, on any machine, and
+    // the client went to the gateway with whatever build number it had from a
+    // previous run or none. The page is what carries the script tag, and the
+    // script is public, so both are read whether or not the cookies arrived.
+    if (app_page.empty()) return info;
 
     const auto js_url = GetJavascriptFileFromAppPage(app_page);
     if (!js_url.has_value()) return info;
 
-    info.BuildNumber = GetBuildNumberFromJSURL(*js_url, *opt_cookie);
+    info.BuildNumber = GetBuildNumberFromJSURL(*js_url, info.Cookie.value_or(""));
     return info;
 }

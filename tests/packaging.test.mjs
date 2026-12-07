@@ -617,6 +617,34 @@ ok(
   "naming a theme that is not in the bundle changes nothing",
 );
 
+// libcurl resolves its default CA bundle from the prefix it was built against,
+// and a copied folder is not that prefix. Measured with the bundled libcurl:
+// https://discord.com/app exits 77 (CURLE_SSL_CACERT_BADFILE) with no CA env and
+// 200 with --cacert pointed at the file the bundle already ships. Everything the
+// client fetches goes through http::request - the connection-details scrape,
+// every avatar, every custom emoji - so on a shortcut launch all of it failed.
+const httpSrc = read("src/http.cpp");
+ok(
+  "every request points at the bundled CA file",
+  /curl_easy_setopt\(m_curl, CURLOPT_CAINFO, ca\.c_str\(\)\)/.test(httpSrc),
+  "a copied bundle has no CA store libcurl can find on its own",
+);
+ok(
+  "the CA path falls back to the bundle",
+  /Platform::FindResourceFolder\(\) \+ "\/etc\/ssl\/certs\/ca-bundle\.crt"/.test(httpSrc),
+  "the file is shipped and nothing points at it",
+);
+ok(
+  "an explicit CURL_CA_BUNDLE still wins",
+  /getenv\("CURL_CA_BUNDLE"\)/.test(httpSrc),
+  "a machine with its own store cannot override the bundle",
+);
+ok(
+  "the release script ships the CA bundle",
+  /cp -f "\$MINGW\/etc\/ssl\/certs\/ca-bundle\.crt"/.test(release),
+  "pointing at a file that is not in the bundle changes nothing",
+);
+
 // Every symbolic icon in the theme is an SVG, so the pixbuf SVG loader has to
 // load for any of them to draw. gdk-pixbuf finds its loaders through a cache
 // file, and there are two places it looks: the one run.bat exports, and the
