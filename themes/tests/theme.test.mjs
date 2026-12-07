@@ -175,6 +175,18 @@ for (const file of files) {
     "builtin was tried and framed: no glyph at all",
   );
 
+  // A GtkListBoxRow hands its child the row's full allocation and GtkBin does
+  // not subtract padding before allocating its own child, so padding-left on the
+  // DM button's event box parsed, matched and moved nothing - measured, the glyph
+  // stayed at x 71..102 with a 10px padding-left and with a 30px margin-left.
+  // The offset has to sit on the image, where it is honoured: 76..107, the same
+  // centre as the guild icons in the rows below it.
+  ok(
+    "the rail's DM glyph is offset to line up with the guild icons",
+    /\.classic-guild-list-dm image \{\s*margin-left: 10px;/.test(text),
+    "a five-pixel stagger down a 48px column, on the first two things in the rail",
+  );
+
   // Adwaita's focus outline is near-white, which on a black sheet reads as a
   // light leak, and the token dialog's buttons had no ring at all - tabbing
   // through it gave no sign of where the keyboard was.

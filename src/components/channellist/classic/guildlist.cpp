@@ -10,6 +10,11 @@
 class GuildListDMsButton : public Gtk::EventBox {
 public:
     GuildListDMsButton() {
+        // The guild items below this one carry a style class already; this had
+        // none, so it could not be aligned with them and its glyph sat ten pixels
+        // to the left of every guild icon - the padding the guild item gives its
+        // own box. The class is what lets the sheet line them up.
+        get_style_context()->add_class("classic-guild-list-dm");
         set_size_request(48, 48);
 
         m_img.property_icon_name() = "user-available-symbolic"; // meh

@@ -3,6 +3,7 @@
 #include <gtkmm/checkbutton.h>
 #include <gtkmm/entry.h>
 #include <gtkmm/eventbox.h>
+#include <gtkmm/image.h>
 #include <gtkmm/label.h>
 #include <gtkmm/listbox.h>
 #include <gtkmm/radiobutton.h>
@@ -186,6 +187,24 @@ void StylebookWindow::BuildRail() {
     auto *rail = Gtk::make_managed<Gtk::ListBox>();
     rail->get_style_context()->add_class("classic-guild-list");
     rail->set_selection_mode(Gtk::SELECTION_NONE);
+
+    // The real rail opens with the DM button, which is a 48px event box holding
+    // a theme icon rather than a guild avatar. It belongs on this page for the
+    // same reason the rest of the rail does - signed out it does not exist - and
+    // it is also the cheapest proof that the icon theme is loadable at all: a
+    // named theme with no loader behind it draws this as an empty square and
+    // says nothing.
+    auto *dm = Gtk::make_managed<Gtk::EventBox>();
+    dm->get_style_context()->add_class("classic-guild-list-dm");
+    dm->set_size_request(48, 48);
+    dm->set_tooltip_text("Direct messages");
+
+    auto *dm_icon = Gtk::make_managed<Gtk::Image>();
+    dm_icon->property_icon_name() = "user-available-symbolic";
+    dm_icon->property_icon_size() = Gtk::ICON_SIZE_DND;
+    dm->add(*dm_icon);
+    dm->show_all_children();
+    rail->append(*dm);
 
     for (const auto &[initial, unread] : std::vector<std::pair<std::string, bool>> {
              {"@", false}, {"A", true}, {"S", false}, {"Y", false}}) {

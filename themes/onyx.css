@@ -1369,3 +1369,40 @@ radiobutton radio:disabled {
     font-size: 16px;
     font-weight: 700;
 }
+
+/* The DM button the real rail opens with. It carries a theme icon instead of an
+   avatar, and until it had a class it could not be aligned with the guild items
+   under it: each of those pads its own box 10px off the item's left edge, so its
+   icon is centred five pixels right of the row, while this glyph was centred on
+   the row itself. Five pixels, on the first two things in the rail.
+
+   The offset is on the image, not on the event box. Padding and margin on the
+   box both parsed, matched and did nothing - measured, the glyph stayed at x
+   71..102 with a 10px padding-left and with a 30px margin-left, because
+   GtkListBoxRow hands its child the row's full allocation and GtkBin does not
+   subtract padding before allocating its own child. A margin on the image is
+   honoured, and lands the glyph at 76..107, dead centre under the tiles. */
+.classic-guild-list-dm {
+    margin: 3px 0 3px 0;
+    color: #8a8a94;
+    border-radius: 16px;
+    transition-property: background-color, color;
+    transition-duration: 130ms;
+    transition-timing-function: ease-out;
+}
+
+.classic-guild-list-dm image {
+    margin-left: 10px;
+}
+
+.classic-guild-list-dm:hover {
+    background-color: #121216;
+    color: #f2f2f5;
+}
+
+/* Guild items sat flush against each other, so a column of 48px tiles with a
+   16px radius read as one continuous blob rather than as separate servers. */
+.classic-guild-list-guild,
+.classic-guild-list-folder {
+    margin: 3px 0 3px 0;
+}
