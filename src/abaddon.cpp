@@ -27,6 +27,8 @@
 
 #include <future>
 #include <memory>
+#include <filesystem>
+#include <system_error>
 
 bool g_stylebook = false;
 
@@ -289,11 +291,6 @@ int Abaddon::StartGTK() {
 #endif
 
     m_css_provider = Gtk::CssProvider::create();
-    m_css_provider->signal_parsing_error().connect([](const Glib::RefPtr<const Gtk::CssSection> &section, const Glib::Error &error) {
-        Gtk::MessageDialog dlg("css failed parsing (" + error.what() + ")", false, Gtk::MESSAGE_ERROR, Gtk::BUTTONS_OK, true);
-        dlg.set_position(Gtk::WIN_POS_CENTER);
-        dlg.run();
-    });
 
 #ifdef _WIN32
     bool png_found = false;
@@ -953,7 +950,23 @@ void Abaddon::AttachCSSMonitor() {
     const auto file = Gio::File::create_for_path(path);
     m_main_css_monitor = file->monitor_file();
     m_main_css_monitor->signal_changed().connect([this](const auto &file, const auto &other_file, Gio::FileMonitorEvent event) {
-        ActionReloadCSS();
+        // One save is not one event. An editor that writes atomically - a temp
+        // file, then a rename over the original, which is what most of them do so
+        // a crash cannot leave half a stylesheet on disk - produces a create, a
+        // delete and a move. The stock handler reloaded on every one of them, so
+        // the reload that landed between the delete and the rename found no file
+        // and put "main.css could not be loaded" on screen for a save that then
+        // succeeded, with the modal swallowing the good reload behind it. Framed
+        // with a temp-write save on a clean run: one dialog, zero problems.
+        //
+        // Coalesced instead: the first event in a burst schedules one reload a
+        // third of a second later, by which time the file has stopped moving.
+        if (m_css_reload_pending) return;
+        m_css_reload_pending = true;
+        Glib::signal_timeout().connect_once([this]() {
+            m_css_reload_pending = false;
+            ActionReloadCSSFromMonitor();
+        }, 300);
     });
 }
 
@@ -1326,14 +1339,104 @@ bool Abaddon::ShowConfirm(const Glib::ustring &prompt, Gtk::Window *window) {
     return dlg.run() == Gtk::RESPONSE_OK;
 }
 
+// size:mtime, or empty when the file cannot be asked about. Only used to tell
+// "the sheet was saved again" from "the monitor noticed its own read".
+static std::string CSSStamp(const std::string &path) {
+    std::error_code ec;
+    const auto size = std::filesystem::file_size(path, ec);
+    if (ec) return "";
+    const auto mtime = std::filesystem::last_write_time(path, ec);
+    if (ec) return "";
+    return std::to_string(size) + ":" + std::to_string(mtime.time_since_epoch().count());
+}
+
+void Abaddon::ActionReloadCSSFromMonitor() {
+    const auto path = GetCSSPath("/" + GetSettings().MainCSS);
+
+    // A file event is not proof the sheet changed. Windows reports the reads the
+    // reload itself performs, so the stock "reload on every event" turned one
+    // saved typo into three failed loads, three log lines and - before the dialog
+    // learned to count itself - a stack of modals. The stamp settles it: same
+    // size, same mtime, nothing to do. A file event on a sheet that has not moved
+    // is the monitor describing the last reload, not asking for another.
+    const auto stamp = CSSStamp(path);
+    if (!stamp.empty() && stamp == m_css_stamp) return;
+
+    ActionReloadCSS();
+}
+
 void Abaddon::ActionReloadCSS() {
-    try {
-        Gtk::StyleContext::remove_provider_for_screen(Gdk::Screen::get_default(), m_css_provider);
-        m_css_provider->load_from_path(GetCSSPath("/" + GetSettings().MainCSS));
-        Gtk::StyleContext::add_provider_for_screen(Gdk::Screen::get_default(), m_css_provider, GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
-    } catch (Glib::Error &e) {
-        ConfirmDialog::ShowMessage(*m_main_window, "Stylesheet", "The stylesheet failed to load: " + std::string(e.what()));
+    const auto path = GetCSSPath("/" + GetSettings().MainCSS);
+    // Recorded before the load, not after: a sheet that will not parse is still a
+    // sheet that has been tried, and retrying the same bytes on the next file
+    // event produces the same failure and another dialog. File > Reload CSS is
+    // explicit and does not consult this, so a forced retry always works.
+    m_css_stamp = CSSStamp(path);
+
+    // Loaded into a throwaway provider and swapped in only if it is clean. The
+    // stock order was remove-the-old-provider, then load, so every failure - a
+    // file being saved by an editor, a typo, a sheet deleted by a theme switch -
+    // left the window with no application stylesheet at all. Framed by deleting
+    // css/main.css and hitting File > Reload CSS: the window lost the premium
+    // layer and the dialog reporting the problem was itself drawn unstyled,
+    // because the error had removed the sheet the error dialog uses.
+    // Existence first: a file that is not there is the commonest failure by far
+    // (a theme switch, a bundle update, someone tidying up) and the provider's
+    // own words for it are an import error pointing at a path the reader already
+    // knows. One sentence beats three lines of parser.
+    if (!util::IsFile(path)) {
+        ReportCSSFailure("No file at " + path);
+        return;
     }
+
+    auto provider = Gtk::CssProvider::create();
+
+    std::string parse_error;
+    auto conn = provider->signal_parsing_error().connect(
+        [&parse_error](const Glib::RefPtr<const Gtk::CssSection> &section, const Glib::Error &error) {
+            if (parse_error.empty()) parse_error = error.what();
+        });
+
+    try {
+        provider->load_from_path(path);
+    } catch (const Glib::Error &e) {
+        parse_error = e.what();
+    }
+    conn.disconnect();
+
+    if (!parse_error.empty()) {
+        ReportCSSFailure(parse_error);
+        return;
+    }
+
+    Gtk::StyleContext::remove_provider_for_screen(Gdk::Screen::get_default(), m_css_provider);
+    Gtk::StyleContext::add_provider_for_screen(Gdk::Screen::get_default(), provider, GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+    m_css_provider = provider;
+    m_css_loaded = true;
+}
+
+void Abaddon::ReportCSSFailure(const std::string &detail) {
+    const std::string name = GetSettings().MainCSS;
+    const std::string tail = m_css_loaded
+                                 ? "The window is still using the last stylesheet that loaded."
+                                 : "The window has no application stylesheet, so it is drawn by the GTK theme alone.";
+
+    // The parser's own words are the useful part for anyone editing a sheet, so
+    // they are kept - under a sentence that says what happened to the window and
+    // in the dialog every other failure in the client uses.
+    spdlog::get("ui")->error("stylesheet {} not applied: {}", name, detail);
+
+    // One dialog at a time. ShowMessage runs a nested main loop, so a file event
+    // arriving while it is up reloads inside that loop, fails again, and opens a
+    // second dialog on top of the first - framed with a broken sheet saved while
+    // the first dialog was open: three visible windows, two of them identical.
+    // Later failures are still logged; the reader is already being told.
+    if (m_css_reporting) return;
+
+    m_css_reporting = true;
+    ConfirmDialog::ShowMessage(*m_main_window, "Stylesheet",
+                               name + " could not be loaded, so it was not applied. " + tail + "\n\n" + detail);
+    m_css_reporting = false;
 }
 
 // Same path as the tray's Quit: Application::quit() runs signal_shutdown, so

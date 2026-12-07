@@ -324,6 +324,42 @@ ok(
   'the stock text was a socket code and an empty pair of parentheses: "Error. Websocket closed (local): 0 ()"'
 );
 
+// The stylesheet is the whole look of the window. The stock reload removed the old
+// provider first and loaded second, so a half-saved file, a typo or a sheet deleted
+// by a theme switch left the window with no application stylesheet at all - and the
+// dialog reporting the failure was drawn unstyled too, because the failure had
+// removed the sheet that dialog uses.
+ok(
+  "a bad stylesheet leaves the window wearing the last good one",
+  /auto provider = Gtk::CssProvider::create\(\);/.test(abaddonSource) &&
+    /m_css_provider = provider;/.test(abaddonSource) &&
+    /if \(!parse_error\.empty\(\)\) \{\s*ReportCSSFailure\(parse_error\);\s*return;/.test(abaddonSource),
+  "remove-then-load turns every typo into an unthemed window"
+);
+ok(
+  "a stylesheet failure uses the client's own dialog",
+  /void Abaddon::ReportCSSFailure/.test(abaddonSource) &&
+    /ConfirmDialog::ShowMessage\(\*m_main_window, "Stylesheet"/.test(abaddonSource) &&
+    !/css failed parsing/.test(abaddonSource),
+  'the stock box was a parentless Gtk::MessageDialog titled "css failed parsing (...)": lowercase machine words, stock colours, and no statement about what happened to the window'
+);
+// One save is not one event. The monitor reports the reads the reload performs, so
+// reloading on every event turned a single saved typo into three failed loads and,
+// before the dialog learned to count itself, a stack of identical modals.
+ok(
+  "the stylesheet monitor does not reload on its own reads",
+  /CSSStamp\(path\)/.test(abaddonSource) &&
+    /if \(!stamp\.empty\(\) && stamp == m_css_stamp\) return;/.test(abaddonSource) &&
+    /ActionReloadCSSFromMonitor\(\);/.test(abaddonSource),
+  "an editor that saves atomically produces a create, a delete and a move; the stock handler reloaded on each and reported a problem for a save that succeeded"
+);
+ok(
+  "one stylesheet dialog at a time",
+  /if \(m_css_reporting\) return;/.test(abaddonSource) &&
+    /m_css_reporting = true;[\s\S]{0,200}?ConfirmDialog::ShowMessage[\s\S]{0,400}?m_css_reporting = false;/.test(abaddonSource),
+  "ShowMessage runs a nested main loop, so a file event during it opened a second identical dialog on top of the first"
+);
+
 // The empty column said "Nothing open" from the click to the rejection, and told
 // a signed-out reader to "pick a conversation from the list" over an empty list.
 const chatHeader = read("src/components/chatwindow.hpp");

@@ -74,6 +74,14 @@ public:
     bool ShowConfirm(const Glib::ustring &prompt, Gtk::Window *window = nullptr);
 
     void ActionReloadCSS();
+    // Called by the file monitor. Reloads only when the sheet has actually moved,
+    // because the monitor also reports the reads a reload performs.
+    void ActionReloadCSSFromMonitor();
+    // One place for both failure shapes - a file that will not open and a file
+    // that will not parse - because they used to arrive as two different things:
+    // an unstyled stock message box titled "css failed parsing (...)" from the
+    // parser's own signal, and a dialog from the catch below it.
+    void ReportCSSFailure(const std::string &detail);
     void ActionQuit();
 
     ImageManager &GetImageManager();
@@ -208,6 +216,18 @@ private:
     mutable std::mutex m_mutex;
     Glib::RefPtr<Gtk::Application> m_gtk_app;
     Glib::RefPtr<Gtk::CssProvider> m_css_provider;
+    // Whether anything has ever loaded successfully, so a failure can say whether
+    // the window is still wearing the previous sheet or nothing at all.
+    bool m_css_loaded = false;
+    // True between a file event and the reload it schedules. One save is not one
+    // event, and reloading on each of them is how a successful save produced an
+    // error dialog.
+    bool m_css_reload_pending = false;
+    // True while the stylesheet failure dialog is up, so a second failure cannot
+    // stack another dialog on top of it.
+    bool m_css_reporting = false;
+    // size:mtime of the sheet the last attempt was made against.
+    std::string m_css_stamp;
     Glib::RefPtr<Gtk::StatusIcon> m_tray;
     std::unique_ptr<MainWindow> m_main_window; // wah wah cant create a gtkstylecontext fuck you
     std::unique_ptr<StylebookWindow> m_stylebook_window;
