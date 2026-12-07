@@ -31,7 +31,7 @@ public:
     // The empty column says the same thing whether the client is signed out,
     // still connecting, or connected with nothing open - three different
     // situations with three different next steps, so it is told which one it is.
-    void UpdatePlaceholder(bool discord_started, bool discord_ready, bool has_token);
+    void UpdatePlaceholder(bool discord_started, bool discord_ready, bool has_token, bool token_rejected);
     void SetMessages(const std::vector<Message> &msgs); // clear contents and replace with given set
     void SetActiveChannel(Snowflake id);
     void AddNewMessage(const Message &data);              // append new message to bottom
@@ -89,6 +89,10 @@ protected:
     Gtk::Label *m_placeholder_title;
     Gtk::Label *m_placeholder_hint;
     Gtk::Button *m_placeholder_action;
+    // Which signal the one button emits. Its label changes with the state, so the
+    // action has to change with it: "Set Token" that connects with the token that
+    // was just rejected is the same dead end with a different word on it.
+    bool m_placeholder_action_wants_token = false;
 
     Gtk::EventBox m_topic; // todo probably make everything else go on the stack
     Gtk::Label m_topic_text;
@@ -116,6 +120,7 @@ public:
     using type_signal_action_reaction_add = sigc::signal<void, Snowflake, Glib::ustring>;
     using type_signal_action_reaction_remove = sigc::signal<void, Snowflake, Glib::ustring>;
     using type_signal_action_connect = sigc::signal<void>;
+using type_signal_action_set_token = sigc::signal<void>;
 
     type_signal_action_message_edit signal_action_message_edit();
     type_signal_action_chat_submit signal_action_chat_submit();
@@ -125,6 +130,7 @@ public:
     type_signal_action_reaction_add signal_action_reaction_add();
     type_signal_action_reaction_remove signal_action_reaction_remove();
     type_signal_action_connect signal_action_connect();
+type_signal_action_set_token signal_action_set_token();
 
 private:
     type_signal_action_message_edit m_signal_action_message_edit;
@@ -135,4 +141,5 @@ private:
     type_signal_action_reaction_add m_signal_action_reaction_add;
     type_signal_action_reaction_remove m_signal_action_reaction_remove;
     type_signal_action_connect m_signal_action_connect;
+    type_signal_action_set_token m_signal_action_set_token;
 };

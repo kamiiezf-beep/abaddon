@@ -506,6 +506,10 @@ std::string Abaddon::GetDiscordToken() const {
     return m_discord_token;
 }
 
+bool Abaddon::IsTokenRejected() const {
+    return m_token_rejected;
+}
+
 DiscordClient &Abaddon::GetDiscordClient() {
     std::scoped_lock<std::mutex> guard(m_mutex);
     return m_discord;
@@ -579,6 +583,14 @@ void Abaddon::DiscordOnDisconnect(bool is_reconnecting, GatewayCloseCode close_c
     // connection that was already gone. Framed: 201px of rail behind the rejection
     // dialog, and the empty column read "Connecting" for as long as the dialog was
     // open. Told what is actually true instead, before any dialog is raised.
+    // The empty column is drawn again when the client actually stops, and what it
+    // says then has to match the dialog about to be dismissed: "Your token is
+    // saved. Connect to load your conversations." over a Connect button, one line
+    // under a modal saying the token was rejected, sends the reader straight back
+    // into the same refusal. Set before the state is drawn so the first frame
+    // behind the dialog is already the true one.
+    m_token_rejected = close_code == GatewayCloseCode::AuthenticationFailed;
+
     m_main_window->ShowDisconnectedState();
 
     if (close_code == GatewayCloseCode::AuthenticationFailed) {
@@ -1023,6 +1035,10 @@ Snowflake Abaddon::GetActiveChannelID() const noexcept {
 }
 
 void Abaddon::ActionConnect() {
+    // A new attempt makes the last refusal stale: until this one answers, the
+    // window is "Connecting", not "rejected".
+    m_token_rejected = false;
+
     // A token is what a connection is made with. Without one, starting the
     // gateway is a guaranteed authentication failure followed by a modal, which
     // is a strange thing for the one button on an empty window to do.

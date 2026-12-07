@@ -284,6 +284,16 @@ ok(
   /AuthenticationFailed[\s\S]{0,700}StopDiscord\(\)/.test(abaddonSource),
   "the client still reports itself as started, which disables Set Token, QR login and Connect - Disconnect is the only way out and nothing says so"
 );
+ok(
+  "the rejection is recorded before the window is redrawn",
+  /m_token_rejected = close_code == GatewayCloseCode::AuthenticationFailed;[\s\S]{0,300}?ShowDisconnectedState\(\)/.test(abaddonSource),
+  "the empty column is drawn again when the client stops, and it has to know why"
+);
+ok(
+  "a new connection attempt clears the rejection",
+  /void Abaddon::ActionConnect\(\) \{[\s\S]{0,300}?m_token_rejected = false;/.test(abaddonSource),
+  "otherwise the window says rejected while it is connecting"
+);
 
 // QR login is the second way in and the only one that needs no token, so it is
 // reachable from the Discord menu on a fresh install. Checked by opening it: the
@@ -320,8 +330,15 @@ const chatHeader = read("src/components/chatwindow.hpp");
 const chatSource = read("src/components/chatwindow.cpp");
 ok(
   "the empty column knows which situation it is in",
-  /UpdatePlaceholder\(bool discord_started, bool discord_ready, bool has_token\)/.test(chatHeader) &&
-    /void ChatWindow::UpdatePlaceholder\(bool discord_started, bool discord_ready, bool has_token\)/.test(chatSource)
+  /UpdatePlaceholder\(bool discord_started, bool discord_ready, bool has_token, bool token_rejected\)/.test(chatHeader) &&
+    /void ChatWindow::UpdatePlaceholder\(bool discord_started, bool discord_ready, bool has_token, bool token_rejected\)/.test(chatSource)
+);
+ok(
+  "a rejected token has its own words and the action that fixes it",
+  /m_placeholder_title->set_text\("Token rejected"\)/.test(chatSource) &&
+    /m_placeholder_action_wants_token = true;/.test(chatSource) &&
+    /m_signal_action_set_token\.emit\(\)/.test(chatSource),
+  '"Your token is saved. Connect to load your conversations." one line under "Discord rejected your token" is the opposite instruction, and Connect reproduces the refusal'
 );
 ok(
   "signed out has its own words and its own button",

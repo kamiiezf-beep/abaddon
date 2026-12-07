@@ -84,6 +84,10 @@ public:
 #endif
 
     std::string GetDiscordToken() const;
+    // True when the last connection attempt ended with Discord refusing the
+    // token. The window behind the rejection dialog needs it: "your token is
+    // saved, connect" is the opposite of what the dialog just said.
+    bool IsTokenRejected() const;
     bool IsDiscordActive() const;
     bool IsDiscordReady() const;
 
@@ -180,6 +184,10 @@ private:
 
     DiscordClient m_discord;
     std::string m_discord_token;
+    // Set by the gateway close handler when the close code is AuthenticationFailed,
+    // cleared by the next connect attempt or the next accepted token. In memory
+    // only: a rejection is about the attempt, not about the file on disk.
+    bool m_token_rejected = false;
     // Set when Discord has accepted the identify, not when the socket opens: the
     // gateway HELLO arrives before the token is checked, so a rejected token
     // would otherwise count as connected for the second before the close.

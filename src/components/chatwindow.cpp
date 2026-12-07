@@ -155,7 +155,11 @@ ChatWindow::ChatWindow() {
     placeholder_action->set_halign(Gtk::ALIGN_CENTER);
     placeholder_action->set_margin_top(12);
     placeholder_action->signal_clicked().connect([this]() {
-        m_signal_action_connect.emit();
+        if (m_placeholder_action_wants_token) {
+            m_signal_action_set_token.emit();
+        } else {
+            m_signal_action_connect.emit();
+        }
     });
 
     m_placeholder_title = placeholder_title;
@@ -191,7 +195,7 @@ void ChatWindow::Clear() {
     m_root->set_visible_child(*m_placeholder);
 }
 
-void ChatWindow::UpdatePlaceholder(bool discord_started, bool discord_ready, bool has_token) {
+void ChatWindow::UpdatePlaceholder(bool discord_started, bool discord_ready, bool has_token, bool token_rejected) {
     // Signed out is the first thing a new install ever shows and the only state
     // that offers an action, so it gets the larger headline. Everything else is
     // a state the reader drove to and gets the quiet one.
@@ -202,6 +206,8 @@ void ChatWindow::UpdatePlaceholder(bool discord_started, bool discord_ready, boo
     } else {
         ctx->remove_class("chat-placeholder-lead");
     }
+
+    m_placeholder_action_wants_token = false;
 
     if (discord_started && !discord_ready) {
         m_placeholder_title->set_text("Connecting to Discord");
@@ -219,6 +225,19 @@ void ChatWindow::UpdatePlaceholder(bool discord_started, bool discord_ready, boo
         m_placeholder_hint->set_text("Set a Discord token to load your conversations.");
         m_placeholder_action->set_label("Set Token");
         m_placeholder_action->show();
+        m_placeholder_action_wants_token = true;
+    } else if (token_rejected) {
+        // The dialog says "Discord rejected your token. Set a new one from the
+        // Discord menu." and the window behind it said "Your token is saved.
+        // Connect to load your conversations." over a Connect button - the
+        // opposite instruction, and pressing it reproduced the rejection. A saved
+        // token that Discord will not take is not a connection that is waiting to
+        // happen, and the only useful thing the window can offer is the fix.
+        m_placeholder_title->set_text("Token rejected");
+        m_placeholder_hint->set_text("Discord did not accept this token. Set a new one.");
+        m_placeholder_action->set_label("Set Token");
+        m_placeholder_action->show();
+        m_placeholder_action_wants_token = true;
     } else {
         // A saved token is a sign-in. Saying "not signed in" to someone whose
         // token is on disk and merely unconnected is a small lie in the one place
@@ -503,4 +522,8 @@ ChatWindow::type_signal_action_reaction_remove ChatWindow::signal_action_reactio
 
 ChatWindow::type_signal_action_connect ChatWindow::signal_action_connect() {
     return m_signal_action_connect;
+}
+
+ChatWindow::type_signal_action_set_token ChatWindow::signal_action_set_token() {
+    return m_signal_action_set_token;
 }

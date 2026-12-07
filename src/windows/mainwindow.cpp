@@ -137,6 +137,9 @@ MainWindow::MainWindow()
     m_chat.signal_action_connect().connect([this]() {
         m_signal_action_connect.emit();
     });
+    m_chat.signal_action_set_token().connect([this]() {
+        m_signal_action_set_token.emit();
+    });
 
     chat->set_vexpand(true);
     chat->set_hexpand(true);
@@ -214,7 +217,7 @@ void MainWindow::UpdateComponents() {
     // The empty column is the whole window while signed out, so it is told which
     // of the three situations it is in every time anything about the connection
     // changes.
-    m_chat.UpdatePlaceholder(discord_active, Abaddon::Get().IsDiscordReady(), !Abaddon::Get().GetDiscordToken().empty());
+    m_chat.UpdatePlaceholder(discord_active, Abaddon::Get().IsDiscordReady(), !Abaddon::Get().GetDiscordToken().empty(), Abaddon::Get().IsTokenRejected());
 
     if (!discord_active) {
         m_chat.Clear();
@@ -255,7 +258,7 @@ void MainWindow::UpdateChannelPaneVisibility() {
 void MainWindow::ShowDisconnectedState() {
     m_left_pane.set_visible(false);
     m_chat.Clear();
-    m_chat.UpdatePlaceholder(false, false, !Abaddon::Get().GetDiscordToken().empty());
+    m_chat.UpdatePlaceholder(false, false, !Abaddon::Get().GetDiscordToken().empty(), Abaddon::Get().IsTokenRejected());
     m_members.Clear();
 }
 
