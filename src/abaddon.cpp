@@ -999,6 +999,13 @@ void Abaddon::ActionSetToken() {
         m_discord.UpdateToken(m_discord_token);
         m_main_window->UpdateComponents();
         GetSettings().DiscordToken = m_discord_token;
+
+        // A token exists to be used. Leaving the window saying "Not signed in -
+        // Connect to Discord" right after someone typed one makes them hunt for
+        // a second control to do the thing they just asked for. ActionConnect is
+        // a no-op when the gateway is already up, so a token swap on a live
+        // session still just stores it.
+        ActionConnect();
     }
     m_main_window->UpdateMenus();
 }

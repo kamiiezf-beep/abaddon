@@ -246,6 +246,11 @@ ok(
   "starting the gateway with no token is a guaranteed rejection followed by a modal"
 );
 ok(
+  "setting a token connects with it",
+  /GetSettings\(\)\.DiscordToken = m_discord_token;[\s\S]{0,400}?ActionConnect\(\);/.test(abaddonSource),
+  "without this the window answers a typed token with 'Not signed in - Connect to Discord', a second control for the thing just asked for"
+);
+ok(
   "a rejected token stops the client",
   /AuthenticationFailed[\s\S]{0,700}StopDiscord\(\)/.test(abaddonSource),
   "the client still reports itself as started, which disables Set Token, QR login and Connect - Disconnect is the only way out and nothing says so"
