@@ -18,6 +18,11 @@
 #   css/main.css         stock sheet + the chosen theme, concatenated in that
 #                        order, BOM-free, because GTK treats a BOM as part of the
 #                        first selector and drops the sheet
+#   css/main.stock.css   the stock sheet on its own, so themes/apply.ps1 has an
+#                        untouched base to re-apply from or revert to after a
+#                        rebuild. Without it the only base is css/main.css, which
+#                        is already stock + theme, and applying twice doubles the
+#                        whole sheet
 #   lib/gdk-pixbuf-2.0   image loaders; the cache is generated with relative
 #                        paths so the folder can be moved or renamed
 #   share/glib-2.0       compiled schemas
@@ -159,6 +164,13 @@ mkdir -p "$OUT/css"
     cat "$ROOT/themes/$THEME.css"
     printf '\n'
 } > "$OUT/css/main.css"
+
+# Ship the untouched sheet beside the themed one. themes/apply.ps1 prefers this
+# copy over css/main.css precisely because css/main.css is stock + theme - and
+# without it a rebuilt bundle has no base to re-apply from or revert to. The
+# old behaviour: apply twice and the sheet doubled, -Revert died on a missing
+# backup, and the only stock copy lived in res/ which the bundle does not carry.
+cp "$STOCK" "$OUT/css/main.stock.css"
 
 # ---- gdk-pixbuf ------------------------------------------------------------
 # The cache is generated from relative paths and the launcher cds to the bundle

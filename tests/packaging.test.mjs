@@ -446,6 +446,28 @@ for (const name of ["run.bat", "run-console.bat"]) {
 }
 
 /* -------------------------------------------------------------------------- */
+/* the bundle carries a stock sheet to go back to                             */
+/* -------------------------------------------------------------------------- */
+
+section("the stock sheet ships beside the themed one");
+
+const release = read("ci/make-msys2-release.sh");
+ok(
+  "the release script copies the stock sheet to css/main.stock.css",
+  /cp\s+"\$STOCK"\s+"\$OUT\/css\/main\.stock\.css"/.test(release),
+  "a rebuilt bundle with no base sheet cannot revert or re-apply cleanly",
+);
+
+const applyScript = read("themes/apply.ps1");
+const stockCandidate = applyScript.indexOf("css\\main.stock.css");
+const themedCandidate = applyScript.indexOf('"css\\main.css"');
+ok(
+  "apply.ps1 prefers the stock copy over the themed sheet",
+  stockCandidate > -1 && themedCandidate > -1 && stockCandidate < themedCandidate,
+  "using css/main.css as the base doubles the whole sheet on every run",
+);
+
+/* -------------------------------------------------------------------------- */
 /* no suite goes unregistered                                                 */
 /* -------------------------------------------------------------------------- */
 
