@@ -215,9 +215,14 @@ decoration {
     color: ${p.muted};
 }
 
+/* The unread marker is a dot on the item's left edge, and stock draws it with
+   its centre on that edge - a circle positioned at left has half of itself
+   outside the widget, so what shows is a three-pixel sliver rather than a dot.
+   Moving the centre in by its own radius keeps the whole circle on the item;
+   the 10px the item already pads its icon by is the room it lives in. */
 .classic-guild-list-guild.has-unread,
 .classic-guild-list-folder.has-unread stack {
-    background: radial-gradient(7px circle at left, ${p.accent} 50%, transparent 20%);
+    background: radial-gradient(6px circle at 6px 50%, ${p.accent} 55%, transparent 55%);
 }
 
 /* ---- messages ---- */
@@ -555,6 +560,42 @@ button:active,
 button:checked {
     background-color: ${p.hover};
     border-color: ${p.accent};
+}
+
+/* A flat button is the toolbar shape: no fill and no edge at rest, so a row of
+   them reads as glyphs instead of a row of pills. The client puts the class on
+   the composer's entry and on the per-message buttons. Without a rule of its
+   own it fell through to the plain button above and drew the same raised pill,
+   which made "Flat" on the stylebook page a second Default. */
+button.flat {
+    background-color: transparent;
+    background-image: none;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+button.flat:hover {
+    background-color: ${p.hover};
+    border-color: transparent;
+}
+
+button.flat:active,
+button.flat:checked {
+    background-color: ${p.raised};
+    border-color: transparent;
+}
+
+/* The composer entry is the one entry with no frame: it sits inside a bordered
+   bar, so a second border inside the first reads as a box in a box. */
+entry.flat {
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+entry.flat:focus {
+    background-color: transparent;
+    border-color: transparent;
 }
 
 button.suggested-action {
@@ -1431,6 +1472,20 @@ radiobutton radio:disabled {
 .stylebook-avatar-initial {
     color: ${p.accent};
     font-size: 15px;
+    font-weight: 700;
+}
+
+.stylebook-rail-disc {
+    background-color: ${p.raised};
+    border: 1px solid ${p.border};
+    border-radius: 16px;
+    min-width: 46px;
+    min-height: 46px;
+}
+
+.stylebook-rail-initial {
+    color: ${p.body};
+    font-size: 16px;
     font-weight: 700;
 }
 `;
