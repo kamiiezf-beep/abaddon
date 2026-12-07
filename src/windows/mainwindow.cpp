@@ -231,8 +231,20 @@ void MainWindow::UpdateComponents() {
 // nothing with a divider down the middle of the window, and the empty state is
 // centred in what is left of it. The rail is hidden until there is a client to
 // list, which is also what makes the placeholder read as the whole window.
+//
+// "A client to list" is ready, not started. Started is the moment a socket
+// exists: on a hung or slow connection - a captive portal, a VPN that is not up,
+// a TCP or TLS timeout - started stays true for minutes with nothing behind it,
+// and the window sat as a 200px column headed "Direct Messages" with an empty
+// box under it while the rest of the column said "Connecting to Discord".
+//
+// The menu state is part of the answer, the way it already is for the member
+// pane: setting visibility straight from the menu made the toggle a suggestion
+// that the next connection event overwrote, and with nothing to list it showed a
+// titled empty column over a signed-out window.
 void MainWindow::UpdateChannelPaneVisibility() {
-    m_left_pane.set_visible(Abaddon::Get().IsDiscordActive());
+    const bool have_client = Abaddon::Get().IsDiscordActive() && Abaddon::Get().IsDiscordReady();
+    m_left_pane.set_visible(have_client && m_menu_view_channels.get_active());
 }
 
 // Everything UpdateComponents would do for a client that is not running, said
@@ -725,7 +737,7 @@ void MainWindow::SetupMenu() {
     });
 
     m_menu_view_channels.signal_activate().connect([this]() {
-        m_left_pane.set_visible(m_menu_view_channels.get_active());
+        UpdateChannelPaneVisibility();
     });
 
     m_menu_view_members.signal_activate().connect([this]() {

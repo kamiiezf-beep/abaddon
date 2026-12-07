@@ -221,6 +221,18 @@ ok("ShowMessage exists", /void ConfirmDialog::ShowMessage\(/.test(confirmBody));
 ok("ShowMessage sets the caption", /dlg\.set_title\(title\)/.test(confirmBody), "a dialog with no title has no caption strip");
 ok("ShowMessage is single-button", /dlg\.SetAcceptOnly\(true\)/.test(confirmBody));
 
+// ShowMessage is the shape every error and notice in the client uses - a rejected
+// token, a lost connection, a stylesheet that will not parse - so it is the dialog
+// a reader is most likely to meet first. Its single button carried no class at all
+// and drew in the same raised grey as Cancel does in the two-button shape, which
+// left the only control in the window as the least salient thing in it.
+ok(
+  "the one-button message dialog colours its only action",
+  /SetAcceptOnly\(bool accept_only\)[\s\S]{0,1200}?add_class\("suggested-action"\)/.test(confirmBody) &&
+    /else \{[\s\S]{0,200}?remove_class\("suggested-action"\)/.test(confirmBody),
+  "the two-button confirm keeps both plain: OK there can mean leaving a group DM"
+);
+
 // The token dialog is the first thing a fresh install shows and the only way in.
 // It used to be a 300x50 box holding an unlabelled password field with two
 // buttons packed to the left, which says neither what it wants nor what to do
@@ -239,6 +251,23 @@ ok(
 ok("the token dialog cannot submit nothing", /set->set_sensitive\(false\)/.test(tokenBody) && /signal_changed\(\)/.test(tokenBody));
 ok("the token can be revealed", /set_visibility\(/.test(tokenHeader) === false && /set_visibility\(m_reveal\.get_active\(\)\)/.test(tokenBody));
 ok("the token is trimmed", /m_token = trim\(m_entry\.get_text\(\)\)/.test(tokenBody));
+
+// The dialog is the only place in the client that explains what happens to the
+// credential, so the one thing it cannot do is be wrong about it. The default
+// build keeps the token in the platform credential store and deletes
+// discord/token from the ini on startup, so copy naming the settings file sends
+// the reader to a key that is deliberately absent - and reads as "it was never
+// saved". The text is chosen from the setting rather than fixed, because with
+// keychain off the token really is an ordinary setting, in clear, and the reader
+// is entitled to know that before pasting.
+ok(
+  "the token dialog says where the token actually goes",
+  /DescribeStorage\(\)/.test(tokenBody) &&
+    /GetSettings\(\)\.UseKeychain/.test(tokenBody) &&
+    /not in the settings file/.test(tokenBody) &&
+    !/It is stored in the settings file on this machine and used for every launch/.test(tokenBody),
+  "the default build keeps the token in the credential store, not the ini"
+);
 
 ok(
   "connect asks for a token when there is none",
@@ -271,6 +300,18 @@ ok(
     /m_placeholder_action->set_label\("Set Token"\)/.test(chatSource),
   "\"Pick a conversation from the list\" over an empty list is the kind of small lie that makes a window feel broken"
 );
+
+// A saved token is the sign-in. This state - token on disk, gateway down, which
+// is what a second launch looks like whenever autoconnect is off - used to say
+// "Not signed in" over a hint that repeated the button's own label word for word,
+// so the everyday first screen both lied and explained nothing.
+ok(
+  "a saved token that is not connected says so, and its hint is not the button again",
+  /set_text\("Not connected"\)/.test(chatSource) &&
+    /set_text\("Your token is saved\. Connect to load your conversations\."\)/.test(chatSource) &&
+    /set_label\("Connect"\)/.test(chatSource),
+  "a hint that echoes the control under it is decoration, not information"
+);
 ok(
   "connecting says so",
   /set_text\("Connecting to Discord"\)/.test(chatSource),
@@ -285,6 +326,14 @@ ok(
   "the window tells the empty column on every connection change",
   /m_chat\.UpdatePlaceholder\(discord_active, Abaddon::Get\(\)\.IsDiscordReady\(\)/.test(read("src/windows/mainwindow.cpp"))
 );
+
+// Started is a socket; ready is a client with guilds in it. The channel pane was
+// shown on started, so any slow or hung connection - captive portal, VPN not up,
+// a TCP timeout - put a 200px column headed "Direct Messages" with an empty box
+// under it next to a column saying "Connecting to Discord", and left it there for
+// as long as the timeout ran. The menu's own switch is part of the answer too, or
+// the toggle is an instruction that the next connection event overwrites.
+const mainWindowBody = read("src/windows/mainwindow.cpp");
 
 const buildSrc = read("themes/build.mjs");
 
@@ -371,10 +420,18 @@ ok(
 
 // The rail is 200px of nothing while signed out, and the placeholder centres
 // itself in the remainder - so "Not signed in" sat right of the window's middle
-// with a divider running past it for no reason.
+// with a divider running past it for no reason. The same is true from the moment
+// a socket opens until Discord answers: started is not a client, and a hung
+// connection left a 200px column headed "Direct Messages" with an empty box under
+// it next to a column saying "Connecting to Discord", for as long as the timeout
+// ran. Ready is the only state with something to list, and the View switch is
+// part of the answer - set straight from the menu it is an instruction that the
+// next connection event overwrites.
 ok(
-  "the empty rail is hidden while signed out",
-  /void MainWindow::UpdateChannelPaneVisibility\(\) \{[\s\S]{0,200}m_left_pane\.set_visible\(Abaddon::Get\(\)\.IsDiscordActive\(\)\);/.test(read("src/windows/mainwindow.cpp")),
+  "the rail is only there when there is a client to list, and the View switch still decides",
+  /m_left_pane\.set_visible\(have_client && m_menu_view_channels\.get_active\(\)\)/.test(mainWindowBody) &&
+    /const bool have_client = Abaddon::Get\(\)\.IsDiscordActive\(\) && Abaddon::Get\(\)\.IsDiscordReady\(\);/.test(mainWindowBody) &&
+    /m_menu_view_channels\.signal_activate\(\)\.connect\(\[this\]\(\) \{\s*UpdateChannelPaneVisibility\(\);/.test(mainWindowBody),
   "a column with nothing in it is a divider, not a channel list"
 );
 ok(

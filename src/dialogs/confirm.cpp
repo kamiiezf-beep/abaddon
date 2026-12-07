@@ -54,6 +54,18 @@ void ConfirmDialog::SetConfirmText(const Glib::ustring &text) {
 
 void ConfirmDialog::SetAcceptOnly(bool accept_only) {
     m_cancel.set_visible(!accept_only);
+
+    // The accept-only shape is ShowMessage: one button, and it is the only thing
+    // the dialog asks for. Left plain it had the same weight as Cancel in the
+    // two-button shape, so on an error modal the one control in the window was
+    // also the least salient thing in it. The two-button shape keeps both plain
+    // deliberately - OK there can mean leaving a group DM or removing a friend,
+    // and champagne on that is an instruction rather than an answer.
+    if (accept_only) {
+        m_ok.get_style_context()->add_class("suggested-action");
+    } else {
+        m_ok.get_style_context()->remove_class("suggested-action");
+    }
 }
 
 void ConfirmDialog::ShowMessage(Gtk::Window &parent, const Glib::ustring &title, const Glib::ustring &text) {

@@ -220,9 +220,13 @@ void ChatWindow::UpdatePlaceholder(bool discord_started, bool discord_ready, boo
         m_placeholder_action->set_label("Set Token");
         m_placeholder_action->show();
     } else {
-        m_placeholder_title->set_text("Not signed in");
-        m_placeholder_hint->set_text("Connect to Discord to load your conversations.");
-        m_placeholder_action->set_label("Connect to Discord");
+        // A saved token is a sign-in. Saying "not signed in" to someone whose
+        // token is on disk and merely unconnected is a small lie in the one place
+        // a returning reader looks, and the hint under it repeated the button's
+        // own label - a hint that echoes the control explains nothing.
+        m_placeholder_title->set_text("Not connected");
+        m_placeholder_hint->set_text("Your token is saved. Connect to load your conversations.");
+        m_placeholder_action->set_label("Connect");
         m_placeholder_action->show();
     }
 }

@@ -4,6 +4,8 @@
 
 #include <algorithm>
 
+#include "abaddon.hpp"
+
 std::string trim(const std::string &str) {
     const auto first = str.find_first_not_of(" \t\r\n");
     if (first == std::string::npos) return str;
@@ -11,11 +13,29 @@ std::string trim(const std::string &str) {
     return str.substr(first, last - first + 1);
 }
 
+namespace {
+// The dialog's one job is to tell the reader what happens to the thing they are
+// about to paste, and this build has two answers. With keychain support compiled
+// in and the setting left alone - the default - the token goes to the platform
+// credential store and HandleReadToken() deletes discord/token from the ini, so
+// naming the file would send someone looking in a place that is deliberately
+// empty and make them think the token was never saved. With the setting off the
+// token is an ordinary setting and really is in the file, in clear, which the
+// reader is entitled to know before pasting a credential into it.
+std::string DescribeStorage() {
+#ifdef WITH_KEYCHAIN
+    if (Abaddon::Get().GetSettings().UseKeychain)
+        return "It is saved in the system credential store, not in the settings file, and reused on every launch.";
+#endif
+    return "It is saved in the settings file on this machine, in plain text, and reused on every launch.";
+}
+} // namespace
+
 TokenDialog::TokenDialog(Gtk::Window &parent)
     : Gtk::Dialog("Set Token", parent, true)
     , m_layout(Gtk::ORIENTATION_VERTICAL, 6)
     , m_title("Sign in to Discord")
-    , m_description("Abaddon signs in with a user token, not a password. It is stored in the settings file on this machine and used for every launch.")
+    , m_description("Abaddon signs in with a user token, not a password. " + DescribeStorage())
     , m_field_label("Token")
     , m_reveal("Show token") {
     get_style_context()->add_class("app-window");
