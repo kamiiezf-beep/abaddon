@@ -469,3 +469,44 @@ so the page documented palettes it had never seen. Regenerated from the map.
 
 Neither is a finding against the code; both are gaps in the evidence, and the
 class of evidence that could close them is M/R, not S/X.
+
+### 2026-12-10 - Order 4 findings closed
+
+Fixed at `b87cdfa`. Six findings, five pass kept. The two that mattered were the
+ones where the sheet said one thing and the screen said another.
+
+| # | Was | Is | Proof |
+| --- | --- | --- | --- |
+| F-01 | `:focus` was a 22%/45% accent wash, 1.35-3.19 drawn | 2px solid `accent` | new tokens check: no `:focus` indicator is a `tint()` |
+| F-02 | destructive = body text behind a red edge, edge 1.69-2.07 | solid `dnd` fill, `onAccent` label | `onAccent`/`dnd` 5.05:1 worst, `dnd`/`raised` 3.90:1 worst |
+| F-03 | tint scan stopped at the template literal | whole-generator scan, split on `}` | planted a wash below the literal: now caught |
+| F-04 | `run-all.ps1` skipped a missing suite | launched unconditionally, missing `-File` = 127 | renamed `closure.test.ps1`: RED 127, restored |
+| F-05 | install 1 vs 2 compared bytes only | marker in `res\css` + printed "stock from" line | 89 checks, both source lines asserted |
+| F-06 | close button hardcoded Adwaita red/white | palette `dnd`/`onAccent` | planted `#ff0000`: FAIL, restore: green |
+
+**Contrast is 52 pairs per theme, 416 gated, 0 failed.** Six new pairs: the
+destructive label, its hover and press washes, the fill against `raised`, body
+text on the message hover wash, and the drag icon on its accent wash. Every one
+of them is a colour the old table could not see - either a composite or a
+surface nobody had named.
+
+**The wash happened twice.** F-02's first fix laid a wash of the label colour
+over the fill, and gruvbox - where `onAccent` on `dnd` is 5.05 to begin with -
+dropped to 4.02 on hover. A wash of the text colour over the fill scores 5.36 at
+its worst instead, so the fill lightens under the pointer and the label stays
+readable. That is why the pair list has two `text` washes and not two `onAccent`
+ones.
+
+**Two guards were proved by breaking them.** The suite-missing gate went RED
+with `exit 127` when `closure.test.ps1` was renamed, and the colour-literal guard
+went FAIL when `#ff0000` was planted in a rule. A gate nobody has seen fail is a
+gate nobody knows the shape of.
+
+### Evidence
+
+- `node .redesign/tools/contrast.mjs` -> 8 themes, 416 gated pairs, 0 failed.
+- `themes/tests/tokens.test.mjs` -> 39 checks, 0 failures.
+- `themes/tests/apply.test.ps1` -> 89 checks, 0 failures.
+- `tests/packaging.test.mjs` -> 193 checks, 0 failures.
+- Fourteen suites green, exit 0.
+- Regeneration byte-identical across two consecutive runs.
