@@ -1,0 +1,4846 @@
+{
+  "fixture": "channel-200",
+  "description": "Two hundred messages for scroll and reflow tests, with long bodies, replies and one attachment band.",
+  "fictional": true,
+  "generated_by": ".redesign/tools/fixtures.mjs",
+  "seed": "1592634285",
+  "generated_at": "2026-01-01T00:00:00.000Z",
+  "guild": {
+    "id": "900000000000002000",
+    "name": "Tin Lantern Society",
+    "icon": null
+  },
+  "channel": {
+    "id": "900000000000003000",
+    "name": "night-watch",
+    "type": "guild_text",
+    "topic": "the long bench, after dark"
+  },
+  "members": [
+    {
+      "id": "900000000000001000",
+      "username": "ashgrove",
+      "global_name": "AshGrove",
+      "avatar_initial": "A",
+      "avatar_accent": "#7c5cff",
+      "presence": "online",
+      "bot": false,
+      "roles": [
+        "900000000000000500"
+      ]
+    },
+    {
+      "id": "900000000000001001",
+      "username": "bellweir",
+      "global_name": "BellWeir",
+      "avatar_initial": "B",
+      "avatar_accent": "#35d0ba",
+      "presence": "idle",
+      "bot": false,
+      "roles": [
+        "900000000000000501"
+      ]
+    },
+    {
+      "id": "900000000000001002",
+      "username": "cinderharrow",
+      "global_name": "CinderHarrow",
+      "avatar_initial": "C",
+      "avatar_accent": "#f5a524",
+      "presence": "dnd",
+      "bot": false,
+      "roles": [
+        "900000000000000502"
+      ]
+    },
+    {
+      "id": "900000000000001003",
+      "username": "duskmere",
+      "global_name": "DuskMere",
+      "avatar_initial": "D",
+      "avatar_accent": "#ff6161",
+      "presence": "offline",
+      "bot": false,
+      "roles": [
+        "900000000000000503"
+      ]
+    },
+    {
+      "id": "900000000000001004",
+      "username": "emberhollow",
+      "global_name": "EmberHollow",
+      "avatar_initial": "E",
+      "avatar_accent": "#a3be8c",
+      "presence": "online",
+      "bot": false,
+      "roles": [
+        "900000000000000500"
+      ]
+    },
+    {
+      "id": "900000000000001005",
+      "username": "fenstead",
+      "global_name": "FenStead",
+      "avatar_initial": "F",
+      "avatar_accent": "#7c5cff",
+      "presence": "idle",
+      "bot": false,
+      "roles": [
+        "900000000000000501"
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "id": "900000000000000100",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:00:51.000Z",
+      "edited_timestamp": null,
+      "content": "For the record, the second survey ran from the low water mark to the old boundary stone and back, and every stake we set in the autumn was still standing, though two had lost their paint. The ground between the third and fourth stake is softer than the map says and the wheelbarrow sank past the axle, so if we run the line again in the wet season it should go by the gravel track instead.",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000101",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:01:51.000Z",
+      "edited_timestamp": null,
+      "content": "moved the survey table under the window, the light is better there",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000102",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:03:05.000Z",
+      "edited_timestamp": null,
+      "content": "who has the key to the archive cabinet",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000103",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:03:52.000Z",
+      "edited_timestamp": null,
+      "content": "third pass on the ledger done, two rows still do not balance",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000104",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:04:57.000Z",
+      "edited_timestamp": null,
+      "content": "leaving the dock light on tonight, the tide turns at four",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000105",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:05:07.000Z",
+      "edited_timestamp": null,
+      "content": "found a box of unlabelled slides behind the press",
+      "reply": {
+        "message_id": "900000000000000104",
+        "available": false,
+        "author_id": null,
+        "author_name": null,
+        "content_excerpt": null
+      },
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000106",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:06:32.000Z",
+      "edited_timestamp": null,
+      "content": "the kettle is on, come up when you can",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000107",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:07:05.000Z",
+      "edited_timestamp": null,
+      "content": "counted the crates twice, the number is thirteen both times",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000108",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:08:25.000Z",
+      "edited_timestamp": null,
+      "content": "does anyone still have the map from the summer survey",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000109",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:08:46.000Z",
+      "edited_timestamp": null,
+      "content": "the bell rope needs splicing before the weekend",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000110",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:09:30.000Z",
+      "edited_timestamp": null,
+      "content": "put the spare fuses in the drawer under the bench",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000111",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:09:53.000Z",
+      "edited_timestamp": null,
+      "content": "quiet night, nothing moved on the water",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000112",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:11:15.000Z",
+      "edited_timestamp": null,
+      "content": "the old clock is running fast again, about a minute a day",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000113",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:11:19.000Z",
+      "edited_timestamp": null,
+      "content": "printed the new labels, they are on the shelf by the door",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000114",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:12:24.000Z",
+      "edited_timestamp": null,
+      "content": "rain all week by the look of it",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000115",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:13:10.000Z",
+      "edited_timestamp": null,
+      "content": "the south stair is closed, use the back one",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000116",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:13:16.000Z",
+      "edited_timestamp": null,
+      "content": "left a note on the board about the delivery",
+      "reply": {
+        "message_id": "900000000000000115",
+        "available": true,
+        "author_id": "900000000000001003",
+        "author_name": "DuskMere",
+        "content_excerpt": "the south stair is closed, use the back one"
+      },
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000117",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:14:05.000Z",
+      "edited_timestamp": null,
+      "content": "the shelf brackets held, checked them this morning\n",
+      "reply": null,
+      "attachments": [
+        {
+          "kind": "image",
+          "filename": "frame-17.png",
+          "content_type": "image/png",
+          "size_bytes": 148213,
+          "width": 1920,
+          "height": 1080,
+          "spoiler": false
+        }
+      ],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000118",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:14:37.000Z",
+      "edited_timestamp": null,
+      "content": "someone has been reading the second volume, the ribbon moved",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000119",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:15:22.000Z",
+      "edited_timestamp": null,
+      "content": "logs from the first week are indexed now",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000120",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:15:33.000Z",
+      "edited_timestamp": null,
+      "content": "the lamp by the gate flickers when it is cold",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000121",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:15:40.000Z",
+      "edited_timestamp": null,
+      "content": "two of the crates are damp, keep them off the floor",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000122",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:16:53.000Z",
+      "edited_timestamp": null,
+      "content": "the roster on the wall is out of date, I will fix it",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000123",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:17:49.000Z",
+      "edited_timestamp": null,
+      "content": "found the missing key, it was in the coat pocket the whole time",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000124",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:18:57.000Z",
+      "edited_timestamp": null,
+      "content": "the lantern in the north corridor is out again",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000125",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:20:05.000Z",
+      "edited_timestamp": null,
+      "content": "moved the survey table under the window, the light is better there",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000126",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:20:17.000Z",
+      "edited_timestamp": null,
+      "content": "who has the key to the archive cabinet",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000127",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:21:14.000Z",
+      "edited_timestamp": null,
+      "content": "third pass on the ledger done, two rows still do not balance",
+      "reply": {
+        "message_id": "900000000000000126",
+        "available": false,
+        "author_id": null,
+        "author_name": null,
+        "content_excerpt": null
+      },
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000128",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:21:55.000Z",
+      "edited_timestamp": null,
+      "content": "leaving the dock light on tonight, the tide turns at four",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000129",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:23:03.000Z",
+      "edited_timestamp": null,
+      "content": "found a box of unlabelled slides behind the press",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000130",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:24:15.000Z",
+      "edited_timestamp": null,
+      "content": "the kettle is on, come up when you can",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000131",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:24:45.000Z",
+      "edited_timestamp": null,
+      "content": "counted the crates twice, the number is thirteen both times",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000132",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:26:11.000Z",
+      "edited_timestamp": null,
+      "content": "does anyone still have the map from the summer survey",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000133",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:26:58.000Z",
+      "edited_timestamp": null,
+      "content": "the bell rope needs splicing before the weekend",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000134",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:27:14.000Z",
+      "edited_timestamp": null,
+      "content": "put the spare fuses in the drawer under the bench",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000135",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:27:25.000Z",
+      "edited_timestamp": null,
+      "content": "quiet night, nothing moved on the water",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000136",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:28:46.000Z",
+      "edited_timestamp": null,
+      "content": "the old clock is running fast again, about a minute a day",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000137",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:29:17.000Z",
+      "edited_timestamp": null,
+      "content": "Reading the ledger against the crates: the first column is the count as delivered, the second is the count after the second pass, and the third is what the shelf actually holds. Where the first and third disagree the second one is wrong, not the shelf, and that happened four times this month, always on the same two rows.",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000138",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:30:26.000Z",
+      "edited_timestamp": null,
+      "content": "rain all week by the look of it",
+      "reply": {
+        "message_id": "900000000000000137",
+        "available": true,
+        "author_id": "900000000000001001",
+        "author_name": "BellWeir",
+        "content_excerpt": "Reading the ledger against the crates: the first column is th..."
+      },
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000139",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:31:36.000Z",
+      "edited_timestamp": null,
+      "content": "the south stair is closed, use the back one",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000140",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:33:06.000Z",
+      "edited_timestamp": null,
+      "content": "left a note on the board about the delivery",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000141",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:34:08.000Z",
+      "edited_timestamp": null,
+      "content": "the shelf brackets held, checked them this morning",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000142",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:35:04.000Z",
+      "edited_timestamp": null,
+      "content": "someone has been reading the second volume, the ribbon moved",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000143",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:36:04.000Z",
+      "edited_timestamp": null,
+      "content": "logs from the first week are indexed now",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000144",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:36:12.000Z",
+      "edited_timestamp": null,
+      "content": "the lamp by the gate flickers when it is cold",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000145",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:37:05.000Z",
+      "edited_timestamp": null,
+      "content": "two of the crates are damp, keep them off the floor",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000146",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:38:29.000Z",
+      "edited_timestamp": null,
+      "content": "the roster on the wall is out of date, I will fix it",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000147",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:39:50.000Z",
+      "edited_timestamp": null,
+      "content": "found the missing key, it was in the coat pocket the whole time",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000148",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:40:09.000Z",
+      "edited_timestamp": null,
+      "content": "the lantern in the north corridor is out again",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000149",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:40:38.000Z",
+      "edited_timestamp": null,
+      "content": "moved the survey table under the window, the light is better there",
+      "reply": {
+        "message_id": "900000000000000148",
+        "available": false,
+        "author_id": null,
+        "author_name": null,
+        "content_excerpt": null
+      },
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000150",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:41:09.000Z",
+      "edited_timestamp": null,
+      "content": "who has the key to the archive cabinet",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000151",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:41:26.000Z",
+      "edited_timestamp": null,
+      "content": "third pass on the ledger done, two rows still do not balance",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000152",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:42:55.000Z",
+      "edited_timestamp": null,
+      "content": "leaving the dock light on tonight, the tide turns at four",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000153",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:43:26.000Z",
+      "edited_timestamp": null,
+      "content": "found a box of unlabelled slides behind the press",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000154",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:44:27.000Z",
+      "edited_timestamp": null,
+      "content": "the kettle is on, come up when you can",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000155",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:45:12.000Z",
+      "edited_timestamp": null,
+      "content": "counted the crates twice, the number is thirteen both times",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000156",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:46:30.000Z",
+      "edited_timestamp": null,
+      "content": "does anyone still have the map from the summer survey",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000157",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:48:00.000Z",
+      "edited_timestamp": null,
+      "content": "the bell rope needs splicing before the weekend",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000158",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:48:32.000Z",
+      "edited_timestamp": null,
+      "content": "put the spare fuses in the drawer under the bench",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000159",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:49:52.000Z",
+      "edited_timestamp": null,
+      "content": "quiet night, nothing moved on the water",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000160",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:50:05.000Z",
+      "edited_timestamp": null,
+      "content": "the old clock is running fast again, about a minute a day",
+      "reply": {
+        "message_id": "900000000000000159",
+        "available": true,
+        "author_id": "900000000000001005",
+        "author_name": "FenStead",
+        "content_excerpt": "quiet night, nothing moved on the water"
+      },
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000161",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:50:11.000Z",
+      "edited_timestamp": null,
+      "content": "printed the new labels, they are on the shelf by the door",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000162",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:51:17.000Z",
+      "edited_timestamp": null,
+      "content": "rain all week by the look of it",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000163",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:51:46.000Z",
+      "edited_timestamp": null,
+      "content": "the south stair is closed, use the back one",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000164",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:51:51.000Z",
+      "edited_timestamp": null,
+      "content": "left a note on the board about the delivery",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000165",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:52:45.000Z",
+      "edited_timestamp": null,
+      "content": "the shelf brackets held, checked them this morning",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000166",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:53:23.000Z",
+      "edited_timestamp": null,
+      "content": "someone has been reading the second volume, the ribbon moved",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000167",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:54:49.000Z",
+      "edited_timestamp": null,
+      "content": "logs from the first week are indexed now",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000168",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:55:36.000Z",
+      "edited_timestamp": null,
+      "content": "the lamp by the gate flickers when it is cold",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000169",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:56:16.000Z",
+      "edited_timestamp": null,
+      "content": "two of the crates are damp, keep them off the floor",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000170",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:56:38.000Z",
+      "edited_timestamp": null,
+      "content": "the roster on the wall is out of date, I will fix it\n",
+      "reply": null,
+      "attachments": [
+        {
+          "kind": "image",
+          "filename": "frame-70.png",
+          "content_type": "image/png",
+          "size_bytes": 148213,
+          "width": 1920,
+          "height": 1080,
+          "spoiler": false
+        }
+      ],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000171",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:57:06.000Z",
+      "edited_timestamp": null,
+      "content": "found the missing key, it was in the coat pocket the whole time",
+      "reply": {
+        "message_id": "900000000000000170",
+        "available": false,
+        "author_id": null,
+        "author_name": null,
+        "content_excerpt": null
+      },
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000172",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:57:40.000Z",
+      "edited_timestamp": null,
+      "content": "the lantern in the north corridor is out again",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000173",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:57:47.000Z",
+      "edited_timestamp": null,
+      "content": "moved the survey table under the window, the light is better there",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000174",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:58:01.000Z",
+      "edited_timestamp": null,
+      "content": "Note for whoever takes the night watch next: the light on the north corridor is on a timer that nobody has found, the archive cabinet sticks unless you lift the door slightly, and the kettle switch is worn enough that it needs holding for a second before it catches.",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000175",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:58:39.000Z",
+      "edited_timestamp": null,
+      "content": "third pass on the ledger done, two rows still do not balance",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000176",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:00:03.000Z",
+      "edited_timestamp": null,
+      "content": "leaving the dock light on tonight, the tide turns at four",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000177",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:00:48.000Z",
+      "edited_timestamp": null,
+      "content": "found a box of unlabelled slides behind the press",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000178",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:01:46.000Z",
+      "edited_timestamp": null,
+      "content": "the kettle is on, come up when you can",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000179",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:02:00.000Z",
+      "edited_timestamp": null,
+      "content": "counted the crates twice, the number is thirteen both times",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000180",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:03:13.000Z",
+      "edited_timestamp": null,
+      "content": "does anyone still have the map from the summer survey",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000181",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:03:59.000Z",
+      "edited_timestamp": null,
+      "content": "the bell rope needs splicing before the weekend",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000182",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:05:21.000Z",
+      "edited_timestamp": null,
+      "content": "put the spare fuses in the drawer under the bench",
+      "reply": {
+        "message_id": "900000000000000181",
+        "available": true,
+        "author_id": "900000000000001003",
+        "author_name": "DuskMere",
+        "content_excerpt": "the bell rope needs splicing before the weekend"
+      },
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000183",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:05:36.000Z",
+      "edited_timestamp": null,
+      "content": "quiet night, nothing moved on the water",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000184",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:05:48.000Z",
+      "edited_timestamp": null,
+      "content": "the old clock is running fast again, about a minute a day",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000185",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:05:58.000Z",
+      "edited_timestamp": null,
+      "content": "printed the new labels, they are on the shelf by the door",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000186",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:06:42.000Z",
+      "edited_timestamp": null,
+      "content": "rain all week by the look of it",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000187",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:08:06.000Z",
+      "edited_timestamp": null,
+      "content": "the south stair is closed, use the back one",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000188",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:08:24.000Z",
+      "edited_timestamp": null,
+      "content": "left a note on the board about the delivery",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000189",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:09:32.000Z",
+      "edited_timestamp": null,
+      "content": "the shelf brackets held, checked them this morning",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000190",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:10:27.000Z",
+      "edited_timestamp": null,
+      "content": "someone has been reading the second volume, the ribbon moved",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000191",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:11:49.000Z",
+      "edited_timestamp": null,
+      "content": "logs from the first week are indexed now",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000192",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:13:14.000Z",
+      "edited_timestamp": null,
+      "content": "the lamp by the gate flickers when it is cold",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000193",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:14:00.000Z",
+      "edited_timestamp": null,
+      "content": "two of the crates are damp, keep them off the floor",
+      "reply": {
+        "message_id": "900000000000000192",
+        "available": false,
+        "author_id": null,
+        "author_name": null,
+        "content_excerpt": null
+      },
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000194",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:14:32.000Z",
+      "edited_timestamp": null,
+      "content": "the roster on the wall is out of date, I will fix it",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000195",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:16:00.000Z",
+      "edited_timestamp": null,
+      "content": "found the missing key, it was in the coat pocket the whole time",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000196",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:17:10.000Z",
+      "edited_timestamp": null,
+      "content": "the lantern in the north corridor is out again",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000197",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:18:26.000Z",
+      "edited_timestamp": null,
+      "content": "moved the survey table under the window, the light is better there",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000198",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:19:40.000Z",
+      "edited_timestamp": null,
+      "content": "who has the key to the archive cabinet",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000199",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:20:24.000Z",
+      "edited_timestamp": null,
+      "content": "third pass on the ledger done, two rows still do not balance",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000200",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:20:28.000Z",
+      "edited_timestamp": null,
+      "content": "leaving the dock light on tonight, the tide turns at four",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000201",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:21:11.000Z",
+      "edited_timestamp": null,
+      "content": "found a box of unlabelled slides behind the press",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000202",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:22:36.000Z",
+      "edited_timestamp": null,
+      "content": "the kettle is on, come up when you can",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000203",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:23:57.000Z",
+      "edited_timestamp": null,
+      "content": "counted the crates twice, the number is thirteen both times",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000204",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:24:12.000Z",
+      "edited_timestamp": null,
+      "content": "does anyone still have the map from the summer survey",
+      "reply": {
+        "message_id": "900000000000000203",
+        "available": true,
+        "author_id": "900000000000001001",
+        "author_name": "BellWeir",
+        "content_excerpt": "counted the crates twice, the number is thirteen both times"
+      },
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000205",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:25:28.000Z",
+      "edited_timestamp": null,
+      "content": "the bell rope needs splicing before the weekend",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000206",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:26:20.000Z",
+      "edited_timestamp": null,
+      "content": "put the spare fuses in the drawer under the bench",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000207",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:26:31.000Z",
+      "edited_timestamp": null,
+      "content": "quiet night, nothing moved on the water",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000208",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:26:36.000Z",
+      "edited_timestamp": null,
+      "content": "the old clock is running fast again, about a minute a day",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000209",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:27:32.000Z",
+      "edited_timestamp": null,
+      "content": "printed the new labels, they are on the shelf by the door",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000210",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:27:36.000Z",
+      "edited_timestamp": null,
+      "content": "rain all week by the look of it",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000211",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:28:31.000Z",
+      "edited_timestamp": null,
+      "content": "For the record, the second survey ran from the low water mark to the old boundary stone and back, and every stake we set in the autumn was still standing, though two had lost their paint. The ground between the third and fourth stake is softer than the map says and the wheelbarrow sank past the axle, so if we run the line again in the wet season it should go by the gravel track instead.",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000212",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:28:43.000Z",
+      "edited_timestamp": null,
+      "content": "left a note on the board about the delivery",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000213",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:29:12.000Z",
+      "edited_timestamp": null,
+      "content": "the shelf brackets held, checked them this morning",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000214",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:29:48.000Z",
+      "edited_timestamp": null,
+      "content": "someone has been reading the second volume, the ribbon moved",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000215",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:30:59.000Z",
+      "edited_timestamp": null,
+      "content": "logs from the first week are indexed now",
+      "reply": {
+        "message_id": "900000000000000214",
+        "available": false,
+        "author_id": null,
+        "author_name": null,
+        "content_excerpt": null
+      },
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000216",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:32:21.000Z",
+      "edited_timestamp": null,
+      "content": "the lamp by the gate flickers when it is cold",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000217",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:32:36.000Z",
+      "edited_timestamp": null,
+      "content": "two of the crates are damp, keep them off the floor",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000218",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:33:12.000Z",
+      "edited_timestamp": null,
+      "content": "the roster on the wall is out of date, I will fix it",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000219",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:34:05.000Z",
+      "edited_timestamp": null,
+      "content": "found the missing key, it was in the coat pocket the whole time",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000220",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:34:23.000Z",
+      "edited_timestamp": null,
+      "content": "the lantern in the north corridor is out again",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000221",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:34:42.000Z",
+      "edited_timestamp": null,
+      "content": "moved the survey table under the window, the light is better there",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000222",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:35:29.000Z",
+      "edited_timestamp": null,
+      "content": "who has the key to the archive cabinet",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000223",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:36:43.000Z",
+      "edited_timestamp": null,
+      "content": "third pass on the ledger done, two rows still do not balance\n",
+      "reply": null,
+      "attachments": [
+        {
+          "kind": "image",
+          "filename": "frame-123.png",
+          "content_type": "image/png",
+          "size_bytes": 148213,
+          "width": 1920,
+          "height": 1080,
+          "spoiler": false
+        }
+      ],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000224",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:37:40.000Z",
+      "edited_timestamp": null,
+      "content": "leaving the dock light on tonight, the tide turns at four",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000225",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:38:27.000Z",
+      "edited_timestamp": null,
+      "content": "found a box of unlabelled slides behind the press",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000226",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:39:26.000Z",
+      "edited_timestamp": null,
+      "content": "the kettle is on, come up when you can",
+      "reply": {
+        "message_id": "900000000000000225",
+        "available": true,
+        "author_id": "900000000000001005",
+        "author_name": "FenStead",
+        "content_excerpt": "found a box of unlabelled slides behind the press"
+      },
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000227",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:39:55.000Z",
+      "edited_timestamp": null,
+      "content": "counted the crates twice, the number is thirteen both times",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000228",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:40:50.000Z",
+      "edited_timestamp": null,
+      "content": "does anyone still have the map from the summer survey",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000229",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:41:28.000Z",
+      "edited_timestamp": null,
+      "content": "the bell rope needs splicing before the weekend",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000230",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:41:44.000Z",
+      "edited_timestamp": null,
+      "content": "put the spare fuses in the drawer under the bench",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000231",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:42:24.000Z",
+      "edited_timestamp": null,
+      "content": "quiet night, nothing moved on the water",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000232",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:43:41.000Z",
+      "edited_timestamp": null,
+      "content": "the old clock is running fast again, about a minute a day",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000233",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:44:14.000Z",
+      "edited_timestamp": null,
+      "content": "printed the new labels, they are on the shelf by the door",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000234",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:45:15.000Z",
+      "edited_timestamp": null,
+      "content": "rain all week by the look of it",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000235",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:46:18.000Z",
+      "edited_timestamp": null,
+      "content": "the south stair is closed, use the back one",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000236",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:46:37.000Z",
+      "edited_timestamp": null,
+      "content": "left a note on the board about the delivery",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000237",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:47:17.000Z",
+      "edited_timestamp": null,
+      "content": "the shelf brackets held, checked them this morning",
+      "reply": {
+        "message_id": "900000000000000236",
+        "available": false,
+        "author_id": null,
+        "author_name": null,
+        "content_excerpt": null
+      },
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000238",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:47:42.000Z",
+      "edited_timestamp": null,
+      "content": "someone has been reading the second volume, the ribbon moved",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000239",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:48:00.000Z",
+      "edited_timestamp": null,
+      "content": "logs from the first week are indexed now",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000240",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:48:54.000Z",
+      "edited_timestamp": null,
+      "content": "the lamp by the gate flickers when it is cold",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000241",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:49:01.000Z",
+      "edited_timestamp": null,
+      "content": "two of the crates are damp, keep them off the floor",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000242",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:49:40.000Z",
+      "edited_timestamp": null,
+      "content": "the roster on the wall is out of date, I will fix it",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000243",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:49:56.000Z",
+      "edited_timestamp": null,
+      "content": "found the missing key, it was in the coat pocket the whole time",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000244",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:50:45.000Z",
+      "edited_timestamp": null,
+      "content": "the lantern in the north corridor is out again",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000245",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:51:10.000Z",
+      "edited_timestamp": null,
+      "content": "moved the survey table under the window, the light is better there",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000246",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:52:38.000Z",
+      "edited_timestamp": null,
+      "content": "who has the key to the archive cabinet",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000247",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:54:01.000Z",
+      "edited_timestamp": null,
+      "content": "third pass on the ledger done, two rows still do not balance",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000248",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:54:57.000Z",
+      "edited_timestamp": null,
+      "content": "Reading the ledger against the crates: the first column is the count as delivered, the second is the count after the second pass, and the third is what the shelf actually holds. Where the first and third disagree the second one is wrong, not the shelf, and that happened four times this month, always on the same two rows.",
+      "reply": {
+        "message_id": "900000000000000247",
+        "available": true,
+        "author_id": "900000000000001003",
+        "author_name": "DuskMere",
+        "content_excerpt": "third pass on the ledger done, two rows still do not balance"
+      },
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000249",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:56:12.000Z",
+      "edited_timestamp": null,
+      "content": "found a box of unlabelled slides behind the press",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000250",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:57:36.000Z",
+      "edited_timestamp": null,
+      "content": "the kettle is on, come up when you can",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000251",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:57:50.000Z",
+      "edited_timestamp": null,
+      "content": "counted the crates twice, the number is thirteen both times",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000252",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:58:16.000Z",
+      "edited_timestamp": null,
+      "content": "does anyone still have the map from the summer survey",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000253",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T01:59:31.000Z",
+      "edited_timestamp": null,
+      "content": "the bell rope needs splicing before the weekend",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000254",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:00:15.000Z",
+      "edited_timestamp": null,
+      "content": "put the spare fuses in the drawer under the bench",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000255",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:00:44.000Z",
+      "edited_timestamp": null,
+      "content": "quiet night, nothing moved on the water",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000256",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:01:33.000Z",
+      "edited_timestamp": null,
+      "content": "the old clock is running fast again, about a minute a day",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000257",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:02:45.000Z",
+      "edited_timestamp": null,
+      "content": "printed the new labels, they are on the shelf by the door",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000258",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:03:15.000Z",
+      "edited_timestamp": null,
+      "content": "rain all week by the look of it",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000259",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:04:15.000Z",
+      "edited_timestamp": null,
+      "content": "the south stair is closed, use the back one",
+      "reply": {
+        "message_id": "900000000000000258",
+        "available": false,
+        "author_id": null,
+        "author_name": null,
+        "content_excerpt": null
+      },
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000260",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:05:23.000Z",
+      "edited_timestamp": null,
+      "content": "left a note on the board about the delivery",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000261",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:06:46.000Z",
+      "edited_timestamp": null,
+      "content": "the shelf brackets held, checked them this morning",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000262",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:07:59.000Z",
+      "edited_timestamp": null,
+      "content": "someone has been reading the second volume, the ribbon moved",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000263",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:08:54.000Z",
+      "edited_timestamp": null,
+      "content": "logs from the first week are indexed now",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000264",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:09:09.000Z",
+      "edited_timestamp": null,
+      "content": "the lamp by the gate flickers when it is cold",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000265",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:09:14.000Z",
+      "edited_timestamp": null,
+      "content": "two of the crates are damp, keep them off the floor",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000266",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:10:05.000Z",
+      "edited_timestamp": null,
+      "content": "the roster on the wall is out of date, I will fix it",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000267",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:10:44.000Z",
+      "edited_timestamp": null,
+      "content": "found the missing key, it was in the coat pocket the whole time",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000268",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:11:45.000Z",
+      "edited_timestamp": null,
+      "content": "the lantern in the north corridor is out again",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000269",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:12:16.000Z",
+      "edited_timestamp": null,
+      "content": "moved the survey table under the window, the light is better there",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000270",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:13:13.000Z",
+      "edited_timestamp": null,
+      "content": "who has the key to the archive cabinet",
+      "reply": {
+        "message_id": "900000000000000269",
+        "available": true,
+        "author_id": "900000000000001001",
+        "author_name": "BellWeir",
+        "content_excerpt": "moved the survey table under the window, the light is better ..."
+      },
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000271",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:14:39.000Z",
+      "edited_timestamp": null,
+      "content": "third pass on the ledger done, two rows still do not balance",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000272",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:15:34.000Z",
+      "edited_timestamp": null,
+      "content": "leaving the dock light on tonight, the tide turns at four",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000273",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:15:47.000Z",
+      "edited_timestamp": null,
+      "content": "found a box of unlabelled slides behind the press",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000274",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:15:52.000Z",
+      "edited_timestamp": null,
+      "content": "the kettle is on, come up when you can",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000275",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:16:55.000Z",
+      "edited_timestamp": null,
+      "content": "counted the crates twice, the number is thirteen both times",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000276",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:17:38.000Z",
+      "edited_timestamp": null,
+      "content": "does anyone still have the map from the summer survey\n",
+      "reply": null,
+      "attachments": [
+        {
+          "kind": "image",
+          "filename": "frame-176.png",
+          "content_type": "image/png",
+          "size_bytes": 148213,
+          "width": 1920,
+          "height": 1080,
+          "spoiler": false
+        }
+      ],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000277",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:18:05.000Z",
+      "edited_timestamp": null,
+      "content": "the bell rope needs splicing before the weekend",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000278",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:18:50.000Z",
+      "edited_timestamp": null,
+      "content": "put the spare fuses in the drawer under the bench",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000279",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:20:06.000Z",
+      "edited_timestamp": null,
+      "content": "quiet night, nothing moved on the water",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000280",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:20:31.000Z",
+      "edited_timestamp": null,
+      "content": "the old clock is running fast again, about a minute a day",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000281",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:21:48.000Z",
+      "edited_timestamp": null,
+      "content": "printed the new labels, they are on the shelf by the door",
+      "reply": {
+        "message_id": "900000000000000280",
+        "available": false,
+        "author_id": null,
+        "author_name": null,
+        "content_excerpt": null
+      },
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000282",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:22:19.000Z",
+      "edited_timestamp": null,
+      "content": "rain all week by the look of it",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000283",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:23:48.000Z",
+      "edited_timestamp": null,
+      "content": "the south stair is closed, use the back one",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000284",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:25:16.000Z",
+      "edited_timestamp": null,
+      "content": "left a note on the board about the delivery",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000285",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:26:42.000Z",
+      "edited_timestamp": null,
+      "content": "Note for whoever takes the night watch next: the light on the north corridor is on a timer that nobody has found, the archive cabinet sticks unless you lift the door slightly, and the kettle switch is worn enough that it needs holding for a second before it catches.",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000286",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:28:06.000Z",
+      "edited_timestamp": null,
+      "content": "someone has been reading the second volume, the ribbon moved",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000287",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:28:55.000Z",
+      "edited_timestamp": null,
+      "content": "logs from the first week are indexed now",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000288",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:29:46.000Z",
+      "edited_timestamp": null,
+      "content": "the lamp by the gate flickers when it is cold",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000289",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:30:00.000Z",
+      "edited_timestamp": null,
+      "content": "two of the crates are damp, keep them off the floor",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000290",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:30:07.000Z",
+      "edited_timestamp": null,
+      "content": "the roster on the wall is out of date, I will fix it",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000291",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:31:09.000Z",
+      "edited_timestamp": null,
+      "content": "found the missing key, it was in the coat pocket the whole time",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000292",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:32:08.000Z",
+      "edited_timestamp": null,
+      "content": "the lantern in the north corridor is out again",
+      "reply": {
+        "message_id": "900000000000000291",
+        "available": true,
+        "author_id": "900000000000001005",
+        "author_name": "FenStead",
+        "content_excerpt": "found the missing key, it was in the coat pocket the whole time"
+      },
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000293",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:33:06.000Z",
+      "edited_timestamp": null,
+      "content": "moved the survey table under the window, the light is better there",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000294",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:34:25.000Z",
+      "edited_timestamp": null,
+      "content": "who has the key to the archive cabinet",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000295",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:35:02.000Z",
+      "edited_timestamp": null,
+      "content": "third pass on the ledger done, two rows still do not balance",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000296",
+      "type": "default",
+      "author": {
+        "id": "900000000000001004",
+        "username": "emberhollow",
+        "global_name": "EmberHollow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:36:32.000Z",
+      "edited_timestamp": null,
+      "content": "leaving the dock light on tonight, the tide turns at four",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000297",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "fenstead",
+        "global_name": "FenStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:37:25.000Z",
+      "edited_timestamp": null,
+      "content": "found a box of unlabelled slides behind the press",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000298",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:37:35.000Z",
+      "edited_timestamp": null,
+      "content": "the kettle is on, come up when you can",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000299",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T02:38:46.000Z",
+      "edited_timestamp": null,
+      "content": "counted the crates twice, the number is thirteen both times",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    }
+  ],
+  "message_count": 200,
+  "first_message_id": "900000000000000100",
+  "last_message_id": "900000000000000299"
+}

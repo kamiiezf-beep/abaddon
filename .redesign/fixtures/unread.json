@@ -1,0 +1,280 @@
+{
+  "fixture": "unread",
+  "description": "Nine messages with the new-messages divider before index 6.",
+  "fictional": true,
+  "generated_by": ".redesign/tools/fixtures.mjs",
+  "seed": "1592634285",
+  "generated_at": "2026-01-01T00:00:00.000Z",
+  "channel": {
+    "id": "900000000000003700",
+    "name": "unread",
+    "type": "guild_text",
+    "topic": null
+  },
+  "members": [
+    {
+      "id": "900000000000001000",
+      "username": "ashgrove",
+      "global_name": "AshGrove",
+      "avatar_initial": "A",
+      "avatar_accent": "#7c5cff",
+      "presence": "online",
+      "bot": false,
+      "roles": [
+        "900000000000000500"
+      ]
+    },
+    {
+      "id": "900000000000001001",
+      "username": "bellweir",
+      "global_name": "BellWeir",
+      "avatar_initial": "B",
+      "avatar_accent": "#35d0ba",
+      "presence": "idle",
+      "bot": false,
+      "roles": [
+        "900000000000000501"
+      ]
+    },
+    {
+      "id": "900000000000001002",
+      "username": "cinderharrow",
+      "global_name": "CinderHarrow",
+      "avatar_initial": "C",
+      "avatar_accent": "#f5a524",
+      "presence": "dnd",
+      "bot": false,
+      "roles": [
+        "900000000000000502"
+      ]
+    },
+    {
+      "id": "900000000000001003",
+      "username": "duskmere",
+      "global_name": "DuskMere",
+      "avatar_initial": "D",
+      "avatar_accent": "#ff6161",
+      "presence": "offline",
+      "bot": false,
+      "roles": [
+        "900000000000000503"
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "id": "900000000000000070",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:00:00.000Z",
+      "edited_timestamp": null,
+      "content": "the lantern in the north corridor is out again",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000071",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:01:35.000Z",
+      "edited_timestamp": null,
+      "content": "moved the survey table under the window, the light is better there",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000072",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:03:10.000Z",
+      "edited_timestamp": null,
+      "content": "who has the key to the archive cabinet",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000073",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:04:45.000Z",
+      "edited_timestamp": null,
+      "content": "third pass on the ledger done, two rows still do not balance",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000074",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:06:20.000Z",
+      "edited_timestamp": null,
+      "content": "leaving the dock light on tonight, the tide turns at four",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000075",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "bellweir",
+        "global_name": "BellWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:07:55.000Z",
+      "edited_timestamp": null,
+      "content": "found a box of unlabelled slides behind the press",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000076",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "cinderharrow",
+        "global_name": "CinderHarrow",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:09:30.000Z",
+      "edited_timestamp": null,
+      "content": "the kettle is on, come up when you can",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000077",
+      "type": "default",
+      "author": {
+        "id": "900000000000001003",
+        "username": "duskmere",
+        "global_name": "DuskMere",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:11:05.000Z",
+      "edited_timestamp": null,
+      "content": "counted the crates twice, the number is thirteen both times",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000078",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "ashgrove",
+        "global_name": "AshGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:12:40.000Z",
+      "edited_timestamp": null,
+      "content": "does anyone still have the map from the summer survey",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    }
+  ],
+  "unread": {
+    "first_unread_message_id": "900000000000000076",
+    "first_unread_index": 6,
+    "unread_count": 3,
+    "mention_count": 1,
+    "divider": "new_messages"
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "fixture": "reply-missing",
+  "description": "A message whose reply target is absent. The client must show the unavailable state, not an empty bar.",
+  "fictional": true,
+  "generated_by": ".redesign/tools/fixtures.mjs",
+  "seed": "1592634285",
+  "generated_at": "2026-01-01T00:00:00.000Z",
+  "channel": {
+    "id": "900000000000003600",
+    "name": "reply-missing",
+    "type": "guild_text",
+    "topic": null
+  },
+  "members": [
+    {
+      "id": "900000000000001009",
+      "username": "juniperfall",
+      "global_name": "JuniperFall",
+      "avatar_initial": "J",
+      "avatar_accent": "#a3be8c",
+      "presence": "idle",
+      "bot": false,
+      "roles": [
+        "900000000000000501"
+      ]
+    },
+    {
+      "id": "900000000000001010",
+      "username": "kelpgrove",
+      "global_name": "KelpGrove",
+      "avatar_initial": "K",
+      "avatar_accent": "#7c5cff",
+      "presence": "dnd",
+      "bot": false,
+      "roles": [
+        "900000000000000502"
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "id": "900000000000000061",
+      "type": "default",
+      "author": {
+        "id": "900000000000001010",
+        "username": "kelpgrove",
+        "global_name": "KelpGrove",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:00:45.000Z",
+      "edited_timestamp": null,
+      "content": "quoting something no longer in the window",
+      "reply": {
+        "message_id": "900000000000000060",
+        "available": false,
+        "author_id": null,
+        "author_name": null,
+        "content_excerpt": null
+      },
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    }
+  ],
+  "reply_target": {
+    "message_id": "900000000000000060",
+    "referenced_by": "900000000000000061",
+    "present": false
+  }
+}

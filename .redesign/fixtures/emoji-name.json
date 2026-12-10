@@ -1,0 +1,88 @@
+{
+  "fixture": "emoji-name",
+  "description": "Emoji-only display names, including a ZWJ sequence with a skin tone.",
+  "fictional": true,
+  "generated_by": ".redesign/tools/fixtures.mjs",
+  "seed": "1592634285",
+  "generated_at": "2026-01-01T00:00:00.000Z",
+  "channel": {
+    "id": "900000000000003400",
+    "name": "emoji-name",
+    "type": "guild_text",
+    "topic": null
+  },
+  "members": [
+    {
+      "id": "900000000000001005",
+      "username": "squid_anchor",
+      "global_name": "🦑🌊⚓",
+      "avatar_initial": "🦑",
+      "avatar_accent": "#7c5cff",
+      "presence": "idle",
+      "bot": false,
+      "roles": [
+        "900000000000000501"
+      ]
+    },
+    {
+      "id": "900000000000001006",
+      "username": "map_reader",
+      "global_name": "🧑🏽‍🚀🌙🧭",
+      "avatar_initial": "🧑🏽‍🚀",
+      "avatar_accent": "#35d0ba",
+      "presence": "dnd",
+      "bot": false,
+      "roles": [
+        "900000000000000502"
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "id": "900000000000000040",
+      "type": "default",
+      "author": {
+        "id": "900000000000001005",
+        "username": "squid_anchor",
+        "global_name": "🦑🌊⚓",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:00:00.000Z",
+      "edited_timestamp": null,
+      "content": "🦑🌊⚓",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000041",
+      "type": "default",
+      "author": {
+        "id": "900000000000001006",
+        "username": "map_reader",
+        "global_name": "🧑🏽‍🚀🌙🧭",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:00:30.000Z",
+      "edited_timestamp": null,
+      "content": "🧭🕯️🗺️ three of them",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    }
+  ]
+}
