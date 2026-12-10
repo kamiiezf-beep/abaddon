@@ -7,8 +7,10 @@
 #include "components/volumemeter.hpp"
 #include "discord/snowflake.hpp"
 #include <gtkmm/box.h>
+#include <gtkmm/button.h>
 #include <gtkmm/checkbutton.h>
 #include <gtkmm/comboboxtext.h>
+#include <gtkmm/label.h>
 #include <gtkmm/listbox.h>
 #include <gtkmm/menubar.h>
 #include <gtkmm/progressbar.h>
@@ -63,6 +65,15 @@ private:
     // VAD probability threshold for RNNoise VAD method
     Gtk::Scale m_vad_param;
     Gtk::Scale m_capture_gain;
+
+    // The bitrate control used to live two clicks deep, behind View > More
+    // Settings. It lives here now, in kbps, where "turn it up" can be done.
+    Gtk::Scale m_bitrate;
+    Gtk::Label m_bitrate_label;
+    Gtk::Button m_raw_profile;
+    Gtk::Button m_stereo_test;
+    sigc::connection m_bitrate_debounce;
+    int m_pending_kbps = 0;
 
     Gtk::CheckButton m_noise_suppression;
     Gtk::CheckButton m_mix_mono;

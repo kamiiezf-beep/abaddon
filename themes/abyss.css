@@ -1334,6 +1334,105 @@ radiobutton radio:disabled {
     border-color: #141a22;
 }
 
+/* ---- sliders ---- */
+
+/* A GtkScale had no rule in this sheet at all, so it took Adwaita's, and
+   Adwaita draws its trough a shade off the window colour with a handle the
+   same. Measured on onyx: every slider in the voice window was there, sized,
+   focusable and clickable, and painted within four grey levels of the black
+   behind it. The label and the number showed and the control between them did
+   not, which is exactly what "there is no bitrate slider" looks like.
+
+   Descendant selectors, not child ones: GTK3 changed scale's node nesting
+   between 3.18 and 3.20 and this theme ships against the bundled 3.24, where
+   the knob is trough > slider and the fill is trough > highlight. */
+scale {
+    min-height: 24px;
+    min-width: 90px;
+    color: #7c8698;
+}
+
+scale trough {
+    min-height: 6px;
+    min-width: 6px;
+    padding: 0;
+    border: 1px solid #1b212b;
+    border-radius: 4px;
+    background-color: #080b10;
+    background-image: none;
+    box-shadow: none;
+}
+
+/* The filled part is the one that reads at a glance: at rest a slider is a
+   champagne line ending in a bright handle, so its position is legible from
+   across the room rather than by comparing two greys. */
+scale trough highlight {
+    border-radius: 4px;
+    background-color: #35d0ba;
+    background-image: none;
+    box-shadow: none;
+}
+
+scale slider {
+    min-width: 16px;
+    min-height: 16px;
+    margin: -6px;
+    border: 1px solid #4ce4ce;
+    border-radius: 9px;
+    background-color: #6ff0dd;
+    background-image: none;
+    box-shadow: none;
+    transition-property: background-color, border-color;
+    transition-duration: 120ms;
+    transition-timing-function: ease-out;
+}
+
+scale slider:hover {
+    background-color: #4ce4ce;
+    border-color: #35d0ba;
+}
+
+scale slider:active {
+    background-color: #35d0ba;
+    border-color: #6ff0dd;
+}
+
+scale:disabled trough {
+    border-color: #141a22;
+    background-color: #06080b;
+}
+
+scale:disabled trough highlight {
+    background-color: #4d5666;
+}
+
+scale:disabled slider {
+    background-color: #4d5666;
+    border-color: #1b212b;
+}
+
+scale value {
+    color: #dfe4ec;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+scale marks {
+    color: #4d5666;
+}
+
+/* The bitrate handle is the one control that has to be found without being
+   told where it is, so it is drawn larger than the rest. */
+.bitrate-scale {
+    min-height: 32px;
+}
+
+.bitrate-scale slider {
+    min-width: 20px;
+    min-height: 20px;
+    border-radius: 11px;
+}
+
 /* ---- stylebook: the theme page, opened with --stylebook ---- */
 
 .stylebook {

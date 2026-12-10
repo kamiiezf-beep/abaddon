@@ -97,6 +97,13 @@ public:
     void SetMixMono(bool value);
     bool GetMixMono() const;
 
+    // Feeds a known stereo signal down the real encoder for ten seconds: half a
+    // second of tone in the left ear, then half a second in the right, then
+    // again. It proves the transmit chain carries two channels and that the
+    // other end decodes them - without needing a stereo microphone to exist.
+    void SetTestTone(bool on);
+    bool GetTestTone() const;
+
     // Call recording. The tap sits on the mixed playback stream, so the file
     // holds exactly what the client played: every unmuted participant, summed,
     // no monitoring echo. Starting and stopping is driven by the voice
@@ -166,9 +173,31 @@ private:
     std::atomic<bool> m_enable_noise_suppression = false;
     std::atomic<bool> m_mix_mono = false;
 
+    std::atomic<bool> m_test_tone = false;
+    std::atomic<uint64_t> m_test_tone_frames = 0;
+    double m_test_tone_phase = 0.0;
+
     // The encoder's bitrate, kept here so a re-create (coding mode change) puts
     // back what was asked for instead of reading it back out of a fresh encoder.
-    std::atomic<int> m_bitrate = 64000;
+    // 512 kbps is what a 48 kHz stereo stream in 10 ms frames can use, and it is
+    // what the first packet must already be at - a 64 kbps first frame is a
+    // narrowband first impression on the far end.
+    std::atomic<int> m_bitrate = 512000;
+
+    // What the far end can actually check: the TOC byte of every Opus packet
+    // carries a stereo flag. Set means two channels, clear means mono, and the
+    // only way to see it from inside a running client is to read the header of
+    // what was just encoded.
+    std::atomic<uint64_t> m_packets_sent = 0;
+    std::atomic<uint64_t> m_packets_stereo = 0;
+
+    // Capture-side stereo reality check. A microphone array that Windows
+    // duplicates into two identical channels is indistinguishable from stereo
+    // downstream, so the difference between the two channels is measured and
+    // logged instead of assumed.
+    std::atomic<uint64_t> m_capture_frames = 0;
+    double m_lr_difference_accum = 0.0;
+    double m_lr_total_accum = 0.0;
 
     std::unordered_set<uint32_t> m_muted_ssrcs;
     std::unordered_map<uint32_t, double> m_volume_ssrc;

@@ -7,7 +7,9 @@
 
 #include "manager.hpp"
 #include "abaddon.hpp"
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <glibmm/main.h>
 #include <spdlog/sinks/stdout_color_sinks.h>
 #include <miniaudio.h>
@@ -179,7 +181,17 @@ AudioManager::AudioManager(const Glib::ustring &backends_string)
 
         char capture_device_name[MA_MAX_DEVICE_NAME_LENGTH + 1];
         ma_device_get_name(&m_capture_device, ma_device_type_capture, capture_device_name, sizeof(capture_device_name), nullptr);
-        spdlog::get("audio")->info("using {} as capture device", capture_device_name);
+        // Native channel count, because a device that reports two channels and
+        // delivers one upmixed twice looks exactly like a working stereo chain
+        // from inside the encoder.
+        spdlog::get("audio")->info("using {} as capture device (native channels={}, rate={}, format={})",
+            capture_device_name,
+            m_capture_device.capture.internalChannels,
+            m_capture_device.capture.internalSampleRate,
+            static_cast<int>(m_capture_device.capture.internalFormat));
+        if (m_capture_device.capture.internalChannels < 2) {
+            spdlog::get("audio")->warn("capture device is mono; both encoded channels will carry the same samples");
+        }
     }
 
     Glib::signal_timeout().connect(sigc::mem_fun(*this, &AudioManager::DecayVolumeMeters), 40);
@@ -319,6 +331,14 @@ void AudioManager::SetCaptureDevice(const Gtk::TreeModel::iterator &iter) {
         return;
     }
 
+    char capture_device_name[MA_MAX_DEVICE_NAME_LENGTH + 1];
+    ma_device_get_name(&m_capture_device, ma_device_type_capture, capture_device_name, sizeof(capture_device_name), nullptr);
+    spdlog::get("audio")->info("switching capture device to {} (native channels={})",
+        capture_device_name, m_capture_device.capture.internalChannels);
+    if (m_capture_device.capture.internalChannels < 2) {
+        spdlog::get("audio")->warn("capture device is mono; both encoded channels will carry the same samples");
+    }
+
     // technically this should probably try and check old state but if you are in the window to change it then you are connected
     if (ma_device_start(&m_capture_device) != MA_SUCCESS) {
         spdlog::get("audio")->error("Failed to start new device");
@@ -409,13 +429,53 @@ void AudioManager::ApplyEncoderOptions() {
         spdlog::get("audio")->error("opus_encoder_ctl(OPUS_SET_BITRATE) failed: {}", err);
     }
 
+    // The rest of the raw profile. Each of these is a place the encoder is
+    // allowed to decide something about the signal, and each decision is the
+    // kind that sounds like processing: a narrower band, a silenced gap, a
+    // speech-shaped model, a cheaper search.
+    //
+    // - FULLBAND keeps the 20 kHz the capture device produced; the default is
+    //   already fullband, but the default is not a promise.
+    // - MUSIC selects the CELT path, which is the one that carries transients
+    //   and stereo image. AUTO can pick SILK, and SILK is speech-shaped by
+    //   construction.
+    // - DTX off, because DTX replaces quiet frames with a comfort-noise marker
+    //   and the far end hears the room change character between words.
+    // - complexity 10 is the most expensive search, and this machine has the
+    //   headroom for 10 ms of it.
+    // - VBR on with the bitrate held at the ceiling: constant bitrate spends
+    //   the budget on a silent room, variable bitrate spends it where the sound
+    //   is.
+    opus_encoder_ctl(m_encoder, OPUS_SET_BANDWIDTH(OPUS_BANDWIDTH_FULLBAND));
+    opus_encoder_ctl(m_encoder, OPUS_SET_MAX_BANDWIDTH(OPUS_BANDWIDTH_FULLBAND));
+    opus_encoder_ctl(m_encoder, OPUS_SET_SIGNAL(OPUS_SIGNAL_MUSIC));
+    opus_encoder_ctl(m_encoder, OPUS_SET_DTX(0));
+    opus_encoder_ctl(m_encoder, OPUS_SET_COMPLEXITY(10));
+    opus_encoder_ctl(m_encoder, OPUS_SET_VBR(1));
+    opus_encoder_ctl(m_encoder, OPUS_SET_INBAND_FEC(0));
+    opus_encoder_ctl(m_encoder, OPUS_SET_LSB_DEPTH(16));
+
     // Read back rather than trust the setters: the log then says what the
     // encoder will actually do, not what it was asked to do.
     int channels = 0;
     int bitrate = 0;
+    int bandwidth = 0;
+    int max_bandwidth = 0;
+    int complexity = 0;
+    int dtx = 0;
+    int signal = 0;
+    int application = 0;
     opus_encoder_ctl(m_encoder, OPUS_GET_FORCE_CHANNELS(&channels));
     opus_encoder_ctl(m_encoder, OPUS_GET_BITRATE(&bitrate));
-    spdlog::get("audio")->info("opus encoder: force_channels={}, bitrate={}", channels, bitrate);
+    opus_encoder_ctl(m_encoder, OPUS_GET_BANDWIDTH(&bandwidth));
+    opus_encoder_ctl(m_encoder, OPUS_GET_MAX_BANDWIDTH(&max_bandwidth));
+    opus_encoder_ctl(m_encoder, OPUS_GET_COMPLEXITY(&complexity));
+    opus_encoder_ctl(m_encoder, OPUS_GET_DTX(&dtx));
+    opus_encoder_ctl(m_encoder, OPUS_GET_SIGNAL(&signal));
+    opus_encoder_ctl(m_encoder, OPUS_GET_APPLICATION(&application));
+    spdlog::get("audio")->info(
+        "opus encoder: app={}, force_channels={}, bitrate={}, bandwidth={}, max_bandwidth={}, complexity={}, dtx={}, signal={}",
+        application, channels, bitrate, bandwidth, max_bandwidth, complexity, dtx, signal);
 }
 
 int AudioManager::GetEncodingApplication() {
@@ -488,9 +548,61 @@ void AudioManager::Enumerate() {
 void AudioManager::OnCapturedPCM(const int16_t *pcm, ma_uint32 frames) {
     if (m_opus_buffer == nullptr || !m_should_capture) return;
 
+    // What stereo means at the source. If Windows handed over the same samples
+    // twice, the encoder still sends two channels and the far end still hears a
+    // point in the middle of the head - so the difference is measured and said
+    // out loud instead of guessed at.
+    {
+        uint64_t diff = 0;
+        uint64_t total = 0;
+        for (ma_uint32 i = 0; i < frames * 2; i += 2) {
+            diff += static_cast<uint64_t>(std::abs(static_cast<int32_t>(pcm[i]) - static_cast<int32_t>(pcm[i + 1])));
+            total += static_cast<uint64_t>(std::abs(static_cast<int32_t>(pcm[i]))) + static_cast<uint64_t>(std::abs(static_cast<int32_t>(pcm[i + 1])));
+        }
+        m_lr_difference_accum += static_cast<double>(diff);
+        m_lr_total_accum += static_cast<double>(total);
+        m_capture_frames++;
+
+        // Every 200 frames is two seconds at 10 ms per frame.
+        if (m_capture_frames % 200 == 0) {
+            const double ratio = m_lr_total_accum > 0.0 ? m_lr_difference_accum / m_lr_total_accum : 0.0;
+            spdlog::get("audio")->info("capture stereo: channel_difference={:.3f}{}",
+                ratio,
+                ratio < 0.01 ? " (the two channels are the same samples - mono source)" : "");
+            m_lr_difference_accum = 0.0;
+            m_lr_total_accum = 0.0;
+        }
+    }
+
     const double gain = m_capture_gain;
 
-    std::vector<int16_t> new_pcm(pcm, pcm + frames * 2);
+    std::vector<int16_t> new_pcm(frames * 2);
+    if (m_test_tone) {
+        // 10 ms per frame, 100 frames per second. Half a second in one ear,
+        // half a second in the other, five times over, then back to the mic.
+        constexpr double PI2 = 6.283185307179586;
+        constexpr int FRAMES_PER_SIDE = 50;   // 500 ms
+        constexpr int TOTAL_FRAMES = 1000;    // 10 s
+        const auto index = m_test_tone_frames.fetch_add(1);
+        if (index >= TOTAL_FRAMES) {
+            m_test_tone = false;
+            spdlog::get("audio")->info("stereo test tone finished");
+        }
+        const bool left = (index / FRAMES_PER_SIDE) % 2 == 0;
+        const double frequency = left ? 440.0 : 660.0;
+        const double amplitude = 0.25 * 32767.0;
+        for (ma_uint32 i = 0; i < frames; i++) {
+            const double sample = std::sin(m_test_tone_phase) * amplitude;
+            m_test_tone_phase += PI2 * frequency / 48000.0;
+            if (m_test_tone_phase > PI2) m_test_tone_phase -= PI2;
+            const int16_t value = static_cast<int16_t>(sample);
+            new_pcm[i * 2] = left ? value : 0;
+            new_pcm[i * 2 + 1] = left ? 0 : value;
+        }
+    } else {
+        std::copy(pcm, pcm + frames * 2, new_pcm.begin());
+    }
+
     for (auto &val : new_pcm) {
         const int32_t unclamped = static_cast<int32_t>(val * gain);
         val = std::clamp(unclamped, INT16_MIN, INT16_MAX);
@@ -551,6 +663,17 @@ void AudioManager::OnCapturedPCM(const int16_t *pcm, ma_uint32 frames) {
     if (payload_len < 0) {
         spdlog::get("audio")->error("encoding error: {}", payload_len);
     } else {
+        // TOC byte, bit 2: the stereo flag. A decoder reads it and produces one
+        // or two channels accordingly, so this is the far end's answer, visible
+        // from here. Logged on the first packet and then rarely, because the
+        // log is read by a person and not by a graph.
+        const bool stereo = payload_len > 0 && ((m_opus_buffer[0] >> 2) & 1) != 0;
+        if (stereo) m_packets_stereo++;
+        const auto sent = ++m_packets_sent;
+        if (sent == 1 || sent % 2000 == 0) {
+            spdlog::get("audio")->info("opus packet: packets={}, stereo_packets={}, last_bytes={}, stereo_flag={}",
+                sent, m_packets_stereo.load(), payload_len, stereo ? 1 : 0);
+        }
         m_signal_opus_packet.emit(payload_len);
     }
 }
@@ -743,6 +866,17 @@ void AudioManager::SetMixMono(bool value) {
 
 bool AudioManager::GetMixMono() const {
     return m_mix_mono;
+}
+
+void AudioManager::SetTestTone(bool on) {
+    m_test_tone_frames = 0;
+    m_test_tone_phase = 0.0;
+    m_test_tone = on;
+    spdlog::get("audio")->info("stereo test tone {}", on ? "started (left, right, repeating)" : "stopped");
+}
+
+bool AudioManager::GetTestTone() const {
+    return m_test_tone;
 }
 
 VoiceRecorder &AudioManager::GetRecorder() {

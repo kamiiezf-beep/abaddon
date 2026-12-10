@@ -44,6 +44,7 @@ const abaddonCpp = read("src/abaddon.cpp");
 const abaddonHpp = read("src/abaddon.hpp");
 const discordCpp = read("src/discord/discord.cpp");
 const voiceWindowCpp = read("src/windows/voicesettingswindow.cpp");
+const voiceWindowSrc = read("src/windows/voice/voicewindow.cpp");
 const mainWindowCpp = read("src/windows/mainwindow.cpp");
 const mainWindowHpp = read("src/windows/mainwindow.hpp");
 const fileCacheCpp = read("src/filecache.cpp");
@@ -117,6 +118,150 @@ ok(
 );
 
 /* -------------------------------------------------------------------------- */
+/* the raw profile                                                            */
+/* -------------------------------------------------------------------------- */
+
+console.log("\nraw profile");
+
+// These are the decisions Opus is otherwise allowed to make about the signal.
+// Each one is a place where a voice codec sounds like a voice codec: a narrower
+// band, a silenced gap, a speech-shaped model, a cheaper search.
+for (const [label, pattern] of [
+  ["fullband is asked for, not inherited", /OPUS_SET_BANDWIDTH\(OPUS_BANDWIDTH_FULLBAND\)/],
+  ["the maximum bandwidth is raised with it", /OPUS_SET_MAX_BANDWIDTH\(OPUS_BANDWIDTH_FULLBAND\)/],
+  ["the music signal selects the CELT path", /OPUS_SET_SIGNAL\(OPUS_SIGNAL_MUSIC\)/],
+  ["discontinuous transmission is off", /OPUS_SET_DTX\(0\)/],
+  ["the search is at maximum complexity", /OPUS_SET_COMPLEXITY\(10\)/],
+  ["variable bitrate so the ceiling is a ceiling", /OPUS_SET_VBR\(1\)/],
+  ["no inband forward error correction stealing bits", /OPUS_SET_INBAND_FEC\(0\)/],
+  ["the source depth is declared as 16 bit", /OPUS_SET_LSB_DEPTH\(16\)/],
+]) {
+  ok(
+    label,
+    encoderOptions !== null && pattern.test(encoderOptions[0]),
+    "an option left unset is an option the encoder chooses for itself"
+  );
+}
+
+ok(
+  "the first packet is already at the ceiling",
+  /std::atomic<int> m_bitrate = 512000;/.test(managerHpp),
+  "a 64 kbps first frame is a narrowband first impression"
+);
+
+/* -------------------------------------------------------------------------- */
+/* proof instead of assumption                                                */
+/* -------------------------------------------------------------------------- */
+
+console.log("\ninstrumentation");
+
+ok(
+  "the capture device's native channel count is logged",
+  /native channels=\{\}/.test(managerCpp) && /internalChannels/.test(managerCpp),
+  "a device that reports two channels and duplicates one looks identical from the encoder"
+);
+ok(
+  "the two captured channels are compared, not trusted",
+  /capture stereo: channel_difference=/.test(managerCpp),
+  "the microphone array delivered two identical channels and nothing noticed for days"
+);
+ok(
+  "the stereo flag of every sent packet is read",
+  /\(\(m_opus_buffer\[0\] >> 2\) & 1\)/.test(managerCpp),
+  "the TOC byte is the far end's answer and it is visible from here"
+);
+ok(
+  "the packet log carries the count of stereo packets",
+  /stereo_packets=\{\}/.test(managerCpp) && /m_packets_stereo/.test(managerHpp),
+  "a stereo flag that is only logged once is not evidence about the stream"
+);
+
+/* -------------------------------------------------------------------------- */
+/* the control he could not find                                              */
+/* -------------------------------------------------------------------------- */
+
+console.log("\nthe bitrate control");
+
+// The slider was reported missing twice while it existed, because it lived two
+// clicks deep and because the theme painted GtkScale within four grey levels of
+// the window behind it. It now lives in the voice window, in kbps, with a class
+// the sheet is required to draw.
+ok(
+  "the bitrate slider is in the voice window",
+  /m_bitrate\.set_range\(MIN_KBPS, MAX_KBPS\)/.test(voiceWindowSrc),
+  "View > More Settings is not where somebody looks for the volume of their voice"
+);
+ok(
+  "it reads in kbps next to the handle",
+  /m_bitrate_label\.set_text\(std::to_string\(m_pending_kbps\) \+ " kbps"\)/.test(voiceWindowSrc),
+  "a 0-100 scale with no number is a mood dial"
+);
+ok(
+  "dragging it is debounced and persisted",
+  /m_bitrate_debounce = Glib::signal_timeout\(\)\.connect/.test(voiceWindowSrc) &&
+    /settings\.Bitrate = m_pending_kbps \* 1000/.test(voiceWindowSrc),
+  "one encoder call per pixel and a settings write per pixel"
+);
+ok(
+  "the one-click raw profile exists and sets all four",
+  /settings\.Bitrate = 512000/.test(voiceWindowSrc) &&
+    /settings\.VAD = "none"/.test(voiceWindowSrc) &&
+    /settings\.NoiseSuppression = false/.test(voiceWindowSrc) &&
+    /settings\.MixMono = false/.test(voiceWindowSrc),
+  "four separate controls is four ways to get it half wrong"
+);
+ok(
+  "the bitrate handle carries its own class",
+  /add_class\("bitrate-scale"\)/.test(voiceWindowSrc),
+  "the theme cannot draw a control it cannot name"
+);
+
+// The theme is the reason it was invisible. A GtkScale with no rule takes
+// Adwaita's, and Adwaita's trough is a shade off a black window.
+const themeSource = read("themes/build.mjs");
+ok(
+  "the sheet draws scale troughs, fills and handles",
+  /scale trough \{/.test(themeSource) &&
+    /scale trough highlight \{/.test(themeSource) &&
+    /scale slider \{/.test(themeSource),
+  "an unstyled GtkScale on a black sheet is a control that is present and unreadable"
+);
+ok(
+  "the bitrate handle is drawn larger than the others",
+  /\.bitrate-scale slider \{/.test(themeSource),
+  "the one control that has to be found without being pointed at"
+);
+
+/* -------------------------------------------------------------------------- */
+/* the stereo test tone                                                       */
+/* -------------------------------------------------------------------------- */
+
+console.log("\nthe stereo test tone");
+
+ok(
+  "there is a tone that alternates ears",
+  /constexpr int FRAMES_PER_SIDE = 50;/.test(managerCpp) &&
+    /const double frequency = left \? 440\.0 : 660\.0;/.test(managerCpp),
+  "without a two-channel source there was no way to prove the transmit chain"
+);
+ok(
+  "it writes one channel at a time",
+  /new_pcm\[i \* 2\] = left \? value : 0;/.test(managerCpp) &&
+    /new_pcm\[i \* 2 \+ 1\] = left \? 0 : value;/.test(managerCpp),
+  "the same samples in both ears proves nothing about stereo"
+);
+ok(
+  "it stops on its own",
+  /if \(index >= TOTAL_FRAMES\)/.test(managerCpp) && /m_test_tone = false;/.test(managerCpp),
+  "a tone that outlives the test is a tone in somebody else's call"
+);
+ok(
+  "the button starts it and says why",
+  /SetTestTone\(true\)/.test(voiceWindowSrc) && /half a second of 440 Hz in the left channel/.test(voiceWindowSrc),
+  "a test nobody can explain the result of is not a test"
+);
+
+/* -------------------------------------------------------------------------- */
 /* filtering                                                                  */
 /* -------------------------------------------------------------------------- */
 
@@ -158,7 +303,6 @@ ok(
 // so set_active_id failed, fell through to rnnoise, and the signal that failure
 // fired wrote rnnoise back into the settings file - one open of the window undid
 // the filterless default.
-const voiceWindowSrc = read("src/windows/voice/voicewindow.cpp");
 ok(
   "the voice window offers none and selects it",
   /m_vad_combo\.append\("none", "None"\)/.test(voiceWindowSrc) &&

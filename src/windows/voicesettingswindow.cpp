@@ -104,11 +104,15 @@ VoiceSettingsWindow::VoiceSettingsWindow()
     m_bitrate.signal_value_changed().connect([this, bitrate_scale]() {
         const auto value = m_bitrate.get_value();
         const auto scaled = bitrate_scale(value);
+        auto &settings = Abaddon::Get().GetSettings();
         if (value <= 99.9) {
             Abaddon::Get().GetAudio().SetBitrate(static_cast<int>(scaled));
+            settings.Bitrate = static_cast<int>(scaled);
         } else {
             Abaddon::Get().GetAudio().SetBitrate(OPUS_BITRATE_MAX);
+            settings.Bitrate = OPUS_BITRATE_MAX;
         }
+        Abaddon::Get().SaveSettings();
     });
 
     m_gain.set_increments(1.0, 5.0);

@@ -14,6 +14,8 @@
 
 // clang-format on
 
+#include <algorithm>
+
 VoiceWindow::VoiceWindow(Snowflake channel_id)
     : m_main(Gtk::ORIENTATION_VERTICAL)
     , m_controls(Gtk::ORIENTATION_HORIZONTAL)
@@ -187,8 +189,89 @@ VoiceWindow::VoiceWindow(Snowflake channel_id)
     sliders_container->pack_start(*sliders_sliders);
     sliders_labels->pack_start(*Gtk::make_managed<Gtk::Label>("Threshold", Gtk::ALIGN_END));
     sliders_labels->pack_start(*Gtk::make_managed<Gtk::Label>("Gain", Gtk::ALIGN_END));
+    sliders_labels->pack_start(*Gtk::make_managed<Gtk::Label>("Bitrate", Gtk::ALIGN_END));
     sliders_sliders->pack_start(m_vad_param);
     sliders_sliders->pack_start(m_capture_gain);
+
+    // Linear in kbps on purpose: this is a control for a number a person reads,
+    // not for a perceptual curve. 16 to 512 covers everything Opus will do with
+    // two channels at 48 kHz.
+    constexpr static int MIN_KBPS = 16;
+    constexpr static int MAX_KBPS = 512;
+    m_bitrate.set_range(MIN_KBPS, MAX_KBPS);
+    m_bitrate.set_increments(8.0, 32.0);
+    m_bitrate.set_draw_value(false);
+    m_bitrate.set_hexpand(true);
+    m_bitrate.set_tooltip_text(
+        "Opus target bitrate in kbps. 512 is the ceiling for 48 kHz stereo. "
+        "Discord's own clients stop at 64 unless the channel is boosted, and "
+        "the server can still refuse the extra bits - but asking is free.");
+    m_bitrate.set_value(std::clamp(audio.GetBitrate() / 1000, MIN_KBPS, MAX_KBPS));
+    m_bitrate.get_style_context()->add_class("bitrate-scale");
+    m_bitrate_label.set_text(std::to_string(static_cast<int>(m_bitrate.get_value())) + " kbps");
+    m_bitrate_label.set_halign(Gtk::ALIGN_START);
+
+    auto *bitrate_row = Gtk::make_managed<Gtk::HBox>();
+    bitrate_row->pack_start(m_bitrate);
+    bitrate_row->pack_start(m_bitrate_label, false, true, 4);
+    sliders_sliders->pack_start(*bitrate_row);
+
+    // Dragging a scale fires value_changed per pixel. The encoder is told once
+    // the hand stops, and the settings file is written once with it.
+    m_bitrate.signal_value_changed().connect([this, bitrate_row]() {
+        m_pending_kbps = static_cast<int>(m_bitrate.get_value());
+        m_bitrate_label.set_text(std::to_string(m_pending_kbps) + " kbps");
+        if (m_bitrate_debounce.connected()) m_bitrate_debounce.disconnect();
+        m_bitrate_debounce = Glib::signal_timeout().connect([this]() {
+            auto &audio = Abaddon::Get().GetAudio();
+            audio.SetBitrate(m_pending_kbps * 1000);
+            auto &settings = Abaddon::Get().GetSettings();
+            settings.Bitrate = m_pending_kbps * 1000;
+            Abaddon::Get().SaveSettings();
+            return false;
+        }, 250);
+    });
+    (void) bitrate_row;
+
+    m_raw_profile.set_label("Raw: stereo, 512, no gate");
+    m_raw_profile.set_tooltip_text(
+        "One click back to the unfiltered configuration: 512 kbps, two channels, "
+        "no voice activity gate, no denoiser, no mono mix, CELT/music coding.");
+    m_raw_profile.signal_clicked().connect([this]() {
+        auto &audio = Abaddon::Get().GetAudio();
+        auto &settings = Abaddon::Get().GetSettings();
+
+        settings.Bitrate = 512000;
+        settings.VAD = "none";
+        settings.NoiseSuppression = false;
+        settings.MixMono = false;
+
+        audio.SetEncodingApplication(OPUS_APPLICATION_AUDIO);
+        audio.SetSignalHint(OPUS_SIGNAL_MUSIC);
+        audio.SetBitrate(512000);
+        audio.SetVADMethod(AudioManager::VADMethod::None);
+#ifdef WITH_RNNOISE
+        audio.SetSuppressNoise(false);
+#endif
+        audio.SetMixMono(false);
+        Abaddon::Get().SaveSettings();
+
+        m_vad_combo.set_active_id("none");
+        m_noise_suppression.set_active(false);
+        m_mix_mono.set_active(false);
+        m_bitrate.set_value(512);
+        m_bitrate_label.set_text("512 kbps");
+    });
+
+    m_stereo_test.set_label("Stereo test (10s)");
+    m_stereo_test.set_tooltip_text(
+        "Sends half a second of 440 Hz in the left channel, then half a second "
+        "of 660 Hz in the right, five times. Put headphones on at the other end: "
+        "if it moves between ears, stereo is working and the microphone is the "
+        "only mono part left.");
+    m_stereo_test.signal_clicked().connect([this]() {
+        Abaddon::Get().GetAudio().SetTestTone(true);
+    });
 
     auto *combos_container = Gtk::make_managed<Gtk::HBox>();
     auto *combos_labels = Gtk::make_managed<Gtk::VBox>();
@@ -266,6 +349,8 @@ VoiceWindow::VoiceWindow(Snowflake channel_id)
     m_main.pack_start(m_vad_value, false, true);
     m_main.pack_start(*Gtk::make_managed<Gtk::Label>("Input Settings"), false, true);
     m_main.pack_start(*sliders_container, false, true);
+    m_main.pack_start(m_raw_profile, false, true, 2);
+    m_main.pack_start(m_stereo_test, false, true, 2);
     m_main.pack_start(m_scroll);
     m_stage_topic_label.set_ellipsize(Pango::ELLIPSIZE_END);
     m_stage_topic_label.set_halign(Gtk::ALIGN_CENTER);
