@@ -119,6 +119,79 @@ order.
   window's test button and started a tone in a live call. Every coordinate in a
   probe must be derived from a window rect read at that moment.
 
+## The three questions Claude asked the spec to answer
+
+Claude asked for three confirmations before `SPEC.md` is written. All three are
+answered and verified.
+
+### a. The CSS engine and its limits
+
+**GTK 3's own CSS dialect, not web CSS.** There is no `var()`, no `@media`, no
+`@layer`, no `calc()` on colours. Consequences that change the plan:
+
+- A value has to be interpolated at build time or written literally. That is what
+  `themes/build.mjs` already does: it substitutes palette values into one
+  template.
+- Colour tokens, where the sheet wants indirection, are `@define-color`. The
+  stock sheet already consumes `@theme_fg_color` and `@theme_selected_bg_color`
+  from the GTK theme rather than defining them. Defining Ink & Brass's own
+  `@define-color` set is legal and is the closest thing this dialect has to
+  variables.
+- Unsupported declarations are **dropped with a warning, not an error**, and the
+  widget silently falls back to the previous rule. That is exactly how every
+  slider ended up invisible: the rule was absent, nothing failed, and the
+  control painted itself in Adwaita's colours.
+- There is no media query. Every responsive branch is app code reading the
+  window's allocated width, not stylesheet work.
+
+### b. How a setting reaches the stylesheet at runtime
+
+Two runtime hooks already exist and are already used, so the brief's Animations
+and Text size settings are plumbing, not architecture:
+
+- `gtk-enable-animations` is a `Gtk::Settings` property and
+  `src/abaddon.cpp:80` and `:287` already call
+  `Gtk::Settings::get_default()->set_property(...)`. One more property call, no
+  dependency, applies instantly to every widget that animates through GTK.
+  CSS transitions declared in the sheet are not covered by it, so the sheet's
+  transitions take a `-gtk-` toggle of their own via a class on the root window,
+  which the app can add and remove at runtime.
+- Text size already works: `src/abaddon.cpp:392-396` reads
+  `Settings::FontScale` and writes `gtk-xft-dpi` at runtime. The brief's 90-130%
+  maps onto this existing key, so Text size is a control for something already
+  wired.
+- Colours do **not** need to change at runtime. Theme switching already means
+  "apply a different sheet", which is a reload, and `View > Reload CSS` proves a
+  reload path exists.
+
+### c. Whether the running app can produce geometry or computed style
+
+Yes, three ways, and the first is the one the review harness will use:
+
+- `Gtk::Widget::get_allocation()` from inside the app, printed on demand. A
+  debug dump gives every pane's width, height and position for a given window
+  size, which is what a responsive requirement needs as evidence.
+- `PrintWindow` screenshots from outside, already proven on this machine.
+- The window's own `size-allocate` signal, logged when a debug flag is set.
+
+So an `M` (measured) requirement is producible, and a reviewer who cannot see
+pixels can still read the dump.
+
+## Layer order: decided
+
+Claude named the trap and it is real. `apply.ps1` joins two files. The redesign
+needs a third slot.
+
+Decision: **stock, then base, then palette**, and the base is the new default for
+every palette, not only Ink & Brass. The other five get the new structure with
+their own colours, and the contrast tool runs across all of them. No palette is
+marked legacy. This is a numbered requirement in `SPEC.md`, not an accident of
+concat order.
+
+The measure that guards it: **no colour literal may appear in the base layer.**
+A brass hex typed into a base rule looks correct until True Black is applied.
+The contrast tool plus a literal scan enforces it.
+
 ## Conflicts with the brief, resolved
 
 - **Theme system.** The brief assumes themes are tokens. They are a generated
