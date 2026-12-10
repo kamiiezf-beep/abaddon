@@ -17,6 +17,60 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
+/* ----- shared numbers ----- */
+
+// GTK3 has no var(), and the installed sheet is concatenated text, so nothing
+// inside the CSS can be given a name. This block is the name. A number that
+// appears in more than one rule is typed here once and interpolated into the
+// template below; a second literal is a value with two owners, and two owners
+// eventually means two values.
+//
+// Checked by themes/tests/tokens.test.mjs: every token is defined once, appears
+// only through interpolation in the templates, and is actually used.
+
+// The brief's motion tokens. Animations are wired in step 2; the numbers are
+// already the ones that setting will choose between, so the plumbing has
+// nothing left to guess.
+const motion = {
+  hover: 100,   // hover and press. Feedback the eye reads as immediate.
+  fade: 160,    // selection, fades, anything with a start and an end.
+  panel: 220,   // panel and collapse.
+  easing: "cubic-bezier(0.2, 0, 0, 1)",
+};
+
+// Radii. The brief asks for 4-6px on rows and controls; the shared values are
+// named at what the sheets use today, and the component steps retune by editing
+// one line here rather than hunting literals. `knob` is half an 18px slider, and
+// `tile` is a 48px server icon with corners, not a circle.
+const radius = {
+  tight: 4,
+  small: 6,
+  medium: 8,
+  rounded: 10,
+  card: 12,
+  tile: 16,
+  knob: 9,
+};
+
+// Spacing on the 4px grid, with a 2px and a 3px for optical alignment inside a
+// row - the only places the grid is allowed to bend.
+const space = {
+  hair: 2,
+  line: 3,
+  tight: 4,
+  snug: 6,
+  base: 8,
+  room: 10,
+};
+
+// Sizes with more than one caller. A size used once is left literal on purpose:
+// a name with a single caller is a comment, not a token.
+const type = {
+  micro: 11,
+  small: 13,
+  strong: 17,
+};
+
 /* ----- palettes ----- */
 
 const THEMES = {
@@ -110,6 +164,27 @@ const THEMES = {
       scroll: "#857a6a", scrollHover: "#9c9386",
     },
   },
+  // True Black: the same roles, the surfaces pulled to zero so an OLED panel
+  // stops lighting pixels it does not have to. The brief asks for it as a token
+  // override, not a second design - so every hue is Ink & Brass, and the
+  // separator lift is the only value that moves much, because a 1.6:1 edge on
+  // pure black is not an edge.
+  //
+  // The key is an identifier, not the display name: the contrast tool lifts the
+  // palette map with a bare-identifier scanner, so a hyphenated key would be
+  // invisible to the one tool that has to score this palette.
+  ink_black: {
+    title: "True Black",
+    blurb: "Ink & Brass in true black, for OLED",
+    roles: {
+      bg: "#000000", panel: "#050504", raised: "#0b0a09", hover: "#131210",
+      border: "#7a7062", borderSoft: "#171512",
+      text: "#f4efe6", body: "#ddd7cc", muted: "#b6afa3", dim: "#9c9488",
+      accent: "#c9a45c", accentHover: "#d8b672", accentSoft: "#e2c98d", onAccent: "#14100a",
+      online: "#6fb58a", idle: "#d9a441", dnd: "#e5675b",
+      scroll: "#70665a", scrollHover: "#857a6a",
+    },
+  },
 };
 
 /* ----- helpers ----- */
@@ -198,7 +273,7 @@ decoration {
 .channel-list listview {
     background-color: transparent;
     color: ${p.muted};
-    border-radius: 6px;
+    border-radius: ${radius.small}px;
 }
 
 .channel-list row:hover {
@@ -273,8 +348,8 @@ decoration {
 }
 
 .message-container {
-    padding: 2px 8px 2px 8px;
-    border-radius: 6px;
+    padding: ${space.hair}px ${space.base}px ${space.hair}px ${space.base}px;
+    border-radius: ${radius.small}px;
 }
 
 .message-container:hover {
@@ -293,8 +368,8 @@ decoration {
 .message-container-extra {
     color: ${p.muted};
     background-color: ${p.hover};
-    border-radius: 4px;
-    padding: 0 4px 0 4px;
+    border-radius: ${radius.tight}px;
+    padding: 0 ${space.tight}px 0 ${space.tight}px;
 }
 
 .message-text,
@@ -333,7 +408,7 @@ decoration {
 
 .typing-indicator {
     color: ${p.muted};
-    font-size: 11px;
+    font-size: ${type.micro}px;
 }
 
 /* ---- embeds, attachments, reactions ---- */
@@ -342,7 +417,7 @@ decoration {
     background-color: ${p.raised};
     border: 1px solid ${p.border};
     border-left: 3px solid ${p.accent};
-    border-radius: 8px;
+    border-radius: ${radius.medium}px;
 }
 
 .embed-author {
@@ -374,7 +449,7 @@ decoration {
 .message-attachment-box,
 .attachment-container {
     border: 1px solid ${p.border};
-    border-radius: 6px;
+    border-radius: ${radius.small}px;
     background-color: ${p.raised};
     color: ${p.body};
 }
@@ -387,7 +462,7 @@ decoration {
     border: 1px solid ${p.border};
     background-color: ${p.raised};
     color: ${p.muted};
-    border-radius: 8px;
+    border-radius: ${radius.medium}px;
 }
 
 .reaction-box:hover {
@@ -416,7 +491,7 @@ decoration {
 .message-input textview text {
     background-color: ${p.raised};
     color: ${p.text};
-    border-radius: 8px;
+    border-radius: ${radius.medium}px;
 }
 
 .message-input.replying {
@@ -435,7 +510,7 @@ decoration {
 .completer {
     background-color: ${p.panel};
     border: 1px solid ${p.border};
-    border-radius: 8px;
+    border-radius: ${radius.medium}px;
 }
 
 .completer-entry {
@@ -483,7 +558,7 @@ decoration {
 .profile-connection {
     border: 1px solid ${p.border};
     background-color: ${p.raised};
-    border-radius: 8px;
+    border-radius: ${radius.medium}px;
 }
 
 .profile-connection-label,
@@ -502,7 +577,7 @@ decoration {
 .mutual-friend-item,
 .mutual-guild-item {
     background-color: ${p.raised};
-    border-radius: 8px;
+    border-radius: ${radius.medium}px;
 }
 
 .mutual-friend-item-name,
@@ -550,13 +625,13 @@ dialog,
    arrive at the same weight and the reader has to work out which is which. */
 .dialog-title {
     color: ${p.text};
-    font-size: 17px;
+    font-size: ${type.strong}px;
     font-weight: 700;
 }
 
 .dialog-description {
     color: ${p.muted};
-    font-size: 13px;
+    font-size: ${type.small}px;
 }
 
 .dialog-label {
@@ -572,7 +647,7 @@ dropdown {
     background-color: ${p.raised};
     color: ${p.text};
     border: 1px solid ${p.border};
-    border-radius: 8px;
+    border-radius: ${radius.medium}px;
     box-shadow: none;
 }
 
@@ -586,7 +661,7 @@ button {
     background-color: ${p.raised};
     color: ${p.text};
     border: 1px solid ${p.border};
-    border-radius: 8px;
+    border-radius: ${radius.medium}px;
     box-shadow: none;
     text-shadow: none;
 }
@@ -715,7 +790,7 @@ checkbutton:disabled label {
 }
 
 .chat-placeholder-hint {
-    font-size: 13px;
+    font-size: ${type.small}px;
     color: ${p.muted};
 }
 
@@ -723,8 +798,8 @@ checkbutton:disabled label {
    a toolbar button, because there is nothing else on the page competing for the
    eye. */
 .chat-placeholder button {
-    padding: 8px 22px 8px 22px;
-    margin-top: 10px;
+    padding: ${space.base}px 22px ${space.base}px 22px;
+    margin-top: ${space.room}px;
 }
 
 /* ---- voice ---- */
@@ -767,7 +842,7 @@ scrollbar {
 
 scrollbar slider {
     background-color: ${p.scroll};
-    border-radius: 8px;
+    border-radius: ${radius.medium}px;
     border: none;
     min-width: 6px;
     min-height: 6px;
@@ -783,7 +858,7 @@ tooltip {
     background-color: ${p.hover};
     color: ${p.text};
     border: 1px solid ${p.border};
-    border-radius: 6px;
+    border-radius: ${radius.small}px;
 }
 
 separator {
@@ -816,7 +891,7 @@ function premium(p) {
 }
 
 .app-popup {
-    border-radius: 10px;
+    border-radius: ${radius.rounded}px;
     box-shadow: 0 8px 24px 0 rgba(0, 0, 0, 0.45);
 }
 
@@ -828,12 +903,12 @@ function premium(p) {
    the header's square corners do not paint over the window's rounded top edge. */
 headerbar {
     min-height: 40px;
-    padding: 0 6px 0 6px;
-    border-radius: 8px 8px 0 0;
+    padding: 0 ${space.snug}px 0 ${space.snug}px;
+    border-radius: ${radius.medium}px ${radius.medium}px 0 0;
 }
 
 headerbar .title {
-    font-size: 13px;
+    font-size: ${type.small}px;
     font-weight: 600;
     color: ${p.text};
 }
@@ -848,14 +923,14 @@ headerbar button.titlebutton {
     padding: 0;
     margin: 0 1px;
     border: 1px solid transparent;
-    border-radius: 6px;
+    border-radius: ${radius.small}px;
     background-color: transparent;
     background-image: none;
     box-shadow: none;
     color: ${p.muted};
     transition-property: background-color, border-color, color;
-    transition-duration: 120ms;
-    transition-timing-function: ease-out;
+    transition-duration: ${motion.hover}ms;
+    transition-timing-function: ${motion.easing};
 }
 
 headerbar button.titlebutton:hover {
@@ -887,11 +962,11 @@ headerbar menubar {
 }
 
 headerbar menubar > menuitem {
-    padding: 2px 9px 2px 9px;
-    border-radius: 6px;
+    padding: ${space.hair}px 9px ${space.hair}px 9px;
+    border-radius: ${radius.small}px;
     transition-property: background-color, color;
-    transition-duration: 120ms;
-    transition-timing-function: ease-out;
+    transition-duration: ${motion.hover}ms;
+    transition-timing-function: ${motion.easing};
 }
 
 headerbar menubar > menuitem:hover {
@@ -904,21 +979,21 @@ headerbar menubar > menuitem:hover {
    smaller and leaves a visible square edge on a near-black window. */
 window.csd decoration,
 decoration {
-    border-radius: 8px;
+    border-radius: ${radius.medium}px;
 }
 
 /* ---- channel list: tighter rows, rounded selection ---- */
 
 .channel-list {
-    padding: 4px 6px 4px 6px;
+    padding: ${space.tight}px ${space.snug}px ${space.tight}px ${space.snug}px;
 }
 
 .channel-list row {
-    padding: 2px 6px 2px 6px;
-    border-radius: 7px;
+    padding: ${space.hair}px ${space.snug}px ${space.hair}px ${space.snug}px;
+    border-radius: ${radius.small}px;
     transition-property: background-color, color, border-color, box-shadow;
-    transition-duration: 130ms;
-    transition-timing-function: ease-out;
+    transition-duration: ${motion.fade}ms;
+    transition-timing-function: ${motion.easing};
 }
 
 .channel-list row:hover {
@@ -935,7 +1010,7 @@ decoration {
 }
 
 .channel-topic {
-    font-size: 11px;
+    font-size: ${type.micro}px;
 }
 
 .channel-tab-switcher {
@@ -945,11 +1020,11 @@ decoration {
 /* ---- messages: minimal, more air, quiet metadata ---- */
 
 .message-container {
-    padding: 3px 10px 3px 10px;
-    border-radius: 8px;
+    padding: ${space.line}px ${space.room}px ${space.line}px ${space.room}px;
+    border-radius: ${radius.medium}px;
     transition-property: background-color;
-    transition-duration: 110ms;
-    transition-timing-function: ease-out;
+    transition-duration: ${motion.hover}ms;
+    transition-timing-function: ${motion.easing};
 }
 
 .message-container-author {
@@ -962,21 +1037,21 @@ decoration {
    "dim" at full opacity now, so the value the table proves is the value GTK
    paints, and hover no longer changes how legible it is. */
 .message-container-timestamp {
-    font-size: 11px;
+    font-size: ${type.micro}px;
     transition-property: color;
-    transition-duration: 110ms;
-    transition-timing-function: ease-out;
+    transition-duration: ${motion.hover}ms;
+    transition-timing-function: ${motion.easing};
 }
 
 .message-container-extra {
     font-size: 10px;
     padding: 0 5px 0 5px;
-    border-radius: 4px;
+    border-radius: ${radius.tight}px;
 }
 
 .message-reply {
-    padding-left: 8px;
-    border-radius: 4px;
+    padding-left: ${space.base}px;
+    border-radius: ${radius.tight}px;
 }
 
 .message-text,
@@ -985,28 +1060,28 @@ decoration {
 }
 
 .typing-indicator {
-    padding-left: 10px;
+    padding-left: ${space.room}px;
 }
 
 /* ---- embeds, attachments, reactions ---- */
 
 .embed {
-    padding: 8px 10px 8px 10px;
-    border-radius: 10px;
+    padding: ${space.base}px ${space.room}px ${space.base}px ${space.room}px;
+    border-radius: ${radius.rounded}px;
 }
 
 .message-attachment-box,
 .attachment-container {
-    border-radius: 10px;
-    padding: 2px;
+    border-radius: ${radius.rounded}px;
+    padding: ${space.hair}px;
 }
 
 .reaction-box {
-    padding: 1px 8px 1px 8px;
-    border-radius: 12px;
+    padding: 1px ${space.base}px 1px ${space.base}px;
+    border-radius: ${radius.card}px;
     transition-property: background-color, border-color, color;
-    transition-duration: 130ms;
-    transition-timing-function: ease-out;
+    transition-duration: ${motion.fade}ms;
+    transition-timing-function: ${motion.easing};
 }
 
 .reaction-box:hover {
@@ -1017,13 +1092,13 @@ decoration {
 /* ---- composer ---- */
 
 .message-input {
-    padding: 6px 10px 8px 10px;
+    padding: ${space.snug}px ${space.room}px ${space.base}px ${space.room}px;
 }
 
 .message-input textview,
 .message-input textview text {
-    border-radius: 12px;
-    padding: 6px 10px 6px 10px;
+    border-radius: ${radius.card}px;
+    padding: ${space.snug}px ${space.room}px ${space.snug}px ${space.room}px;
 }
 
 .message-input textview:focus {
@@ -1032,32 +1107,32 @@ decoration {
 
 .message-input-browse-icon,
 .with-browse-icon image {
-    padding: 4px;
-    border-radius: 6px;
+    padding: ${space.tight}px;
+    border-radius: ${radius.small}px;
     transition-property: background-color, color;
-    transition-duration: 130ms;
-    transition-timing-function: ease-out;
+    transition-duration: ${motion.fade}ms;
+    transition-timing-function: ${motion.easing};
 }
 
 /* ---- controls ---- */
 
 button {
-    padding: 4px 10px 4px 10px;
-    border-radius: 8px;
+    padding: ${space.tight}px ${space.room}px ${space.tight}px ${space.room}px;
+    border-radius: ${radius.medium}px;
     transition-property: background-color, color, border-color, box-shadow;
-    transition-duration: 130ms;
-    transition-timing-function: ease-out;
+    transition-duration: ${motion.fade}ms;
+    transition-timing-function: ${motion.easing};
 }
 
 entry,
 spinbutton,
 combobox,
 dropdown {
-    padding: 3px 8px 3px 8px;
-    border-radius: 8px;
+    padding: ${space.line}px ${space.base}px ${space.line}px ${space.base}px;
+    border-radius: ${radius.medium}px;
     transition-property: background-color, color, border-color, box-shadow;
-    transition-duration: 130ms;
-    transition-timing-function: ease-out;
+    transition-duration: ${motion.fade}ms;
+    transition-timing-function: ${motion.easing};
 }
 
 entry:focus {
@@ -1109,47 +1184,47 @@ radiobutton:focus radio {
 }
 
 .completer {
-    border-radius: 10px;
-    padding: 4px;
+    border-radius: ${radius.rounded}px;
+    padding: ${space.tight}px;
 }
 
 .completer-entry {
-    border-radius: 6px;
-    padding: 2px 6px 2px 6px;
+    border-radius: ${radius.small}px;
+    padding: ${space.hair}px ${space.snug}px ${space.hair}px ${space.snug}px;
     transition-property: background-color, color;
-    transition-duration: 110ms;
-    transition-timing-function: ease-out;
+    transition-duration: ${motion.hover}ms;
+    transition-timing-function: ${motion.easing};
 }
 
 /* ---- profiles ---- */
 
 .profile-connection {
-    border-radius: 10px;
-    padding: 6px 8px 6px 8px;
+    border-radius: ${radius.rounded}px;
+    padding: ${space.snug}px ${space.base}px ${space.snug}px ${space.base}px;
 }
 
 .mutual-friend-item,
 .mutual-guild-item {
-    border-radius: 10px;
-    padding: 4px 6px 4px 6px;
+    border-radius: ${radius.rounded}px;
+    padding: ${space.tight}px ${space.snug}px ${space.tight}px ${space.snug}px;
     transition-property: background-color;
-    transition-duration: 130ms;
-    transition-timing-function: ease-out;
+    transition-duration: ${motion.fade}ms;
+    transition-timing-function: ${motion.easing};
 }
 
 /* ---- voice ---- */
 
 .voice-info {
     border-top: 1px solid ${p.borderSoft};
-    padding: 4px 10px 4px 10px;
+    padding: ${space.tight}px ${space.room}px ${space.tight}px ${space.room}px;
 }
 
 .voice-info-disconnect-image {
-    padding: 4px;
-    border-radius: 6px;
+    padding: ${space.tight}px;
+    border-radius: ${radius.small}px;
     transition-property: background-color, color;
-    transition-duration: 130ms;
-    transition-timing-function: ease-out;
+    transition-duration: ${motion.fade}ms;
+    transition-timing-function: ${motion.easing};
 }
 
 /* ---- paned dividers ---- */
@@ -1203,14 +1278,14 @@ scrollbar button {
 }
 
 scrollbar slider {
-    border-radius: 4px;
+    border-radius: ${radius.tight}px;
     min-width: 4px;
     min-height: 28px;
-    margin: 3px;
+    margin: ${space.line}px;
     background-color: ${p.scroll};
     transition-property: background-color;
-    transition-duration: 140ms;
-    transition-timing-function: ease-out;
+    transition-duration: ${motion.hover}ms;
+    transition-timing-function: ${motion.easing};
 }
 
 scrollbar slider:hover {
@@ -1234,7 +1309,7 @@ scrollbar slider:hover {
     border: none;
     min-width: 4px;
     min-height: 28px;
-    margin: 3px;
+    margin: ${space.line}px;
 }
 
 .guild-list-scroll > scrollbar {
@@ -1251,8 +1326,8 @@ scrollbar.horizontal slider {
 /* ---- tooltips ---- */
 
 tooltip {
-    border-radius: 8px;
-    padding: 4px 8px 4px 8px;
+    border-radius: ${radius.medium}px;
+    padding: ${space.tight}px ${space.base}px ${space.tight}px ${space.base}px;
     box-shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.45);
 }
 
@@ -1262,8 +1337,8 @@ menu,
 popover {
     background-color: ${p.panel};
     border: 1px solid ${p.border};
-    border-radius: 10px;
-    padding: 4px;
+    border-radius: ${radius.rounded}px;
+    padding: ${space.tight}px;
     box-shadow: 0 8px 24px 0 rgba(0, 0, 0, 0.45);
 }
 
@@ -1283,12 +1358,12 @@ menubar {
 }
 
 menuitem {
-    border-radius: 6px;
-    padding: 3px 10px 3px 10px;
+    border-radius: ${radius.small}px;
+    padding: ${space.line}px ${space.room}px ${space.line}px ${space.room}px;
     color: ${p.body};
     transition-property: background-color, color;
-    transition-duration: 110ms;
-    transition-timing-function: ease-out;
+    transition-duration: ${motion.hover}ms;
+    transition-timing-function: ${motion.easing};
 }
 
 menuitem:hover {
@@ -1318,7 +1393,7 @@ menuitem check,
 menuitem radio {
     min-width: 15px;
     min-height: 15px;
-    margin-right: 8px;
+    margin-right: ${space.base}px;
     border: 1px solid ${p.border};
     border-radius: 3px;
     background-color: transparent;
@@ -1360,7 +1435,7 @@ menu {
    nothing at all. A divider is structure, not decoration, so it is drawn at a
    fraction of the text colour instead and reads on every palette. */
 menu separator {
-    margin: 4px 8px 4px 8px;
+    margin: ${space.tight}px ${space.base}px ${space.tight}px ${space.base}px;
     min-height: 1px;
     background-color: ${tint(p.text, "0.18")};
 }
@@ -1376,11 +1451,11 @@ popover > box {
    paragraph. The composer is one rounded field holding a text entry, and a
    second border inside it reads as a box in a box. */
 .member-list row {
-    padding: 3px 8px 3px 8px;
-    border-radius: 6px;
+    padding: ${space.line}px ${space.base}px ${space.line}px ${space.base}px;
+    border-radius: ${radius.small}px;
     transition-property: background-color, color;
-    transition-duration: 130ms;
-    transition-timing-function: ease-out;
+    transition-duration: ${motion.fade}ms;
+    transition-timing-function: ${motion.easing};
 }
 
 .member-list row:hover {
@@ -1394,7 +1469,7 @@ popover > box {
     background-image: none;
     border: none;
     box-shadow: none;
-    padding: 4px 2px 4px 2px;
+    padding: ${space.tight}px ${space.hair}px ${space.tight}px ${space.hair}px;
 }
 
 /* ---- controls: switch, check, radio ---- */
@@ -1406,14 +1481,14 @@ popover > box {
 switch {
     background-color: ${p.raised};
     border: 1px solid ${p.border};
-    border-radius: 12px;
+    border-radius: ${radius.card}px;
     min-width: 40px;
     min-height: 22px;
     padding: 0;
     color: transparent;
     transition-property: background-color, border-color;
-    transition-duration: 130ms;
-    transition-timing-function: ease-out;
+    transition-duration: ${motion.fade}ms;
+    transition-timing-function: ${motion.easing};
 }
 
 switch:checked {
@@ -1424,13 +1499,14 @@ switch:checked {
 switch slider {
     background-color: ${p.dim};
     border: none;
-    border-radius: 9px;
+    border-radius: ${radius.knob}px;
     min-width: 18px;
     min-height: 18px;
     margin: 1px;
     box-shadow: none;
     transition-property: background-color;
-    transition-duration: 130ms;
+    transition-duration: ${motion.fade}ms;
+    transition-timing-function: ${motion.easing};
 }
 
 switch:checked slider {
@@ -1449,15 +1525,16 @@ radiobutton radio {
     min-height: 15px;
     margin-right: 7px;
     transition-property: background-color, border-color;
-    transition-duration: 130ms;
+    transition-duration: ${motion.fade}ms;
+    transition-timing-function: ${motion.easing};
 }
 
 checkbutton check {
-    border-radius: 4px;
+    border-radius: ${radius.tight}px;
 }
 
 radiobutton radio {
-    border-radius: 8px;
+    border-radius: ${radius.medium}px;
 }
 
 checkbutton:hover check,
@@ -1506,7 +1583,7 @@ scale trough {
     min-width: 6px;
     padding: 0;
     border: 1px solid ${p.border};
-    border-radius: 4px;
+    border-radius: ${radius.tight}px;
     background-color: ${p.raised};
     background-image: none;
     box-shadow: none;
@@ -1516,7 +1593,7 @@ scale trough {
    champagne line ending in a bright handle, so its position is legible from
    across the room rather than by comparing two greys. */
 scale trough highlight {
-    border-radius: 4px;
+    border-radius: ${radius.tight}px;
     background-color: ${p.accent};
     background-image: none;
     box-shadow: none;
@@ -1525,15 +1602,15 @@ scale trough highlight {
 scale slider {
     min-width: 16px;
     min-height: 16px;
-    margin: -6px;
+    margin: -${space.snug}px;
     border: 1px solid ${p.accentHover};
-    border-radius: 9px;
+    border-radius: ${radius.knob}px;
     background-color: ${p.accentSoft};
     background-image: none;
     box-shadow: none;
     transition-property: background-color, border-color;
-    transition-duration: 120ms;
-    transition-timing-function: ease-out;
+    transition-duration: ${motion.hover}ms;
+    transition-timing-function: ${motion.easing};
 }
 
 scale slider:hover {
@@ -1562,7 +1639,7 @@ scale:disabled slider {
 
 scale value {
     color: ${p.text};
-    font-size: 11px;
+    font-size: ${type.micro}px;
     font-weight: 600;
 }
 
@@ -1590,7 +1667,7 @@ scale marks {
 
 .stylebook-section {
     color: ${p.muted};
-    font-size: 11px;
+    font-size: ${type.micro}px;
     font-weight: 700;
 }
 
@@ -1601,7 +1678,7 @@ scale marks {
 }
 
 .stylebook-heading {
-    font-size: 17px;
+    font-size: ${type.strong}px;
     font-weight: 600;
     color: ${p.text};
 }
@@ -1612,15 +1689,15 @@ scale marks {
 }
 
 .stylebook-muted {
-    font-size: 13px;
+    font-size: ${type.small}px;
     color: ${p.muted};
 }
 
 .stylebook-caption {
-    font-size: 11px;
+    font-size: ${type.micro}px;
     font-weight: 600;
     color: ${p.muted};
-    padding: 8px 4px 6px 4px;
+    padding: ${space.base}px ${space.tight}px ${space.snug}px ${space.tight}px;
 }
 
 .stylebook-avatar {
@@ -1640,7 +1717,7 @@ scale marks {
 .stylebook-rail-disc {
     background-color: ${p.raised};
     border: 1px solid ${p.border};
-    border-radius: 16px;
+    border-radius: ${radius.tile}px;
     min-width: 46px;
     min-height: 46px;
 }
@@ -1664,16 +1741,16 @@ scale marks {
    subtract padding before allocating its own child. A margin on the image is
    honoured, and lands the glyph at 76..107, dead centre under the tiles. */
 .classic-guild-list-dm {
-    margin: 3px 0 3px 0;
+    margin: ${space.line}px 0 ${space.line}px 0;
     color: ${p.muted};
-    border-radius: 16px;
+    border-radius: ${radius.tile}px;
     transition-property: background-color, color;
-    transition-duration: 130ms;
-    transition-timing-function: ease-out;
+    transition-duration: ${motion.fade}ms;
+    transition-timing-function: ${motion.easing};
 }
 
 .classic-guild-list-dm image {
-    margin-left: 10px;
+    margin-left: ${space.room}px;
 }
 
 .classic-guild-list-dm:hover {
@@ -1685,7 +1762,7 @@ scale marks {
    16px radius read as one continuous blob rather than as separate servers. */
 .classic-guild-list-guild,
 .classic-guild-list-folder {
-    margin: 3px 0 3px 0;
+    margin: ${space.line}px 0 ${space.line}px 0;
 }
 `;
 }

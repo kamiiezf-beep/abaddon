@@ -90,7 +90,7 @@ tokens and not the sheet.
 
 ### REQ-TOKENS-1b  [X]  every palette passes contrast, later and on its own step
 
-- **Statement:** all eight palettes - the six existing plus `ink` and `ink-black`
+- **Statement:** all eight palettes - the six existing plus `ink` and `ink_black`
   - pass the same gates.
 - **Decide by:** `node .redesign/tools/contrast.mjs`, exit code.
 - **Pass means:** exit 0, and the table's worst text ratio is printed.
@@ -109,9 +109,11 @@ tokens and not the sheet.
   duration, radii, row heights - is written once as a named const at the top of
   `themes/build.mjs` and interpolated into the template, and the number of
   literal occurrences of that value elsewhere in the template does not grow.
-- **Decide by:** grep the template body for each value, plus
-  `node themes/build.mjs` followed by `git status --porcelain` (empty means the
-  committed sheets match the generator).
+- **Decide by:** `node themes/tests/tokens.test.mjs`, which walks the generator
+  for each token's definition site, for a literal of that value in the property
+  the token governs, and for a token nothing reads; plus `node themes/build.mjs`
+  followed by `git status --porcelain` (empty means the committed sheets match
+  the generator).
 - **Pass means:** each value has exactly one definition site, and regeneration
   produces no diff.
 - **Fails if:** a value is typed literally in a template rule that a const

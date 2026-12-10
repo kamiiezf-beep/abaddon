@@ -12,7 +12,7 @@
 // The rest is the same set of parse-safety checks the generated sheets get,
 // because this file is concatenated into the live sheet too.
 
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -140,6 +140,40 @@ const themeMark = apply.indexOf("/* layer 3: palette");
 ok("apply.ps1 lays out stock, then base, then palette",
   stockMark >= 0 && baseMark > stockMark && themeMark > baseMark,
   `stock at ${stockMark}, base at ${baseMark}, palette at ${themeMark}`);
+
+/* ----- no dead base rule ----- */
+
+// The base layer is written second and the palette third, so any property the
+// base layer sets on a selector the palette also sets is silently replaced.
+// That is not a style preference, it is a rule that cannot be observed: it
+// looks correct in the file and never reaches the screen.
+function declarations(text) {
+  const stripped = text.replace(/\/\*[\s\S]*?\*\//g, "");
+  const found = new Map();
+  for (const block of stripped.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selectors = block[1].split(",").map((part) => part.trim().replace(/\s+/g, " ")).filter(Boolean);
+    const properties = [...block[2].matchAll(/(^|;)\s*([a-z-]+)\s*:/g)].map((m) => m[2]);
+    for (const selector of selectors) {
+      if (!found.has(selector)) found.set(selector, new Set());
+      for (const property of properties) found.get(selector).add(property);
+    }
+  }
+  return found;
+}
+
+const baseRules = declarations(sheet);
+const shadows = [];
+for (const palette of readdirSync(themeDir).filter((name) => name.endsWith(".css") && name !== "base.css")) {
+  const paletteRules = declarations(readFileSync(join(themeDir, palette), "utf8"));
+  for (const [selector, properties] of baseRules) {
+    const later = paletteRules.get(selector);
+    if (!later) continue;
+    for (const property of properties) {
+      if (later.has(property)) shadows.push(`${palette}: ${selector} { ${property} }`);
+    }
+  }
+}
+ok("no base rule is replaced by a palette", shadows.length === 0, [...new Set(shadows)].join("\n       "));
 
 console.log(`\nchecks: ${checks}   failures: ${failures}`);
 process.exit(failures ? 1 : 0);

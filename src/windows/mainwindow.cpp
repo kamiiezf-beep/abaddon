@@ -31,6 +31,12 @@ bool PointIsReachable(int x, int y) {
     return false;
 }
 
+// The smallest window the three-pane layout is designed to survive. Named here in
+// content pixels - the title strip is added on top of this - and referenced by
+// REQ-LAYOUT-1, step 7's geometry dump and the layout suite.
+constexpr int k_min_width = 520;
+constexpr int k_min_height = 400;
+
 } // namespace
 
 MainWindow::MainWindow()
@@ -44,6 +50,11 @@ MainWindow::MainWindow()
     // added on top, and 800 here was 843 on screen, which does not fit a 768px
     // display.
     set_default_size(1200, 690);
+    // The floor the layout is designed against. Below this the three panes stop
+    // being three panes: the member list has no width left to be a column and the
+    // channel list does not fit its own rows. REQ-LAYOUT-1 and step 7's geometry
+    // dump both refer to this number, so it lives here once.
+    set_size_request(k_min_width, k_min_height);
     RestoreGeometry();
     get_style_context()->add_class("app-window");
     ApplyDarkTitlebar(*this);

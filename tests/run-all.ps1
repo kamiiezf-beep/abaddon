@@ -50,6 +50,7 @@ Invoke-Step "voice"            $node @("tests/voice.test.mjs")
 Invoke-Step "startup"          $node @("tests/startup.test.mjs")
 Invoke-Step "packaging"        $node @("tests/packaging.test.mjs")
 Invoke-Step "themes"           $node @("themes/tests/theme.test.mjs")
+Invoke-Step "design tokens"    $node @("themes/tests/tokens.test.mjs")
 Invoke-Step "base layer"       $node @("themes/tests/base.test.mjs")
 Invoke-Step "theme cascade"    $node @("themes/tests/cascade.test.mjs")
 

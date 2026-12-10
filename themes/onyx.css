@@ -712,8 +712,8 @@ headerbar button.titlebutton {
     box-shadow: none;
     color: #8a8a94;
     transition-property: background-color, border-color, color;
-    transition-duration: 120ms;
-    transition-timing-function: ease-out;
+    transition-duration: 100ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 headerbar button.titlebutton:hover {
@@ -748,8 +748,8 @@ headerbar menubar > menuitem {
     padding: 2px 9px 2px 9px;
     border-radius: 6px;
     transition-property: background-color, color;
-    transition-duration: 120ms;
-    transition-timing-function: ease-out;
+    transition-duration: 100ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 headerbar menubar > menuitem:hover {
@@ -773,10 +773,10 @@ decoration {
 
 .channel-list row {
     padding: 2px 6px 2px 6px;
-    border-radius: 7px;
+    border-radius: 6px;
     transition-property: background-color, color, border-color, box-shadow;
-    transition-duration: 130ms;
-    transition-timing-function: ease-out;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 .channel-list row:hover {
@@ -806,8 +806,8 @@ decoration {
     padding: 3px 10px 3px 10px;
     border-radius: 8px;
     transition-property: background-color;
-    transition-duration: 110ms;
-    transition-timing-function: ease-out;
+    transition-duration: 100ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 .message-container-author {
@@ -822,8 +822,8 @@ decoration {
 .message-container-timestamp {
     font-size: 11px;
     transition-property: color;
-    transition-duration: 110ms;
-    transition-timing-function: ease-out;
+    transition-duration: 100ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 .message-container-extra {
@@ -863,8 +863,8 @@ decoration {
     padding: 1px 8px 1px 8px;
     border-radius: 12px;
     transition-property: background-color, border-color, color;
-    transition-duration: 130ms;
-    transition-timing-function: ease-out;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 .reaction-box:hover {
@@ -893,8 +893,8 @@ decoration {
     padding: 4px;
     border-radius: 6px;
     transition-property: background-color, color;
-    transition-duration: 130ms;
-    transition-timing-function: ease-out;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 /* ---- controls ---- */
@@ -903,8 +903,8 @@ button {
     padding: 4px 10px 4px 10px;
     border-radius: 8px;
     transition-property: background-color, color, border-color, box-shadow;
-    transition-duration: 130ms;
-    transition-timing-function: ease-out;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 entry,
@@ -914,8 +914,8 @@ dropdown {
     padding: 3px 8px 3px 8px;
     border-radius: 8px;
     transition-property: background-color, color, border-color, box-shadow;
-    transition-duration: 130ms;
-    transition-timing-function: ease-out;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 entry:focus {
@@ -975,8 +975,8 @@ radiobutton:focus radio {
     border-radius: 6px;
     padding: 2px 6px 2px 6px;
     transition-property: background-color, color;
-    transition-duration: 110ms;
-    transition-timing-function: ease-out;
+    transition-duration: 100ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 /* ---- profiles ---- */
@@ -991,8 +991,8 @@ radiobutton:focus radio {
     border-radius: 10px;
     padding: 4px 6px 4px 6px;
     transition-property: background-color;
-    transition-duration: 130ms;
-    transition-timing-function: ease-out;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 /* ---- voice ---- */
@@ -1006,8 +1006,8 @@ radiobutton:focus radio {
     padding: 4px;
     border-radius: 6px;
     transition-property: background-color, color;
-    transition-duration: 130ms;
-    transition-timing-function: ease-out;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 /* ---- paned dividers ---- */
@@ -1067,8 +1067,8 @@ scrollbar slider {
     margin: 3px;
     background-color: #232329;
     transition-property: background-color;
-    transition-duration: 140ms;
-    transition-timing-function: ease-out;
+    transition-duration: 100ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 scrollbar slider:hover {
@@ -1145,8 +1145,8 @@ menuitem {
     padding: 3px 10px 3px 10px;
     color: #c9c9d1;
     transition-property: background-color, color;
-    transition-duration: 110ms;
-    transition-timing-function: ease-out;
+    transition-duration: 100ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 menuitem:hover {
@@ -1237,8 +1237,8 @@ popover > box {
     padding: 3px 8px 3px 8px;
     border-radius: 6px;
     transition-property: background-color, color;
-    transition-duration: 130ms;
-    transition-timing-function: ease-out;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 .member-list row:hover {
@@ -1270,8 +1270,8 @@ switch {
     padding: 0;
     color: transparent;
     transition-property: background-color, border-color;
-    transition-duration: 130ms;
-    transition-timing-function: ease-out;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 switch:checked {
@@ -1288,7 +1288,8 @@ switch slider {
     margin: 1px;
     box-shadow: none;
     transition-property: background-color;
-    transition-duration: 130ms;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 switch:checked slider {
@@ -1307,7 +1308,8 @@ radiobutton radio {
     min-height: 15px;
     margin-right: 7px;
     transition-property: background-color, border-color;
-    transition-duration: 130ms;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 checkbutton check {
@@ -1390,8 +1392,8 @@ scale slider {
     background-image: none;
     box-shadow: none;
     transition-property: background-color, border-color;
-    transition-duration: 120ms;
-    transition-timing-function: ease-out;
+    transition-duration: 100ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 scale slider:hover {
@@ -1526,8 +1528,8 @@ scale marks {
     color: #8a8a94;
     border-radius: 16px;
     transition-property: background-color, color;
-    transition-duration: 130ms;
-    transition-timing-function: ease-out;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 .classic-guild-list-dm image {

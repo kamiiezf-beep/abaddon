@@ -23,17 +23,13 @@
 /* ---- message rhythm ---- */
 
 /* The brief's chat body: 1.45 line height. Stock sets none, so this is the
-   first line-height the message column has ever had. */
+   first line-height the message column has ever had. The palette generator
+   does not touch line-height, which is why this rule survives the cascade -
+   a base declaration the palette also sets is dead, and themes/tests/base
+   .test.mjs fails on one. */
 .message-text,
 .message-text text {
     line-height: 1.45;
-}
-
-/* Stock pads a row 2px vertically. One more pixel on the 4px grid gives the
-   grouped rows room to breathe without changing the 8px between-group margin
-   that stock already sets. */
-.message-container {
-    padding: 3px 8px 3px 8px;
 }
 
 /* Timestamps sit in a column beside the author. Proportional digits make that

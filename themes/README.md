@@ -1,6 +1,6 @@
 # Abaddon themes
 
-Seven palettes for [Abaddon](https://github.com/uowuo/abaddon), the lightweight
+Eight palettes for [Abaddon](https://github.com/uowuo/abaddon), the lightweight
 Discord client, composed from a stock sheet, one structural base layer and one
 generated palette. The palettes are **overrides only** — colour, shape and
 spacing, never layout. Every sheet carries the same premium layer: corner radii,
@@ -10,6 +10,7 @@ the palette.
 | Theme | Look |
 | --- | --- |
 | `ink.css` | Warm graphite `#0E0D0C` with a muted brass `#C9A45C` accent — Ink & Brass |
+| `ink_black.css` | The same roles on true black `#000000` — Ink & Brass, True Black |
 | `onyx.css` | True black `#000000` with a champagne `#E8C87A` accent — the premium sheet |
 | `slate.css` | Dark graphite surfaces, violet `#7C5CFF` accent |
 | `abyss.css` | True black `#000000` for OLED, teal `#35D0BA` accent |
@@ -17,7 +18,7 @@ the palette.
 | `mocha.css` | Catppuccin Mocha `#1E1E2E`, mauve `#CBA6F7` accent |
 | `gruvbox.css` | Warm retro `#282828`, amber `#D79921` accent |
 
-Every palette styles the same 220 rules, so switching between them changes the
+Every palette styles the same 219 rules, so switching between them changes the
 palette and nothing else. Ink & Brass is the first palette measured against
 WCAG at every text and UI boundary; it passes all 42 gated pairs.
 
@@ -105,7 +106,7 @@ anything real:
 pwsh themes/tests/apply.test.ps1
 ```
 
-53 checks. All seven palettes install with the stock sheet verbatim and first,
+84 checks. All eight palettes install with the stock sheet verbatim and first,
 then the base layer, then the palette. No BOM, balanced braces, palette
 appended last. The backup is taken once and a re-install does not overwrite it —
 otherwise `-Revert` would restore a theme. `-Revert` comes back byte-identical
@@ -124,12 +125,23 @@ every sheet is regenerated with identical coverage.
 node themes\build.mjs
 node themes\tests\theme.test.mjs
 node themes\tests\base.test.mjs
+node themes\tests\tokens.test.mjs
 ```
 
 `base.test.mjs` guards the layer that sits between the stock sheet and the
-palette: ASCII, BOM-free, brace-balanced, no fixed width or height, and **no
-colour literal of any kind**. The base layer loads under every palette, so one
-brass hex typed into it is a bug that only shows up in the second palette.
+palette: ASCII, BOM-free, brace-balanced, no fixed width or height, **no
+colour literal of any kind**, and no declaration that a palette later replaces.
+The last one is the quiet killer: a base rule the palette also sets is silently
+overwritten, so it reads as correct in the file and never reaches the screen.
+
+`tokens.test.mjs` guards the number block at the top of `build.mjs`. GTK3 has no
+`var()` and the installed sheet is concatenated text, so a value cannot be named
+inside the CSS — the generator is the only place a name can live. Motion, radii,
+spacing and type are consts there, interpolated into the template; the suite
+fails if the number a token defines is typed literally in the property it
+governs, or if a token is declared and never read. Motion comes from the brief:
+100ms hover and press, 160ms selection and fades, `cubic-bezier(0.2, 0, 0, 1)`.
+220ms is declared for panel and collapse and lands in step 6.
 
 You do not need Node to *install* a theme — the generated sheets are committed.
 Node is only for changing one.
