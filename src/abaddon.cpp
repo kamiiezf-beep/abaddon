@@ -324,7 +324,25 @@ int Abaddon::StartGTK() {
 #endif
 
     if (!m_settings.IsValid()) {
-        ConfirmDialog::ShowMessage(*m_main_window, "Settings", "The settings file could not be opened!");
+        // The file exists and was read, but GKeyFile rejected all of it. Rather
+        // than dropping the reader into defaults with no explanation, name the
+        // file and say what that means.
+        ConfirmDialog::ShowMessage(*m_main_window, "Settings",
+                                   "The settings file could not be read, so this session is using the built-in defaults. Nothing has been changed on disk.\n\n" + Platform::FindConfigFile());
+    } else if (!m_settings.GetIgnoredLines().empty()) {
+        // Repaired, not rejected: one unreadable line used to cost every setting
+        // in the file. The rest was kept, and the reader is told which lines went.
+        const auto &ignored = m_settings.GetIgnoredLines();
+        std::string detail;
+        for (const auto &line : ignored) {
+            detail += "\n" + line;
+        }
+
+        // Counted, not templated: the commonest case by far is one stray line, and
+        // "1 line(s)" reads like a placeholder nobody finished.
+        const std::string count = ignored.size() == 1 ? "1 line" : std::to_string(ignored.size()) + " lines";
+        ConfirmDialog::ShowMessage(*m_main_window, "Settings",
+                                   "The settings file had " + count + " this build could not read, so " + (ignored.size() == 1 ? "it was" : "they were") + " ignored. Every other setting was kept." + detail);
     }
 
     if (!m_emojis.Load()) {
@@ -1432,6 +1450,15 @@ void Abaddon::ReportCSSFailure(const std::string &detail) {
     // the first dialog was open: three visible windows, two of them identical.
     // Later failures are still logged; the reader is already being told.
     if (m_css_reporting) return;
+
+    // Nothing on screen yet means this is the startup load, which runs before the
+    // window is shown. A modal there arrives parentless in the top-left corner of
+    // the desktop, ahead of the window it is about, and blocks the window from
+    // ever appearing until it is dismissed - framed by pointing `css` at a sheet
+    // that does not exist: one "Stylesheet" box at 78,78 over a desktop with no
+    // Abaddon behind it. The log line still records it, and File > Reload CSS
+    // reports interactively once the window is up.
+    if (!m_main_window->get_visible()) return;
 
     m_css_reporting = true;
     ConfirmDialog::ShowMessage(*m_main_window, "Stylesheet",

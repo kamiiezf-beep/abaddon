@@ -26,11 +26,60 @@ SettingsManager::SettingsManager(const std::string &filename)
         m_ok = m_file.load_from_file(m_filename, Glib::KEY_FILE_KEEP_COMMENTS);
     } catch (const Glib::Error &e) {
         spdlog::get("ui")->error("Error opening settings KeyFile: {}", e.what().c_str());
-        m_ok = false;
+
+        // GKeyFile takes the whole file or none of it. One line that is not a key
+        // and value, a group or a comment makes load_from_file fail, and every
+        // setting in the file - window size, chosen sheet, the lot - is silently
+        // replaced by defaults for the rest of the session, behind a dialog that
+        // says only "The settings file could not be opened!". Framed by adding
+        // "this is not a key value pair" to a real ini: the window opened at the
+        // default size with the default theme and no explanation of either.
+        //
+        // A line this parser cannot read is not a reason to throw away the lines
+        // it can. The file is re-read, keeping groups, comments, blank lines and
+        // anything shaped like key=value, and dropping the rest - remembered, so
+        // the window can name what was skipped instead of shrugging.
+        m_ok = RepairFile();
     }
 
     DefineSettings();
     if (m_ok) ReadSettings();
+}
+
+bool SettingsManager::RepairFile() {
+    std::ifstream in(m_filename);
+    if (!in) return false;
+
+    std::string rebuilt;
+    std::string line;
+    int number = 0;
+    while (std::getline(in, line)) {
+        ++number;
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+
+        const auto first = line.find_first_not_of(" \t");
+        const bool blank = first == std::string::npos;
+        const char lead = blank ? ' ' : line[first];
+        const auto equals = line.find('=');
+        const bool structural = blank || lead == '#' || lead == ';' || lead == '[';
+        const bool assignment = equals != std::string::npos && (blank || first < equals);
+
+        if (structural || assignment) {
+            rebuilt += line;
+            rebuilt += '\n';
+        } else {
+            m_ignored_lines.push_back("line " + std::to_string(number) + ": " + line);
+        }
+    }
+
+    if (m_ignored_lines.empty()) return false;
+
+    try {
+        return m_file.load_from_data(rebuilt, Glib::KEY_FILE_KEEP_COMMENTS);
+    } catch (const Glib::Error &e) {
+        spdlog::get("ui")->error("Settings file could still not be read after dropping {} line(s): {}", m_ignored_lines.size(), e.what().c_str());
+        return false;
+    }
 }
 
 // semi-misleading name... only handles keychain (token is a normal setting)
@@ -175,6 +224,10 @@ void SettingsManager::ReadSettings() {
 
 bool SettingsManager::IsValid() const {
     return m_ok;
+}
+
+const std::vector<std::string> &SettingsManager::GetIgnoredLines() const {
+    return m_ignored_lines;
 }
 
 SettingsManager::Settings &SettingsManager::GetSettings() {

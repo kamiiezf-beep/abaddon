@@ -359,6 +359,46 @@ ok(
     /m_css_reporting = true;[\s\S]{0,200}?ConfirmDialog::ShowMessage[\s\S]{0,400}?m_css_reporting = false;/.test(abaddonSource),
   "ShowMessage runs a nested main loop, so a file event during it opened a second identical dialog on top of the first"
 );
+// A load that runs before the window is shown has nothing to parent a modal to,
+// so it arrived in the top-left corner of the desktop ahead of the app it was
+// about, and blocked the app from ever appearing until it was dismissed.
+ok(
+  "a startup stylesheet failure does not raise a modal",
+  /if \(!m_main_window->get_visible\(\)\) return;/.test(abaddonSource) &&
+    /spdlog::get\("ui"\)->error\("stylesheet \{\} not applied: \{\}", name, detail\);/.test(abaddonSource),
+  "framed by pointing css at a sheet that does not exist: one Stylesheet box at 78,78 over a desktop with no Abaddon behind it"
+);
+
+// GKeyFile takes the whole file or none of it, so one line it cannot read cost
+// every setting in the file - window size, chosen sheet, the lot - behind a
+// dialog that said only "The settings file could not be opened!". Framed by
+// adding "this is not a key value pair" to a real ini: the window opened at the
+// default size with the default theme and no explanation of either.
+const settingsRepairSource = read("src/settings.cpp");
+const settingsRepairHeader = read("src/settings.hpp");
+ok(
+  "one unreadable settings line does not cost the rest",
+  /bool SettingsManager::RepairFile\(\)/.test(settingsRepairSource) &&
+    /m_ok = RepairFile\(\);/.test(settingsRepairSource) &&
+    /load_from_data\(rebuilt, Glib::KEY_FILE_KEEP_COMMENTS\)/.test(settingsRepairSource) &&
+    /const bool structural = blank \|\| lead == '#' \|\| lead == ';' \|\| lead == '\[';/.test(settingsRepairSource) &&
+    /const bool assignment = equals != std::string::npos/.test(settingsRepairSource),
+  "GKeyFile rejects the whole file for one bad line; the repair keeps groups, comments, blanks and key=value and drops the rest"
+);
+ok(
+  "the settings repair says which lines it dropped",
+  /GetIgnoredLines\(\) const/.test(settingsRepairHeader) &&
+    /std::vector<std::string> m_ignored_lines;/.test(settingsRepairHeader) &&
+    /"line " \+ std::to_string\(number\) \+ ": " \+ line/.test(settingsRepairSource) &&
+    /m_settings\.GetIgnoredLines\(\)/.test(abaddonSource),
+  "a silent repair would leave the reader wondering why their line is gone"
+);
+ok(
+  "the settings notice counts in words, not in line(s)",
+  /ignored\.size\(\) == 1 \? "1 line"/.test(abaddonSource) &&
+    !/line\(s\) this build could not read/.test(abaddonSource),
+  'the commonest case is one stray line, and "1 line(s)" reads like an unfinished placeholder'
+);
 
 // The empty column said "Nothing open" from the click to the rejection, and told
 // a signed-out reader to "pick a conversation from the list" over an empty list.

@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include <type_traits>
+#include <vector>
 #include <glibmm/keyfile.h>
 
 class SettingsManager {
@@ -74,11 +75,17 @@ public:
 
     void Close();
     [[nodiscard]] bool IsValid() const;
+    // Lines of the settings file that were dropped because the parser could not
+    // read them, formatted as "line N: <text>". Empty when the file was clean.
+    [[nodiscard]] const std::vector<std::string> &GetIgnoredLines() const;
     Settings &GetSettings();
 
 private:
     void HandleReadToken();
     void HandleWriteToken();
+    // Re-reads the file keeping only the lines a KeyFile can parse. Returns true
+    // when something usable came back; fills m_ignored_lines with what was left.
+    bool RepairFile();
 
     void DefineSettings();
     void ReadSettings();
@@ -138,4 +145,5 @@ private:
     Glib::KeyFile m_file;
     Settings m_settings;
     Settings m_read_settings;
+    std::vector<std::string> m_ignored_lines;
 };
