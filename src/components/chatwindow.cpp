@@ -332,6 +332,14 @@ void ChatWindow::GoForward() {
     m_tab_switcher->GoForwardOnCurrent();
 }
 
+bool ChatWindow::CanGoBack() const {
+    return m_tab_switcher->CanGoBackOnCurrent();
+}
+
+bool ChatWindow::CanGoForward() const {
+    return m_tab_switcher->CanGoForwardOnCurrent();
+}
+
 void ChatWindow::GoToPreviousTab() {
     m_tab_switcher->GoToPreviousTab();
 }

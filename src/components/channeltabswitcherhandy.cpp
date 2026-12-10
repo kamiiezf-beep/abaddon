@@ -208,27 +208,48 @@ void ChannelTabSwitcherHandy::AppendPageHistory(HdyTabPage *page, Snowflake chan
     it->second.Visited.push_back(channel);
 }
 
-void ChannelTabSwitcherHandy::AdvanceOnCurrent(size_t by) {
+bool ChannelTabSwitcherHandy::CanGoBackOnCurrent() const {
+    auto *current = hdy_tab_view_get_selected_page(m_tab_view);
+    if (current == nullptr) return false;
+    const auto history = m_page_history.find(current);
+    if (history == m_page_history.end()) return false;
+    return history->second.CurrentVisitedIndex > 0;
+}
+
+bool ChannelTabSwitcherHandy::CanGoForwardOnCurrent() const {
+    auto *current = hdy_tab_view_get_selected_page(m_tab_view);
+    if (current == nullptr) return false;
+    const auto history = m_page_history.find(current);
+    if (history == m_page_history.end()) return false;
+    return history->second.CurrentVisitedIndex + 1 < history->second.Visited.size();
+}
+
+void ChannelTabSwitcherHandy::AdvanceOnCurrent(int by) {
     auto *current = hdy_tab_view_get_selected_page(m_tab_view);
     if (current == nullptr) return;
     auto history = m_page_history.find(current);
     if (history == m_page_history.end()) return;
-    if (by + history->second.CurrentVisitedIndex < 0 || by + history->second.CurrentVisitedIndex >= history->second.Visited.size()) return;
 
-    history->second.CurrentVisitedIndex += by;
-    const auto to_id = history->second.Visited.at(history->second.CurrentVisitedIndex);
+    // Signed arithmetic. This used to take a size_t, so GoBackOnCurrent passed
+    // SIZE_MAX and the range check only held because the addition wrapped - the
+    // "sum < 0" half of it was dead, and every reader had to prove the wrap by hand.
+    const auto target = static_cast<std::ptrdiff_t>(history->second.CurrentVisitedIndex) + by;
+    if (target < 0 || target >= static_cast<std::ptrdiff_t>(history->second.Visited.size())) return;
+
+    const auto to_id = history->second.Visited.at(static_cast<size_t>(target));
 
     // temporarily point current index to the end so that it doesnt fuck up the history
     // remove it immediately after cuz the emit will call ReplaceActiveTab
-    const auto real = history->second.CurrentVisitedIndex;
     history->second.CurrentVisitedIndex = history->second.Visited.size() - 1;
     m_signal_channel_switched_to.emit(to_id);
-    // iterator might not be valid
-    history = m_page_history.find(current);
-    if (history != m_page_history.end()) {
-        history->second.Visited.pop_back();
+
+    // The emit switches channels, and switching can close this tab - which drops its
+    // history and leaves the iterator above dangling. The old code re-found the
+    // iterator, checked it, and then dereferenced it on the next line regardless.
+    if (auto after = m_page_history.find(current); after != m_page_history.end()) {
+        after->second.Visited.pop_back();
+        after->second.CurrentVisitedIndex = static_cast<size_t>(target);
     }
-    history->second.CurrentVisitedIndex = real;
 }
 
 void ChannelTabSwitcherHandy::OnChannelAccessibilityChanged(Snowflake id, bool accessibility) {

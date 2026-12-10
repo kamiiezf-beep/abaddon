@@ -475,6 +475,48 @@ ok(
   "the old body fwrote and fclosed and never looked at the result, so a failed or short write was indistinguishable from a good one"
 );
 
+// View > Go Back and Go Forward were the only two items in any menu that nothing
+// ever disabled. Signed out, with no channel and no history, they rendered at the
+// same brightness as Channels and did nothing when activated. The menu asked no
+// question about them at all.
+const historySwitcherSource = read("src/components/channeltabswitcherhandy.cpp");
+const historySwitcherHeader = read("src/components/channeltabswitcherhandy.hpp");
+const historyChatSource = read("src/components/chatwindow.cpp");
+const historyChatHeader = read("src/components/chatwindow.hpp");
+const historyMenuSource = read("src/windows/mainwindow.cpp");
+ok(
+  "the history items are asked about when the menu opens, not when the client last changed state",
+  /m_menu_view_go_back\.set_sensitive\(m_chat\.CanGoBack\(\)\)/.test(historyMenuSource) &&
+    /m_menu_view_go_forward\.set_sensitive\(m_chat\.CanGoForward\(\)\)/.test(historyMenuSource) &&
+    /m_menu_view_sub\.signal_show\(\)\.connect/.test(historyMenuSource),
+  "moving around inside one tab changes the history without touching gateway state, so UpdateMenus alone is not the moment to ask"
+);
+ok(
+  "the answer comes from the tab's own history",
+  /\[\[nodiscard\]\] bool CanGoBackOnCurrent\(\) const;/.test(historySwitcherHeader) &&
+    /return history->second\.CurrentVisitedIndex > 0;/.test(historySwitcherSource) &&
+    /return history->second\.CurrentVisitedIndex \+ 1 < history->second\.Visited\.size\(\);/.test(historySwitcherSource),
+  "a menu item that looks available and does nothing is worse than a dim one"
+);
+ok(
+  "the chat column forwards the question instead of guessing",
+  /\[\[nodiscard\]\] bool CanGoBack\(\) const;/.test(historyChatHeader) &&
+    /return m_tab_switcher->CanGoBackOnCurrent\(\);/.test(historyChatSource) &&
+    /return m_tab_switcher->CanGoForwardOnCurrent\(\);/.test(historyChatSource)
+);
+ok(
+  "the history step is signed, so going back does not rely on a wrapped size_t",
+  /void AdvanceOnCurrent\(int by\);/.test(historySwitcherHeader) &&
+    !/void AdvanceOnCurrent\(size_t by\);/.test(historySwitcherHeader) &&
+    /static_cast<std::ptrdiff_t>\(history->second\.CurrentVisitedIndex\) \+ by/.test(historySwitcherSource),
+  "the old code passed SIZE_MAX and the range check held only because the addition wrapped"
+);
+ok(
+  "the tab's history is not dereferenced after the emit that can drop it",
+  /m_signal_channel_switched_to\.emit\(to_id\);[\s\S]{0,400}?if \(auto after = m_page_history\.find\(current\); after != m_page_history\.end\(\)\) \{[\s\S]{0,200}?after->second\.CurrentVisitedIndex = static_cast<size_t>\(target\);/.test(historySwitcherSource),
+  "the old code re-found the iterator, checked it, and then dereferenced it on the next line regardless"
+);
+
 // The empty column said "Nothing open" from the click to the rejection, and told
 // a signed-out reader to "pick a conversation from the list" over an empty list.
 const chatHeader = read("src/components/chatwindow.hpp");

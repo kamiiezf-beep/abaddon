@@ -562,6 +562,15 @@ void MainWindow::OnViewSubmenuPopup() {
             m_menu_view_pins.set_sensitive(channel->Type == ChannelType::GUILD_TEXT || channel->Type == ChannelType::DM || channel->Type == ChannelType::GROUP_DM || channel->IsThread());
         }
     }
+
+#ifdef WITH_LIBHANDY
+    // These two were the only items in the menu that nothing ever disabled, so a
+    // reader with one channel open - or none - saw two bright items that could not
+    // do anything. They ask the tab switcher whether the selected tab has anywhere
+    // to go, which is the same question the activation path asks.
+    m_menu_view_go_back.set_sensitive(m_chat.CanGoBack());
+    m_menu_view_go_forward.set_sensitive(m_chat.CanGoForward());
+#endif
 }
 
 ChannelList *MainWindow::GetChannelList() {
@@ -618,6 +627,14 @@ void MainWindow::SetupMenu() {
 
     m_menu_view.set_label("View");
     m_menu_view.set_submenu(m_menu_view_sub);
+    // UpdateMenus() runs when client state changes, which is not the moment a reader
+    // opens this menu: moving around inside one tab changes the history and touches
+    // no gateway state at all, so the sensitivity was whatever it had been when the
+    // menu was last rebuilt. Asking on show costs two map lookups and the handler
+    // only sets sensitivity, so it cannot re-enter the popup.
+    m_menu_view_sub.signal_show().connect([this]() {
+        OnViewSubmenuPopup();
+    });
     m_menu_view_friends.set_label("Friends");
     m_menu_view_pins.set_label("Pins");
     m_menu_view_threads.set_label("Threads");

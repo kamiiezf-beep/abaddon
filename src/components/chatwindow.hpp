@@ -53,6 +53,8 @@ public:
     void UseTabsState(const TabsState &state);
     void GoBack();
     void GoForward();
+    [[nodiscard]] bool CanGoBack() const;
+    [[nodiscard]] bool CanGoForward() const;
     void GoToPreviousTab();
     void GoToNextTab();
     void GoToTab(int idx);

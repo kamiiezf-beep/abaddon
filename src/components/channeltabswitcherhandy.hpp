@@ -29,6 +29,10 @@ public:
 
     void GoBackOnCurrent();
     void GoForwardOnCurrent();
+    // Whether the selected tab has anywhere to go. The menu asks before it opens,
+    // because an item that looks available and does nothing is worse than a dim one.
+    [[nodiscard]] bool CanGoBackOnCurrent() const;
+    [[nodiscard]] bool CanGoForwardOnCurrent() const;
     void GoToPreviousTab();
     void GoToNextTab();
     void GoToTab(int idx);
@@ -41,7 +45,7 @@ private:
     void OnPageIconLoad(HdyTabPage *page, const Glib::RefPtr<Gdk::Pixbuf> &pb);
     void CheckPageIcon(HdyTabPage *page, const ChannelData &data);
     void AppendPageHistory(HdyTabPage *page, Snowflake channel);
-    void AdvanceOnCurrent(size_t by);
+    void AdvanceOnCurrent(int by);
 
     void OnChannelAccessibilityChanged(Snowflake id, bool accessibility);
 
