@@ -228,7 +228,10 @@ public:
     void UpdateToken(const std::string &token);
     void SetUserAgent(const std::string &agent);
 
-    void SetDumpReady(bool dump);
+    // The destination is passed in rather than worked out here: what "the user's
+    // folder" means is a platform question, and DiscordClient should not grow a
+    // second opinion about it.
+    void SetDumpReady(bool dump, std::string directory);
 
     bool IsChannelMuted(Snowflake id) const noexcept;
     bool IsGuildMuted(Snowflake id) const noexcept;
@@ -250,6 +253,7 @@ private:
     z_stream m_zstream;
 
     bool m_dump_ready = false;
+    std::string m_dump_directory;
 
     static std::string GetAPIURL();
     static std::string GetGatewayURL();

@@ -20,6 +20,9 @@ public:
         std::string Cookie;
         int BuildNumber;
         bool SetupWarned;
+        // A developer diagnostic, never a user-facing switch: writes the gateway's
+        // READY payload to the per-user folder on every connect. Off by default.
+        bool DumpReady;
 
         // [gui]
         std::string MainCSS;

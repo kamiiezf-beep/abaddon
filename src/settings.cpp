@@ -138,6 +138,7 @@ void SettingsManager::DefineSettings() {
     AddSetting("discord", "cookie", ""s, &Settings::Cookie);
     AddSetting("discord", "build_number", 0, &Settings::BuildNumber);
     AddSetting("discord", "setup_warned", false, &Settings::SetupWarned);
+    AddSetting("discord", "dump_ready", false, &Settings::DumpReady);
 
     AddSetting("gui", "css", "main.css"s, &Settings::MainCSS);
     AddSetting("gui", "animated_guild_hover_only", true, &Settings::AnimatedGuildHoverOnly);

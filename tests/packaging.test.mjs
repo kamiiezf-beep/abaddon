@@ -433,6 +433,48 @@ ok(
   '6000 bytes is 6.0KB and 2500 is 2.5KB; the stock integer division said 6KB and 2KB'
 );
 
+// File > Dump ready message was a checkbox any reader could tick, next to Quit,
+// with a label that means nothing outside gateway debugging - and no visible
+// effect, because the one thing it wired is checked when the READY event arrives,
+// which has already happened if you ticked it while connected. It wrote
+// "./payload_ready-<time>.json", the program folder, and said nothing whether it
+// worked, failed, or wrote half a file.
+const dumpDiscordSource = read("src/discord/discord.cpp");
+const dumpDiscordHeader = read("src/discord/discord.hpp");
+const dumpSettingsSource = read("src/settings.cpp");
+const dumpSettingsHeader = read("src/settings.hpp");
+const dumpMenuSource = read("src/windows/mainwindow.cpp");
+const dumpAppSource = read("src/abaddon.cpp");
+ok(
+  "the gateway dump is a config key, not a checkbox among the user's menu items",
+  !/m_menu_file_dump_ready/.test(read("src/windows/mainwindow.hpp")) &&
+    !/m_menu_file_dump_ready/.test(dumpMenuSource) &&
+    /AddSetting\("discord", "dump_ready", false, &Settings::DumpReady\)/.test(dumpSettingsSource) &&
+    /\bbool\s+DumpReady\s*;/.test(dumpSettingsHeader),
+  "the file menu is what a signed-out reader opens first; a developer switch sitting next to Quit is not a setting they can interpret"
+);
+ok(
+  "the dump is applied at startup, before anything can connect",
+  /m_discord\.SetDumpReady\(GetSettings\(\)\.DumpReady, UserDataDirectory\(\) \+ "\/gateway"\)/.test(dumpAppSource),
+  "wiring it from a menu toggle is what made ticking it after connecting do nothing at all"
+);
+ok(
+  "the dump goes where a normal user can write and find it",
+  /std::string UserDataDirectory\(\)/.test(dumpAppSource) &&
+    /LOCALAPPDATA[\s\S]{0,200}?"\/abaddon"/.test(dumpAppSource) &&
+    /void DiscordClient::SetDumpReady\(bool dump, std::string directory\)/.test(dumpDiscordSource) &&
+    !/".\/payload_ready-"/.test(dumpDiscordSource),
+  'the old destination was "./", the program folder, which is read-only under Program Files'
+);
+ok(
+  "a payload that did not finish writing never wears a .json name",
+  /const auto partial = base \+ "\.json\.part";/.test(dumpDiscordSource) &&
+    /std::filesystem::rename\(partial, file, ec\)/.test(dumpDiscordSource) &&
+    /ready payload written to \{\} \(\{\} bytes\)/.test(dumpDiscordSource) &&
+    /could not write the ready payload to \{\}: \{\}/.test(dumpDiscordSource),
+  "the old body fwrote and fclosed and never looked at the result, so a failed or short write was indistinguishable from a good one"
+);
+
 // The empty column said "Nothing open" from the click to the rejection, and told
 // a signed-out reader to "pick a conversation from the list" over an empty list.
 const chatHeader = read("src/components/chatwindow.hpp");

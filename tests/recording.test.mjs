@@ -381,12 +381,13 @@ ok(
 );
 ok(
   "on Windows the default folder is under %LOCALAPPDATA%",
-  /_WIN32[\s\S]{0,300}?LOCALAPPDATA[\s\S]{0,300}?abaddon\/recordings/.test(code(abaddonCpp)),
+  /_WIN32[\s\S]{0,300}?LOCALAPPDATA[\s\S]{0,300}?"\/abaddon"/.test(code(abaddonCpp)) &&
+    /"\/recordings"/.test(code(abaddonCpp)),
   "FindStateCacheFolder() returns \".\" on Windows, which is the program folder",
 );
 ok(
   "the state folder is the fallback, not the Windows default",
-  /LOCALAPPDATA[\s\S]{0,400}?FindStateCacheFolder\(\) \+ "\/recordings"/.test(code(abaddonCpp)),
+  /LOCALAPPDATA[\s\S]{0,400}?FindStateCacheFolder\(\) \+ "\/abaddon"/.test(code(abaddonCpp)),
   "the Linux/macOS path must come after the Windows branch, never before it",
 );
 

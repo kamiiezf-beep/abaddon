@@ -313,6 +313,7 @@ For example, memory_db would be set by adding `memory_db = true` under the line 
 | `prefetch`    | boolean | false   | if true, new messages will cause the avatar and image attachments to be automatically downloaded |
 | `autoconnect` | boolean | false   | autoconnect to discord                                                                           |
 | `keychain`    | boolean | true    | store token in system keychain (if compiled with support)                                        |
+| `dump_ready`  | boolean | false   | write the gateway's READY payload to the per-user folder on every connect, for gateway debugging |
 
 #### http
 

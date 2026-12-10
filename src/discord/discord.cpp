@@ -1,6 +1,11 @@
 #include "discord.hpp"
 
+#include <algorithm>
 #include <cinttypes>
+#include <cerrno>
+#include <cstdio>
+#include <cstring>
+#include <filesystem>
 #include <utility>
 
 #include <spdlog/spdlog.h>
@@ -8,6 +13,21 @@
 #include "abaddon.hpp"
 
 using namespace std::string_literals;
+
+// libstdc++ in this Windows toolchain leaves make_preferred() a no-op, so a path
+// built by joining a native %LOCALAPPDATA% with forward slashes logs as
+// "C:\Users\...\Local/abaddon/gateway/...". Valid, and not something a reader can
+// paste anywhere. The log line is the whole point of these messages, so the
+// separators are chosen by hand.
+static std::string NativePath(const std::string &path) {
+#ifdef _WIN32
+    auto out = path;
+    std::replace(out.begin(), out.end(), '/', '\\');
+    return out;
+#else
+    return path;
+#endif
+}
 
 DiscordClient::DiscordClient(bool mem_store)
     : m_decompress_buf(InflateChunkSize)
@@ -1437,8 +1457,9 @@ void DiscordClient::SetUserAgent(const std::string &agent) {
     m_websocket.SetUserAgent(agent);
 }
 
-void DiscordClient::SetDumpReady(bool dump) {
+void DiscordClient::SetDumpReady(bool dump, std::string directory) {
     m_dump_ready = dump;
+    m_dump_directory = std::move(directory);
 }
 
 bool DiscordClient::IsChannelMuted(Snowflake id) const noexcept {
@@ -1848,12 +1869,49 @@ void DiscordClient::HandleGatewayReady(const GatewayMessage &msg) {
     m_ready_received = true;
 
     if (m_dump_ready) {
-        const auto name = "./payload_ready-" + Glib::DateTime::create_now_utc().format("%Y-%m-%d_%H-%M-%S") + ".json";
-        auto *fp = std::fopen(name.c_str(), "wb");
-        if (fp != nullptr) {
-            const auto contents = msg.Data.dump(4);
-            std::fwrite(contents.data(), contents.size(), 1, fp);
-            std::fclose(fp);
+        // Two defects used to live in these six lines. The destination was the bare
+        // relative name "./payload_ready-<time>.json", which is the program folder -
+        // read-only when Abaddon lives in Program Files, and never a place a reader
+        // would look when it is not. And every outcome was silent: a failed fopen, a
+        // short write and a complete file all left the same nothing behind. Framed
+        // by turning the menu checkbox on: a file appeared where nothing pointed,
+        // and turning it on after connecting produced no file at all.
+        //
+        // The destination now arrives from the platform layer, the outcome is logged
+        // either way, and the payload never wears a .json name until the whole thing
+        // is on disk.
+        std::error_code ec;
+        std::filesystem::create_directories(m_dump_directory, ec);
+
+        const auto stamp = Glib::DateTime::create_now_utc().format("%Y-%m-%d_%H-%M-%S");
+        std::string base;
+        // A reconnect inside the same second would otherwise write over the file the
+        // previous READY produced.
+        for (int attempt = 0; attempt < 100; ++attempt) {
+            base = m_dump_directory + "/ready-" + stamp + (attempt == 0 ? "" : "-" + std::to_string(attempt + 1));
+            if (!std::filesystem::exists(base + ".json", ec) && !std::filesystem::exists(base + ".json.part", ec)) break;
+        }
+
+        const auto partial = base + ".json.part";
+        const auto contents = msg.Data.dump(4);
+        auto *fp = std::fopen(partial.c_str(), "wb");
+        if (fp == nullptr) {
+            spdlog::get("discord")->warn("could not write the ready payload to {}: {}", NativePath(partial), std::strerror(errno));
+        } else {
+            const auto written = std::fwrite(contents.data(), 1, contents.size(), fp);
+            const auto closed = std::fclose(fp);
+            if (written != contents.size() || closed != 0) {
+                spdlog::get("discord")->warn("the ready payload at {} is incomplete: {} of {} bytes", NativePath(partial), written, contents.size());
+                std::filesystem::remove(partial, ec);
+            } else {
+                const auto file = base + ".json";
+                std::filesystem::rename(partial, file, ec);
+                if (ec) {
+                    spdlog::get("discord")->warn("could not finish the ready payload at {}: {}", NativePath(file), ec.message());
+                } else {
+                    spdlog::get("discord")->info("ready payload written to {} ({} bytes)", NativePath(file), contents.size());
+                }
+            }
         }
     }
 

@@ -606,7 +606,6 @@ void MainWindow::SetupMenu() {
     m_menu_file.set_submenu(m_menu_file_sub);
     m_menu_file_reload_css.set_label("Reload CSS");
     m_menu_file_clear_cache.set_label("Clear file cache");
-    m_menu_file_dump_ready.set_label("Dump ready message");
     // The File menu is the only menu a signed-out user opens, and it had no way
     // out of the application - quitting meant the tray icon, which is not shown
     // unless [gui] hide_to_tray is set.
@@ -614,7 +613,6 @@ void MainWindow::SetupMenu() {
     m_menu_file_quit.add_accelerator("activate", m_accels, GDK_KEY_q, Gdk::CONTROL_MASK, Gtk::ACCEL_VISIBLE);
     m_menu_file_sub.append(m_menu_file_reload_css);
     m_menu_file_sub.append(m_menu_file_clear_cache);
-    m_menu_file_sub.append(m_menu_file_dump_ready);
     m_menu_file_sub.append(m_menu_file_sep_quit);
     m_menu_file_sub.append(m_menu_file_quit);
 
@@ -721,10 +719,6 @@ void MainWindow::SetupMenu() {
         }
 
         ConfirmDialog::ShowMessage(*this, "File cache", message);
-    });
-
-    m_menu_file_dump_ready.signal_toggled().connect([this]() {
-        Abaddon::Get().GetDiscordClient().SetDumpReady(m_menu_file_dump_ready.get_active());
     });
 
     m_menu_file_quit.signal_activate().connect([this] {
