@@ -26,10 +26,10 @@ Gates:
 - normal text 4.5:1 (WCAG 1.4.3)
 - non-text UI and focus ring 3.0:1 (WCAG 1.4.11)
 
-46 gated pairs per theme: `text body muted dim accent` on `bg panel raised
+52 gated pairs per theme: `text body muted dim accent` on `bg panel raised
 hover`, `danger success online idle dnd` on `bg panel`, `onAccent` on `accent`
 and `accentHover`, the accent focus ring on all four surfaces, `border` on all
-four surfaces, the scroll thumb on `bg` and `panel`, and four composite pairs
+four surfaces, the scroll thumb on `bg` and `panel`, the destructive fill on the raised surface, and eight composite pairs
 where the label sits on a tinted fill rather than a role.
 
 The composites are the pairs a role-against-role table cannot see. A rule that
@@ -108,23 +108,23 @@ onyx - Onyx, true-black OLED with a champagne accent, the premium sheet
   info borderSoft on panel           #141417  #050506  -     1.11   info
   info scrollHover on bg             #33333b  #000000  -     1.68   info
   info scrollHover on panel          #33333b  #050506  -     1.63   info
-  -> 46 gated pairs, 10 failed
+  -> 52 gated pairs, 10 failed
 
-theme onyx, 46 gated pairs, 10 failed
+theme onyx, 52 gated pairs, 10 failed
 ```
 
 Every theme, one run each, summary line as printed:
 
 ```
-theme slate, 46 gated pairs, 16 failed
-theme abyss, 46 gated pairs, 10 failed
-theme nord, 46 gated pairs, 26 failed
-theme mocha, 46 gated pairs, 11 failed
-theme gruvbox, 46 gated pairs, 13 failed
-theme onyx, 46 gated pairs, 10 failed
+theme slate, 52 gated pairs, 16 failed
+theme abyss, 52 gated pairs, 10 failed
+theme nord, 52 gated pairs, 26 failed
+theme mocha, 52 gated pairs, 11 failed
+theme gruvbox, 52 gated pairs, 13 failed
+theme onyx, 52 gated pairs, 10 failed
 ```
 
-The full run, no `--theme`, totals `6 themes, 252 gated pairs, 86 failed`.
+The full run, no `--theme`, totals `6 themes, 312 gated pairs, 86 failed`.
 
 Limitation: it scores the palette map, not painted pixels, so a rule that
 overrides a role's colour in CSS, a tint, or an opacity is not composited and

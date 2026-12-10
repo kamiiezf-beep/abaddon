@@ -303,6 +303,11 @@ function build_pairs(roles) {
   }
   push("text", "onAccent on accent", "onAccent", "accent", gate_text, true);
   push("text", "onAccent on accentHover", "onAccent", "accentHover", gate_text, true);
+  // The destructive button is a solid red fill with the label colour on it, not
+  // a red edge around body text: a boundary nobody measured was the version that
+  // looked safe. Filled at rest, so both pairs are solid colours.
+  push("text", "onAccent on dnd", "onAccent", "dnd", gate_text, true);
+  push("ui", "danger fill on raised", "dnd", "raised", gate_ui, true);
 
   // Text drawn on a tinted fill. These are the pairs that a role-against-role
   // table cannot see, and the only reason a near-black label could sit on a 35%
@@ -313,6 +318,19 @@ function build_pairs(roles) {
   push_washed("text", "selection text on accent wash, hover", "accentSoft", "accent", 0.14, "hover", gate_text, true);
   push_washed("text", "reaction text on accent wash", "accentSoft", "accent", 0.16, "raised", gate_text, true);
   push_washed("text", "mention text on accent wash", "accentSoft", "accent", 0.16, "bg", gate_text, true);
+  // Hover and press on the destructive button are a wash of the text colour
+  // over the red fill, drawn as a gradient - the fill lightens under the
+  // pointer instead of darkening toward its own label. Scored against the fill,
+  // because that is what the gradient sits on. A wash of the label itself was
+  // the first attempt and lost 0.5 on gruvbox, where onAccent on dnd is only
+  // 5.05 to begin with.
+  push_washed("text", "destructive text on text wash, hover", "onAccent", "text", 0.10, "dnd", gate_text, true);
+  push_washed("text", "destructive text on text wash, active", "onAccent", "text", 0.14, "dnd", gate_text, true);
+  // Washes whose label is drawn by a child rule rather than in the same block:
+  // message text sits inside .message-container, the drag icon inside the drop
+  // indicator. The block scan cannot see those, so they are named here.
+  push_washed("text", "body text on message hover", "text", "text", 0.025, "bg", gate_text, true);
+  push_washed("text", "drag icon on accent wash", "accentSoft", "accent", 0.18, "bg", gate_text, true);
 
   for (const surface of ui_surfaces) {
     push("ui", `accent ring on ${surface}`, "accent", surface, gate_ui, true);

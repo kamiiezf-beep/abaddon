@@ -729,18 +729,33 @@ button.suggested-action:hover {
     border-color: ${p.accentHover};
 }
 
-/* The red lives in the frame, not in the label. Red text needed a wash behind
-   it to read as a button rather than as a bare red word, and every palette's
-   dnd is set for a status dot on a surface - on a 12% wash of itself the label
-   scored 2.7:1 to 3.3:1 depending on the palette, and no lift fixes that,
-   because the wash is made of the label. Body text on the raised fill is
-   7.5:1 at its worst across all eight palettes, and the red edge and the red
-   hover carry the meaning. */
+/* Destructive is a red button, not a grey button wearing a red edge. The red
+   label this rule started with was unreadable on a wash of itself; the red 40%
+   edge that replaced it measured 1.69-2.07 against the surface, so the button
+   read as safe - two designs, two ways of not saying the word. Solid dnd fill
+   with the onAccent label is the honest one: onAccent on dnd is 5.05:1 at its
+   worst of eight palettes, and the fill against the raised surface is 3.90:1 at
+   its worst. Hover and press lay a wash of the label colour over the fill, so
+   the button darkens under the pointer instead of changing what it means. */
 button.destructive-action {
     background-image: none;
-    background-color: ${p.raised};
-    border-color: ${tint(p.dnd, "0.4")};
-    color: ${p.text};
+    background-color: ${p.dnd};
+    border-color: ${p.dnd};
+    color: ${p.onAccent};
+}
+
+button.destructive-action:hover {
+    background-color: ${p.dnd};
+    background-image: linear-gradient(${tint(p.text, "0.10")}, ${tint(p.text, "0.10")});
+    border-color: ${p.dnd};
+    color: ${p.onAccent};
+}
+
+button.destructive-action:active {
+    background-color: ${p.dnd};
+    background-image: linear-gradient(${tint(p.text, "0.14")}, ${tint(p.text, "0.14")});
+    border-color: ${p.dnd};
+    color: ${p.onAccent};
 }
 
 /* Nothing in the client was ever insensitive before the token dialog's empty
@@ -954,14 +969,21 @@ headerbar button.titlebutton:active {
     background-color: ${p.hover};
 }
 
+/* The close button used to hardcode Adwaita's Windows red and a white label -
+   readable, but a colour outside every palette, invisible to the contrast table,
+   and the same red in all eight themes. It is the destructive role now, so it
+   inherits the palette's red and the label that passes on it. */
 headerbar button.titlebutton.close:hover {
-    background-color: #c42b1c;
-    border-color: #c42b1c;
-    color: #ffffff;
+    background-color: ${p.dnd};
+    border-color: ${p.dnd};
+    color: ${p.onAccent};
 }
 
 headerbar button.titlebutton.close:active {
-    background-color: #a32317;
+    background-color: ${p.dnd};
+    background-image: linear-gradient(${tint(p.text, "0.14")}, ${tint(p.text, "0.14")});
+    border-color: ${p.dnd};
+    color: ${p.onAccent};
 }
 
 headerbar menubar {
@@ -1146,8 +1168,14 @@ dropdown {
     transition-timing-function: ${motion.easing};
 }
 
+/* The halo used to be a 22% accent wash, which is a colour that passes 3:1 in
+   the table (accent against four surfaces) and 1.35-1.62 on screen, because the
+   screen shows the wash. A focus indicator that cannot be measured against the
+   thing behind it is decoration pretending to be a signal. Solid accent, 2px,
+   is the ring the table actually proves - and this is the one place loud is
+   correct: the reader put the keyboard down and needs to see where it went. */
 entry:focus {
-    box-shadow: 0 0 0 2px ${tint(p.accent, "0.22")};
+    box-shadow: 0 0 0 2px ${p.accent};
 }
 
 /* ---- keyboard focus ----
@@ -1191,7 +1219,7 @@ button.destructive-action:focus:hover {
 checkbutton:focus check,
 radiobutton:focus radio {
     border-color: ${p.accent};
-    box-shadow: 0 0 0 2px ${tint(p.accent, "0.45")};
+    box-shadow: 0 0 0 2px ${p.accent};
 }
 
 .completer {
@@ -1439,12 +1467,12 @@ menu {
    whole theme and nothing supplies the inset Adwaita normally adds. Full width
    it collides with the menu's rounded corners and reads as a table border.
 
-   borderSoft is too quiet for this. On onyx that is #141417 over a #050506 menu
-   panel - a hairline fifteen levels above the background, which is a line that
-   exists and cannot be seen. Measured off a frame of the File menu: the row was
-   there, max channel 23 against a floor of 6, and at one-to-one it read as
-   nothing at all. A divider is structure, not decoration, so it is drawn at a
-   fraction of the text colour instead and reads on every palette. */
+   borderSoft is too quiet for this. On onyx it sits fifteen levels above the
+   menu panel - a hairline that exists and cannot be seen. Measured off a frame
+   of the File menu: the row was there, max channel 23 against a floor of 6, and
+   at one-to-one it read as nothing at all. A divider is structure, not
+   decoration, so it is drawn at a fraction of the text colour instead and reads
+   on every palette. */
 menu separator {
     margin: ${space.tight}px ${space.base}px ${space.tight}px ${space.base}px;
     min-height: 1px;
@@ -1527,7 +1555,7 @@ switch:checked slider {
 checkbutton check,
 radiobutton radio {
     background-color: ${p.raised};
-    /* Not p.border. At #1e1e22 on a #0b0b0d fill the box disappears into the
+    /* Not p.border. On onyx a border edge is a box that disappears into the
        black behind it - framed, "Show token" looked like a bare label. A quarter
        of the text colour is the weakest value that still reads as a box. */
     border: 1px solid ${tint(p.text, "0.26")};

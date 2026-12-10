@@ -167,6 +167,28 @@ for (const declaration of bare.matchAll(/([a-z-]+)\s*:\s*([^;{}]+);/g)) {
 }
 ok("no token value is typed literally", offenders.length === 0, offenders.slice(0, 12).join("\n       "));
 
+/* ----- a colour literal lives in the palette map and nowhere else ----- */
+
+// The eight palettes are the only place a hex value is allowed to exist. Anywhere
+// else in the generator it is a colour with no palette behind it: it ships the
+// same in all eight themes, no contrast pair can name it, and the day someone
+// opens the file for a look it is invisible among the template's role reads.
+// This is the check the Adwaita close-button red failed for months - a literal
+// in a rule, not in a palette, so nothing measured it. Comments are excluded by
+// stripping them first, because naming a colour that used to be there is not
+// the same as shipping it.
+const mapStart = source.indexOf("const THEMES = {");
+const mapEnd = source.indexOf("\n};", mapStart);
+const outside = source.slice(0, mapStart) + source.slice(mapEnd);
+const uncommented = outside.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\n)\s*\/\/[^\n]*/g, "$1");
+const stray = [...uncommented.matchAll(/#[0-9a-fA-F]{3,8}\b/g)].map((m) => {
+  const line = uncommented.slice(0, m.index).split("\n").length;
+  return `${m[0]} at build.mjs:${line}`;
+});
+ok("no colour literal outside the palette map", stray.length === 0, stray.slice(0, 12).join(", "));
+
+note(`${stray.length} stray literals, ${(uncommented.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).length} hex left outside the palettes`);
+
 /* ----- text on a tinted fill is gated ----- */
 
 // A rule that paints a label on an rgba() wash is scoring a colour that neither
@@ -174,9 +196,18 @@ ok("no token value is typed literally", offenders.length === 0, offenders.slice(
 // table couldn't see those pairs, which is how a near-black label sat on a 35%
 // accent wash at 1.9:1 and passed. Every such rule has to name a pair in
 // .redesign/tools/contrast.mjs, and that file is read here rather than listed.
-const templateAt = source.indexOf("`/*");
-const template = templateAt < 0 ? "" : source.slice(templateAt, source.indexOf("\n`;", templateAt));
-
+//
+// The scan is the whole generator, not the sheet template. It used to stop at
+// the end of the template, so a wash and a near-black label appended to the
+// premium layer scored 1.9:1 and the suite stayed green - the same defect one
+// function further down the file. Splitting the source on "}" turns every CSS
+// rule into one chunk whatever literal it came from, so a new layer cannot
+// escape by being written somewhere this test does not look.
+//
+// Backgrounds only: a tint in a border or a shadow is not behind the text, and
+// requiring a pair for one would train the reader to add noise pairs. A
+// gradient counts when the block also paints a solid colour under it - that is
+// the destructive button's hover, a wash of the label over the fill.
 const contrast = readFileSync(join(themeDir, "..", ".redesign", "tools", "contrast.mjs"), "utf8");
 const washed = new Set(
   [...contrast.matchAll(/push_washed\("text", "[^"]*", "([A-Za-z]+)", "([A-Za-z]+)", ([0-9.]+),/g)].map(
@@ -185,17 +216,38 @@ const washed = new Set(
 );
 
 const unpaired = [];
-for (const block of template.split("}")) {
-  const wash = block.match(/background-color:\s*\$\{tint\(p\.([A-Za-z]+), "([0-9.]+)"\)\}/);
-  if (!wash) continue;
+for (const block of source.split("}")) {
   const label = block.match(/^\s*color:\s*\$\{p\.([A-Za-z]+)\};/m);
   if (!label) continue;
-  const key = `${label[1]} on ${wash[1]}@${wash[2]}`;
-  if (!washed.has(key)) unpaired.push(key);
+  const backgrounds = block.match(/background(?:-color|-image)?:\s*[^;]*?tint\(p\.([A-Za-z]+), "([0-9.]+)"\)/g) ?? [];
+  for (const declaration of backgrounds) {
+    const [, role, alpha] = declaration.match(/tint\(p\.([A-Za-z]+), "([0-9.]+)"\)/);
+    const key = `${label[1]} on ${role}@${alpha}`;
+    if (!washed.has(key)) unpaired.push(key);
+  }
 }
 ok("every label on a tinted fill is a gated composite pair", unpaired.length === 0, [...new Set(unpaired)].join(", "));
 
 note(`${washed.size} composite tints named in contrast.mjs`);
+
+/* ----- a focus indicator is a colour, not a wash ----- */
+
+// The focus rings were 22% and 45% accent washes: measured against the surface
+// they are drawn on they come to 1.35-3.19, and the table's accent-ring row was
+// green because it scores solid accent. A ring is the one place an interface
+// says "here" without words, so it is a solid colour from the palette, and no
+// :focus block may paint its indicator with tint().
+const washed_rings = [];
+for (const chunk of source.split("}")) {
+  const open = chunk.lastIndexOf("{");
+  if (open < 0) continue;
+  const selector = chunk.slice(0, open).trim().split("\n").slice(-8).join("\n");
+  if (!/:focus/.test(selector)) continue;
+  const body = chunk.slice(open + 1);
+  const ring = body.match(/(?:box-shadow|outline):\s*[^;]*tint\(/);
+  if (ring) washed_rings.push(`${selector.split("\n").pop().trim()} -> ${ring[0].trim()}`);
+}
+ok("no focus indicator is a tinted wash", washed_rings.length === 0, washed_rings.join(", "));
 
 /* ----- a duration always arrives with its curve ----- */
 

@@ -18,9 +18,9 @@ the palette.
 | `mocha.css` | Catppuccin Mocha `#1E1E2E`, mauve `#CDA8F9` accent |
 | `gruvbox.css` | Warm retro `#282828`, amber `#D79921` accent |
 
-Every palette styles the same 219 rules, so switching between them changes the
+Every palette styles the same 221 rules, so switching between them changes the
 palette and nothing else. Ink & Brass is the first palette measured against
-WCAG at every text and UI boundary; it passes all 46 gated pairs, four of them text drawn on a tinted fill.
+WCAG at every text and UI boundary; it passes all 52 gated pairs, eight of them text drawn on a tinted fill.
 
 ---
 

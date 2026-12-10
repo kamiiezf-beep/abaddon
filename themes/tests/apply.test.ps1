@@ -140,16 +140,39 @@ try {
     # (stock from the backup install 1 had just written). Comparing two installs
     # that both read the backup - which is what the check below used to do after
     # eight theme installs - takes the same path twice and cannot see it.
+    #
+    # Byte equality alone still cannot say which source was read: with the backup
+    # deleted, a resolver that preferred the already-themed target would double
+    # the sheet both times and compare equal to itself. So the stock sheet in the
+    # sandbox carries a marker only it can contribute, and the install's own
+    # printed source line is captured as well.
+    $resSheet = Join-Path $app "res\css\main.css"
+    $resBytes = [System.IO.File]::ReadAllBytes($resSheet)
+    $marker = "/* stock-source marker: this line exists only in res\css */"
+    $marked = (Read-Text $resSheet).TrimEnd() + "`r`n" + $marker + "`r`n"
+    [System.IO.File]::WriteAllText($resSheet, $marked, (New-Object System.Text.UTF8Encoding($false)))
+
     Remove-Item -LiteralPath $backup -Force
-    & $apply -Theme $themes[0] -InstallDir $app *> $null
+    $installOne = (& $apply -Theme $themes[0] -InstallDir $app *>&1) -join "`n"
     $fromStock = [System.IO.File]::ReadAllBytes($target)
     Ok "the first install writes a backup of the stock sheet" (Test-Path -LiteralPath $backup)
+    Ok "the first install carries a line only res\css could give it" ((Read-Text $target).Contains($marker))
+    $sourceLine = ($installOne -split "`n" | Where-Object { $_ -match "stock from" }) -join " "
+    Ok "the first install names res\css as its stock source" ($sourceLine -match "res\\css") $sourceLine.Trim()
 
-    & $apply -Theme $themes[0] -InstallDir $app *> $null
+    $installTwo = (& $apply -Theme $themes[0] -InstallDir $app *>&1) -join "`n"
     $fromBackup = [System.IO.File]::ReadAllBytes($target)
     Ok "install 1 from res\css and install 2 from the backup are byte-identical" (
         [System.Convert]::ToBase64String($fromStock) -eq [System.Convert]::ToBase64String($fromBackup)
     ) "$($fromStock.Length) bytes, then $($fromBackup.Length) bytes"
+    $secondLine = ($installTwo -split "`n" | Where-Object { $_ -match "stock from" }) -join " "
+    Ok "the second install names the backup as its stock source" ($secondLine -match "main\.stock\.css") $secondLine.Trim()
+
+    # Put the sandbox back the way the later checks expect it: the stock sheet
+    # without the marker, and a backup taken from that sheet.
+    [System.IO.File]::WriteAllBytes($resSheet, $resBytes)
+    Remove-Item -LiteralPath $backup -Force
+    & $apply -Theme $themes[0] -InstallDir $app *> $null
 
     Write-Host ""
     Write-Host "== revert restores the exact bytes"
