@@ -53,6 +53,12 @@ public:
         int WindowWidth;
         int WindowHeight;
         bool WindowMaximized;
+        // The last free (not maximized) position, in desktop pixels. -1 means the
+        // window has never been placed by hand and the window manager may choose.
+        // A saved spot with no monitor under it is ignored on restore rather than
+        // opened off the edge of a screen that is no longer attached.
+        int WindowX;
+        int WindowY;
 
         // [http]
         int CacheHTTPConcurrency;

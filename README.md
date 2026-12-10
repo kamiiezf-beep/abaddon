@@ -345,6 +345,8 @@ For example, memory_db would be set by adding `memory_db = true` under the line 
 | `classic_change_guild_on_open` | boolean | true    | change displayed guild when selecting a channel (classic channel list)                                                     |
 | `show_channel_pane`            | boolean | true    | the View > Channels toggle, remembered across launches                                                                    |
 | `show_member_pane`             | boolean | true    | the View > Members toggle, remembered across launches                                                                     |
+| `window_x`                     | integer | -1      | left edge of the last free (unmaximized) window; -1 lets the window manager choose                                        |
+| `window_y`                     | integer | -1      | top edge of the last free (unmaximized) window; -1 lets the window manager choose                                         |
 
 #### style
 

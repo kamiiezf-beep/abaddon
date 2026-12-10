@@ -163,6 +163,8 @@ void SettingsManager::DefineSettings() {
     AddSetting("gui", "window_width", 1200, &Settings::WindowWidth);
     AddSetting("gui", "window_height", 800, &Settings::WindowHeight);
     AddSetting("gui", "window_maximized", false, &Settings::WindowMaximized);
+    AddSetting("gui", "window_x", -1, &Settings::WindowX);
+    AddSetting("gui", "window_y", -1, &Settings::WindowY);
 
     AddSetting("http", "concurrent", 20, &Settings::CacheHTTPConcurrency);
     AddSetting("http", "user_agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/67.0.3396.87 Safari/537.36"s, &Settings::UserAgent);

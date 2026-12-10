@@ -18,6 +18,8 @@ using namespace std::literals::string_literals;
 #if defined(_WIN32)
     #include <pango/pangocairo.h>
     #include <pango/pangofc-fontmap.h>
+    #include <gdk/gdkwin32.h>
+    #include <gtkmm/window.h>
     #if defined(_MSC_VER)
         #include <ShlObj_core.h>
     #else
@@ -242,5 +244,60 @@ std::string Platform::FindConfigFile() {
 std::string Platform::FindStateCacheFolder() {
     spdlog::get("discord")->warn("unknown OS, setting state cache folder to cwd");
     return ".";
+}
+#endif
+
+// GTK's own gtk_window_get_position and gtk_window_move do not agree with each
+// other on a client-side-decorated window: the position reads back a couple of
+// pixels inside the frame and a move is applied a title strip above where it was
+// asked for, so saving one and replaying the other walks the window up the screen
+// a little on every launch. The rectangle below is the one the OS moves, which
+// makes a save and a restore the same measurement instead of two approximations.
+#if defined(_WIN32)
+namespace {
+HWND WindowHandle(Gtk::Window &window) {
+    auto gdk_window = window.get_window();
+    if (!gdk_window) return nullptr;
+    return reinterpret_cast<HWND>(gdk_win32_window_get_handle(gdk_window->gobj()));
+}
+} // namespace
+
+bool Platform::GetWindowRectangle(Gtk::Window &window, int &x, int &y, int &width, int &height) {
+    const auto handle = WindowHandle(window);
+    if (handle == nullptr) return false;
+
+    RECT rect;
+    if (GetWindowRect(handle, &rect) == FALSE) return false;
+
+    x = rect.left;
+    y = rect.top;
+    width = rect.right - rect.left;
+    height = rect.bottom - rect.top;
+    return true;
+}
+
+bool Platform::SetWindowPosition(Gtk::Window &window, int x, int y) {
+    const auto handle = WindowHandle(window);
+    if (handle == nullptr) return false;
+
+    // SWP_NOSIZE: the restored size is the window's own business. SWP_NOZORDER:
+    // moving a window is not raising it. SWP_NOACTIVATE: a launch that restores a
+    // place must not steal focus from whatever the user was doing.
+    return SetWindowPos(handle, nullptr, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) != FALSE;
+}
+#else
+bool Platform::GetWindowRectangle(Gtk::Window &window, int &x, int &y, int &width, int &height) {
+    if (window.get_window() == nullptr) return false;
+
+    window.get_position(x, y);
+    window.get_size(width, height);
+    return true;
+}
+
+bool Platform::SetWindowPosition(Gtk::Window &window, int x, int y) {
+    if (window.get_window() == nullptr) return false;
+
+    window.move(x, y);
+    return true;
 }
 #endif

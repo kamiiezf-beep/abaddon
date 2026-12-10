@@ -67,15 +67,22 @@ private:
     void UpdateMembersPaneVisibility();
     void UpdateChannelPaneVisibility();
 
-    // Window geometry. Saved 700ms after the last resize and again on the way
-    // out, because a window that forgets its size every launch is a window that
-    // has to be resized every launch.
+    // Window geometry. Saved 700ms after the last move or resize and again on the
+    // way out, because a window that forgets where it was every launch is a
+    // window that has to be dragged back every launch.
     void RestoreGeometry();
     void ScheduleGeometrySave();
     bool SaveGeometry();
+    void TrackWindowPosition();
     sigc::connection m_geometry_timer;
     int m_geometry_width = 0;
     int m_geometry_height = 0;
+    // -1 means never placed: no saved spot, or the saved one had no monitor under
+    // it. Out-of-range means "let the window manager choose", which is also what
+    // the setting's own default asks for.
+    int m_geometry_x = -1;
+    int m_geometry_y = -1;
+    bool m_geometry_position_pending = false;
     bool m_geometry_maximized = false;
 
     // A decorated GTK3 window has no pixels to grab on Windows: GTK derives the

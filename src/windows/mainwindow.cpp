@@ -2,10 +2,36 @@
 
 #include "abaddon.hpp"
 #include "dialogs/confirm.hpp"
+#include "platform.hpp"
 #include "util.hpp"
 
 #include <algorithm>
 #include <glibmm/main.h>
+#include <spdlog/spdlog.h>
+
+namespace {
+
+// Whether a hand can reach a window whose top-left corner is at (x, y): the
+// title strip has to land on a monitor, not just a pixel of corner. A window
+// saved one click from the right edge is as lost as one saved off the desktop,
+// and unplugging a monitor must not open the client somewhere unreachable.
+bool PointIsReachable(int x, int y) {
+    constexpr int kReachX = 80;
+    constexpr int kReachY = 24;
+    auto screen = Gdk::Screen::get_default();
+    if (!screen) return false;
+    for (int i = 0; i < screen->get_n_monitors(); i++) {
+        Gdk::Rectangle rect;
+        screen->get_monitor_geometry(i, rect);
+        if (x + kReachX >= rect.get_x() && x + kReachX < rect.get_x() + rect.get_width() &&
+            y + kReachY >= rect.get_y() && y + kReachY < rect.get_y() + rect.get_height()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
 
 MainWindow::MainWindow()
     : m_main_box(Gtk::ORIENTATION_VERTICAL)
@@ -113,7 +139,38 @@ MainWindow::MainWindow()
         if (!(event->changed_mask & GDK_WINDOW_STATE_MAXIMIZED)) return false;
         m_geometry_maximized = (event->new_window_state & GDK_WINDOW_STATE_MAXIMIZED) != 0;
         ScheduleGeometrySave();
+        // Coming back from maximized, GTK restores the rectangle it remembered at
+        // the moment of the maximize. On a launch that started maximized, that
+        // rectangle is the placement GTK invented, not the one in the settings
+        // file - so the saved spot is re-applied and the reader's window comes
+        // back where they left it.
+        if (!m_geometry_maximized && m_geometry_x >= 0 && m_geometry_y >= 0 &&
+            PointIsReachable(m_geometry_x, m_geometry_y)) {
+            Platform::SetWindowPosition(*this, m_geometry_x, m_geometry_y);
+        }
         return false;
+    });
+
+    // A move reaches this backend as nothing at all: GTK3 hands the drag to the
+    // window manager and the new rectangle is only visible by asking for it, so
+    // the configure signal above never fires on Windows and neither does any
+    // other. The place is therefore asked for on a slow timer. get_position is a
+    // GetWindowRect; the answer is compared, so the settings file is only touched
+    // when the window really moved.
+    Glib::signal_timeout().connect([this]() {
+        TrackWindowPosition();
+        return true;
+    }, 1000);
+
+    // The saved place cannot be applied before the window exists to receive it,
+    // and applying it before mapping loses to the placeholder the window manager
+    // picks at show time. One shot, on the first map.
+    signal_map().connect([this]() {
+        if (!m_geometry_position_pending) return;
+        m_geometry_position_pending = false;
+        if (!Platform::SetWindowPosition(*this, m_geometry_x, m_geometry_y)) {
+            spdlog::get("discord")->warn("could not restore the window position to {},{}", m_geometry_x, m_geometry_y);
+        }
     });
 
     // The close button, Alt+F4 and the tray quit all reach the window this way.
@@ -419,6 +476,21 @@ void MainWindow::RestoreGeometry() {
     }
 
     set_default_size(width, height);
+
+    // Where it sits, when it has a place of its own. A saved spot with no monitor
+    // under it is not a place - opening there puts the window off the edge of the
+    // desktop with nothing but the taskbar's window menu to drag it back.
+    if (settings.WindowX >= 0 && settings.WindowY >= 0 &&
+        PointIsReachable(settings.WindowX, settings.WindowY)) {
+        m_geometry_x = settings.WindowX;
+        m_geometry_y = settings.WindowY;
+        // Applied on the first map, not here: an unmapped window's position is a
+        // request the window manager may ignore, and gtk_window_move's request is
+        // the one that walks the window up the screen. A maximized launch has no
+        // free place to restore - the window manager owns it.
+        m_geometry_position_pending = !settings.WindowMaximized;
+    }
+
     m_geometry_width = width;
     m_geometry_height = height;
     m_geometry_maximized = settings.WindowMaximized;
@@ -432,19 +504,45 @@ void MainWindow::ScheduleGeometrySave() {
     }, 700);
 }
 
+void MainWindow::TrackWindowPosition() {
+    // A maximized window is the window manager's furniture: its place belongs to
+    // the last free window, so nothing is taken from it. An unmapped one has no
+    // place to read yet.
+    if (!get_mapped() || is_maximized() || m_geometry_maximized) return;
+
+    int x = 0;
+    int y = 0;
+    int width = 0;
+    int height = 0;
+    if (!Platform::GetWindowRectangle(*this, x, y, width, height)) return;
+
+    // Mid-drag the window can hang past the edge of the desktop, and a position
+    // that no monitor can hold is not one worth remembering.
+    if (!PointIsReachable(x, y)) return;
+    if (x == m_geometry_x && y == m_geometry_y) return;
+
+    m_geometry_x = x;
+    m_geometry_y = y;
+    ScheduleGeometrySave();
+}
+
 bool MainWindow::SaveGeometry() {
     auto &settings = Abaddon::Get().GetSettings();
     if (settings.WindowWidth == m_geometry_width &&
         settings.WindowHeight == m_geometry_height &&
-        settings.WindowMaximized == m_geometry_maximized) {
+        settings.WindowMaximized == m_geometry_maximized &&
+        settings.WindowX == m_geometry_x &&
+        settings.WindowY == m_geometry_y) {
         return false;
     }
 
     settings.WindowWidth = m_geometry_width;
     settings.WindowHeight = m_geometry_height;
     settings.WindowMaximized = m_geometry_maximized;
+    settings.WindowX = m_geometry_x;
+    settings.WindowY = m_geometry_y;
     // Written now rather than only on a clean exit: a crash, a kill or a logout
-    // should not cost the window size.
+    // should not cost the window size or its place.
     Abaddon::Get().SaveSettings();
     return false;
 }

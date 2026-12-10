@@ -542,6 +542,59 @@ ok(
     /\bbool\s+ShowMemberPane\s*;/.test(paneSettingsHeader)
 );
 
+// The window remembered how big it was and forgot where it was: every launch put it
+// back at the spot GTK chose, so a window dragged somewhere useful came back at
+// 182,62. There was no setting for it and RestoreGeometry only ever read a size.
+const positionMenuSource = read("src/windows/mainwindow.cpp");
+const positionMenuHeader = read("src/windows/mainwindow.hpp");
+const positionSettingsSource = read("src/settings.cpp");
+const positionSettingsHeader = read("src/settings.hpp");
+const positionPlatformSource = read("src/platform.cpp");
+const positionPlatformHeader = read("src/platform.hpp");
+ok(
+  "the window's place is a setting, and its default asks the window manager to choose",
+  /AddSetting\("gui", "window_x", -1, &Settings::WindowX\)/.test(positionSettingsSource) &&
+    /AddSetting\("gui", "window_y", -1, &Settings::WindowY\)/.test(positionSettingsSource) &&
+    /\bint\s+WindowX\s*;/.test(positionSettingsHeader) &&
+    /\bint\s+WindowY\s*;/.test(positionSettingsHeader) &&
+    /\bint\s+m_geometry_x\s*=\s*-1;/.test(positionMenuHeader),
+  "-1 is the only value that means 'never placed': 0,0 is a place, and it is this one"
+);
+ok(
+  "a saved place is only restored where a monitor can actually hold it",
+  /PointIsReachable\(settings\.WindowX, settings\.WindowY\)/.test(positionMenuSource) &&
+    /screen->get_monitor_geometry\(i, rect\)/.test(positionMenuSource) &&
+    !/move\(m_geometry_x, m_geometry_y\)/.test(positionMenuSource),
+  "a spot saved on a monitor that is gone would open the window off the edge of the desktop"
+);
+ok(
+  "the place is applied once the window exists, and only once",
+  /signal_map\(\)\.connect/.test(positionMenuSource) &&
+    /m_geometry_position_pending/.test(positionMenuSource) &&
+    /Platform::SetWindowPosition\(\*this, m_geometry_x, m_geometry_y\)/.test(positionMenuSource) &&
+    /m_geometry_position_pending = !settings\.WindowMaximized;/.test(positionMenuSource),
+  "an unmapped window's position is a request the window manager can ignore, and a maximize owns the place"
+);
+ok(
+  "a maximized window never overwrites the free place it came from",
+  /if \(!get_mapped\(\) \|\| is_maximized\(\) \|\| m_geometry_maximized\) return;/.test(positionMenuSource) &&
+    /if \(!m_geometry_maximized && m_geometry_x >= 0 && m_geometry_y >= 0 &&[\s\S]{0,120}?Platform::SetWindowPosition\(\*this, m_geometry_x, m_geometry_y\);/.test(positionMenuSource),
+  "the maximized rectangle is the window manager's furniture, and GTK restores its own rectangle on the way out"
+);
+ok(
+  "the saved rectangle is the one the OS moves, not the one GTK reports",
+  /bool GetWindowRectangle\(Gtk::Window &window, int &x, int &y, int &width, int &height\);/.test(positionPlatformHeader) &&
+    /GetWindowRect\(handle, &rect\)/.test(positionPlatformSource) &&
+    /SetWindowPos\(handle, nullptr, x, y, 0, 0, SWP_NOSIZE \| SWP_NOZORDER \| SWP_NOACTIVATE\)/.test(positionPlatformSource),
+  "gtk_window_get_position reads a couple of pixels inside the frame while gtk_window_move applies a title strip above it, so the two do not round trip"
+);
+ok(
+  "a move is invisible to every signal this backend offers, so the place is polled",
+  /Glib::signal_timeout\(\)\.connect\(\[this\]\(\) \{[\s\S]{0,120}?TrackWindowPosition\(\);[\s\S]{0,120}?\}, 1000\);/.test(positionMenuSource) &&
+    /if \(x == m_geometry_x && y == m_geometry_y\) return;/.test(positionMenuSource),
+  "asking once a second and comparing costs one GetWindowRect and writes nothing when nothing moved"
+);
+
 // The empty column said "Nothing open" from the click to the rejection, and told
 // a signed-out reader to "pick a conversation from the list" over an empty list.
 const chatHeader = read("src/components/chatwindow.hpp");
