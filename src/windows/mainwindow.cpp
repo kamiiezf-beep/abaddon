@@ -646,10 +646,10 @@ void MainWindow::SetupMenu() {
     m_menu_view_mark_guild_as_read.add_accelerator("activate", m_accels, GDK_KEY_Escape, Gdk::SHIFT_MASK, Gtk::ACCEL_VISIBLE);
     m_menu_view_channels.set_label("Channels");
     m_menu_view_channels.add_accelerator("activate", m_accels, GDK_KEY_L, Gdk::CONTROL_MASK, Gtk::ACCEL_VISIBLE);
-    m_menu_view_channels.set_active(true);
+    m_menu_view_channels.set_active(Abaddon::Get().GetSettings().ShowChannelPane);
     m_menu_view_members.set_label("Members");
     m_menu_view_members.add_accelerator("activate", m_accels, GDK_KEY_M, Gdk::CONTROL_MASK, Gtk::ACCEL_VISIBLE);
-    m_menu_view_members.set_active(true);
+    m_menu_view_members.set_active(Abaddon::Get().GetSettings().ShowMemberPane);
 #ifdef WITH_LIBHANDY
     m_menu_view_go_back.set_label("Go Back");
     m_menu_view_go_forward.set_label("Go Forward");
@@ -770,10 +770,15 @@ void MainWindow::SetupMenu() {
     });
 
     m_menu_view_channels.signal_activate().connect([this]() {
+        // The item is the only place this choice lived: it called the visibility
+        // updater and wrote nothing down, so the pane came back on the next launch.
+        // SettingsManager flushes changed values when the client closes.
+        Abaddon::Get().GetSettings().ShowChannelPane = m_menu_view_channels.get_active();
         UpdateChannelPaneVisibility();
     });
 
     m_menu_view_members.signal_activate().connect([this]() {
+        Abaddon::Get().GetSettings().ShowMemberPane = m_menu_view_members.get_active();
         UpdateMembersPaneVisibility();
     });
 

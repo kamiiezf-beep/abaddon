@@ -157,6 +157,8 @@ void SettingsManager::DefineSettings() {
     AddSetting("gui", "image_embed_clamp_width", 400, &Settings::ImageEmbedClampWidth);
     AddSetting("gui", "image_embed_clamp_height", 300, &Settings::ImageEmbedClampHeight);
     AddSetting("gui", "classic_channels", false, &Settings::ClassicChannels);
+    AddSetting("gui", "show_channel_pane", true, &Settings::ShowChannelPane);
+    AddSetting("gui", "show_member_pane", true, &Settings::ShowMemberPane);
 
     AddSetting("gui", "window_width", 1200, &Settings::WindowWidth);
     AddSetting("gui", "window_height", 800, &Settings::WindowHeight);

@@ -517,6 +517,31 @@ ok(
   "the old code re-found the iterator, checked it, and then dereferenced it on the next line regardless"
 );
 
+// View > Channels and View > Members were the only menu checkmarks that carried no
+// memory: set_active(true) at setup every time, and the activate handlers called the
+// visibility updater and wrote the choice down nowhere, so Ctrl+L and Ctrl+M lasted
+// until the client closed.
+const paneMenuSource = read("src/windows/mainwindow.cpp");
+const paneSettingsSource = read("src/settings.cpp");
+const paneSettingsHeader = read("src/settings.hpp");
+ok(
+  "the pane toggles open on the answer from last launch, not on true",
+  !/m_menu_view_channels\.set_active\(true\)/.test(paneMenuSource) &&
+    !/m_menu_view_members\.set_active\(true\)/.test(paneMenuSource) &&
+    /m_menu_view_channels\.set_active\(Abaddon::Get\(\)\.GetSettings\(\)\.ShowChannelPane\)/.test(paneMenuSource) &&
+    /m_menu_view_members\.set_active\(Abaddon::Get\(\)\.GetSettings\(\)\.ShowMemberPane\)/.test(paneMenuSource),
+  "a view toggle that silently forgets is not a preference, it is a lie that resets"
+);
+ok(
+  "the toggle writes the setting the next launch reads",
+  /Abaddon::Get\(\)\.GetSettings\(\)\.ShowChannelPane = m_menu_view_channels\.get_active\(\);/.test(paneMenuSource) &&
+    /Abaddon::Get\(\)\.GetSettings\(\)\.ShowMemberPane = m_menu_view_members\.get_active\(\);/.test(paneMenuSource) &&
+    /AddSetting\("gui", "show_channel_pane", true, &Settings::ShowChannelPane\)/.test(paneSettingsSource) &&
+    /AddSetting\("gui", "show_member_pane", true, &Settings::ShowMemberPane\)/.test(paneSettingsSource) &&
+    /\bbool\s+ShowChannelPane\s*;/.test(paneSettingsHeader) &&
+    /\bbool\s+ShowMemberPane\s*;/.test(paneSettingsHeader)
+);
+
 // The empty column said "Nothing open" from the click to the rejection, and told
 // a signed-out reader to "pick a conversation from the list" over an empty list.
 const chatHeader = read("src/components/chatwindow.hpp");
@@ -670,7 +695,7 @@ ok(
   "the rail is only there when there is a client to list, and the View switch still decides",
   /m_left_pane\.set_visible\(have_client && m_menu_view_channels\.get_active\(\)\)/.test(mainWindowBody) &&
     /const bool have_client = Abaddon::Get\(\)\.IsDiscordActive\(\) && Abaddon::Get\(\)\.IsDiscordReady\(\);/.test(mainWindowBody) &&
-    /m_menu_view_channels\.signal_activate\(\)\.connect\(\[this\]\(\) \{\s*UpdateChannelPaneVisibility\(\);/.test(mainWindowBody),
+    /m_menu_view_channels\.signal_activate\(\)\.connect\(\[this\]\(\) \{[\s\S]{0,600}?UpdateChannelPaneVisibility\(\);/.test(mainWindowBody),
   "a column with nothing in it is a divider, not a channel list"
 );
 ok(

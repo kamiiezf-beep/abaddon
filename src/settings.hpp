@@ -42,6 +42,12 @@ public:
         int ImageEmbedClampWidth;
         int ImageEmbedClampHeight;
         bool ClassicChannels;
+        // View > Channels and View > Members. Both panes start visible and both
+        // toggles used to forget: Ctrl+L hid the channel list, the client was closed,
+        // and the next launch put it back. Restored on the next launch like the rest
+        // of [gui].
+        bool ShowChannelPane;
+        bool ShowMemberPane;
         // Restored on the next launch. A maximized window keeps the last
         // restored size in the first two, so unmaximizing returns to it.
         int WindowWidth;

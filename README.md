@@ -343,6 +343,8 @@ For example, memory_db would be set by adding `memory_db = true` under the line 
 | `image_embed_clamp_height`     | int     | 300     | maximum height of image embeds                                                                                             |
 | `classic_channels`             | boolean | false   | use classic Discord-style interface for server/channel listing                                                             |
 | `classic_change_guild_on_open` | boolean | true    | change displayed guild when selecting a channel (classic channel list)                                                     |
+| `show_channel_pane`            | boolean | true    | the View > Channels toggle, remembered across launches                                                                    |
+| `show_member_pane`             | boolean | true    | the View > Members toggle, remembered across launches                                                                     |
 
 #### style
 
