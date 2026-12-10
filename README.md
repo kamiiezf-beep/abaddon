@@ -314,6 +314,9 @@ For example, memory_db would be set by adding `memory_db = true` under the line 
 | `autoconnect` | boolean | false   | autoconnect to discord                                                                           |
 | `keychain`    | boolean | true    | store token in system keychain (if compiled with support)                                        |
 | `dump_ready`  | boolean | false   | write the gateway's READY payload to the per-user folder on every connect, for gateway debugging |
+| `cookie`      | string  |         | cloudflare cookie used when fetching the gateway build number, rewritten on connect              |
+| `build_number`| int     | 0       | discord build number the gateway expects, refreshed on connect                                   |
+| `setup_warned`| boolean | false   | whether the first-run notice about setting a token has been shown                                |
 
 #### http
 
@@ -326,8 +329,7 @@ For example, memory_db would be set by adding `memory_db = true` under the line 
 
 | Setting                        | Type    | Default | Description                                                                                                                |
 |--------------------------------|---------|---------|----------------------------------------------------------------------------------------------------------------------------|
-| `member_list_discriminator`    | boolean | true    | show user discriminators in the member list                                                                                |
-| `stock_emojis`                 | boolean | true    | allow abaddon to substitute unicode emojis with images from emojis.bin, must be false to allow GTK to render emojis itself |
+| `stock_emojis`                 | boolean | false   | allow abaddon to substitute unicode emojis with images from emojis.bin, must be false to allow GTK to render emojis itself |
 | `custom_emojis`                | boolean | true    | download and use custom Discord emojis                                                                                     |
 | `css`                          | string  |         | path to the main CSS file                                                                                                  |
 | `animations`                   | boolean | true    | use animated images where available (e.g. server icons, emojis, avatars). false means static images will be used           |
@@ -338,15 +340,19 @@ For example, memory_db would be set by adding `memory_db = true` under the line 
 | `alt_menu`                     | boolean | false   | keep the menu hidden unless revealed with alt key                                                                          |
 | `hide_to_tray`                 | boolean | false   | hide abaddon to the system tray on window close                                                                            |
 | `show_deleted_indicator`       | boolean | true    | show \[deleted\] indicator next to deleted messages instead of actually deleting the message                               |
-| `font_scale`                   | double  |         | scale font rendering. 1 is unchanged                                                                                       |
+| `font_scale`                   | double  | -1      | scale font rendering, 1 is unchanged, -1 leaves the system size alone                                                      |
 | `image_embed_clamp_width`      | int     | 400     | maximum width of image embeds                                                                                              |
 | `image_embed_clamp_height`     | int     | 300     | maximum height of image embeds                                                                                             |
 | `classic_channels`             | boolean | false   | use classic Discord-style interface for server/channel listing                                                             |
 | `classic_change_guild_on_open` | boolean | true    | change displayed guild when selecting a channel (classic channel list)                                                     |
-| `show_channel_pane`            | boolean | true    | the View > Channels toggle, remembered across launches                                                                    |
-| `show_member_pane`             | boolean | true    | the View > Members toggle, remembered across launches                                                                     |
-| `window_x`                     | integer | -1      | left edge of the last free (unmaximized) window; -1 lets the window manager choose                                        |
-| `window_y`                     | integer | -1      | top edge of the last free (unmaximized) window; -1 lets the window manager choose                                         |
+| `folder_icon_only`             | boolean | false   | show a single folder icon instead of a grid of icons for server folders (classic channel list)                             |
+| `show_channel_pane`            | boolean | true    | the View > Channels toggle, remembered across launches                                                                     |
+| `show_member_pane`             | boolean | true    | the View > Members toggle, remembered across launches                                                                      |
+| `window_width`                 | int     | 1200    | content width restored on the next launch                                                                                  |
+| `window_height`                | int     | 800     | content height restored on the next launch                                                                                 |
+| `window_maximized`             | boolean | false   | open maximized on the next launch                                                                                          |
+| `window_x`                     | int     | -1      | left edge of the last free (unmaximized) window, -1 lets the window manager choose                                         |
+| `window_y`                     | int     | -1      | top edge of the last free (unmaximized) window, -1 lets the window manager choose                                          |
 
 #### style
 

@@ -595,6 +595,85 @@ ok(
   "asking once a second and comparing costs one GetWindowRect and writes nothing when nothing moved"
 );
 
+// The settings listing is the only documentation this client has, and it had drifted
+// in both directions: it documented gui/member_list_discriminator, which is not a
+// setting anywhere in the code, and it never mentioned gui/folder_icon_only, which
+// the classic folder item reads on every draw. It also had the wrong default for
+// gui/stock_emojis (true, while the code ships false).
+const settingsReadme = read("README.md");
+const settingsTableSource = read("src/settings.cpp");
+const documented = [];
+{
+  let section = null;
+  for (const line of settingsReadme.split(/\r?\n/)) {
+    const heading = line.match(/^#### ([a-z]+)/);
+    if (heading) {
+      section = heading[1];
+      continue;
+    }
+    if (/^##/.test(line)) {
+      section = null;
+      continue;
+    }
+    const row = section && line.match(/^\|\s*`([a-z0-9_]+)`\s*\|\s*([a-z]+)\s*\|\s*([^|]*?)\s*\|/);
+    if (row) documented.push({ section, name: row[1], type: row[2], def: row[3], width: line.length, pipes: (line.match(/\|/g) || []).length });
+  }
+}
+const registered = [];
+const declaredDefaults = new Map();
+for (const call of settingsTableSource.matchAll(/AddSetting\("([a-z]+)", "([a-z0-9_]+)"/g)) {
+  const key = `${call[1]}/${call[2]}`;
+  if (!registered.includes(key)) registered.push(key);
+}
+// The default is the third argument, and it is only compared when it is a bare
+// literal: a string can hold commas, quotes and escapes, and guessing where it ends
+// with a regex is how a test starts failing on a colour value.
+for (const m of settingsTableSource.matchAll(/AddSetting\("([a-z]+)", "([a-z0-9_]+)", (true|false),/g)) {
+  declaredDefaults.set(`${m[1]}/${m[2]}`, { kind: "boolean", value: m[3] });
+}
+for (const m of settingsTableSource.matchAll(/AddSetting\("([a-z]+)", "([a-z0-9_]+)", (-?\d+),/g)) {
+  declaredDefaults.set(`${m[1]}/${m[2]}`, { kind: "int", value: m[3] });
+}
+for (const m of settingsTableSource.matchAll(/AddSetting\("([a-z]+)", "([a-z0-9_]+)", (-?\d+\.\d+),/g)) {
+  declaredDefaults.set(`${m[1]}/${m[2]}`, { kind: "double", value: m[3] });
+}
+for (const m of settingsTableSource.matchAll(/AddSetting\("([a-z]+)", "([a-z0-9_]+)", "(?:[^"\\]|\\.)*"s?,/g)) {
+  declaredDefaults.set(`${m[1]}/${m[2]}`, { kind: "string", value: "" });
+}
+const documentedKeys = [...new Set(documented.map(d => `${d.section}/${d.name}`))];
+ok(
+  "every setting is in the listing, and nothing in the listing is not a setting",
+  registered.every(k => documentedKeys.includes(k)) && documentedKeys.every(k => registered.includes(k)),
+  "a setting nobody can find, and a documented key that does nothing, are the same lie from two sides"
+);
+ok(
+  "a documented default is the default the code ships",
+  documented.every(row => {
+    const declared = declaredDefaults.get(`${row.section}/${row.name}`);
+    if (declared === undefined) return true;
+    if (row.type !== declared.kind) return false;
+    // The [style] table has no Default column, and some cells are prose - "true (if
+    // not on Windows)", "empty", "rnnoise if enabled, gate otherwise" - so a value
+    // is compared by the part that is a value: the leading word, or nothing when the
+    // cell is prose. A numeric cell left empty is still empty in the code's eyes.
+    if (row.pipes < 5) return true;
+    const word = row.def.match(/^(true|false)\b/);
+    const number = row.def.match(/^(-?\d+(?:\.\d+)?)\b/);
+    if (declared.kind === "boolean") return word !== null && word[1] === declared.value;
+    if (declared.kind === "string") return row.def === "" || row.def === "empty" || !/^-?\d/.test(row.def);
+    return number !== null && Number(number[1]) === Number(declared.value);
+  }),
+  "gui/stock_emojis read true in the listing and false in the code, and gui/font_scale read empty and ships -1"
+);
+ok(
+  "a settings table is one table, not rows of three different widths",
+  ["discord", "gui", "http", "style"].every(section => {
+    const widths = documented.filter(d => d.section === section).map(d => d.width);
+    return widths.length > 1 && new Set(widths).size === 1;
+  }),
+  "three rows pasted in from another table is what a listing looks like when nobody reads it"
+);
+
 // The empty column said "Nothing open" from the click to the rejection, and told
 // a signed-out reader to "pick a conversation from the list" over an empty list.
 const chatHeader = read("src/components/chatwindow.hpp");
