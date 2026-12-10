@@ -1,0 +1,98 @@
+{
+  "fixture": "reply",
+  "description": "A message with a reply whose original is still present.",
+  "fictional": true,
+  "generated_by": ".redesign/tools/fixtures.mjs",
+  "seed": "1592634285",
+  "generated_at": "2026-01-01T00:00:00.000Z",
+  "channel": {
+    "id": "900000000000003500",
+    "name": "reply",
+    "type": "guild_text",
+    "topic": null
+  },
+  "members": [
+    {
+      "id": "900000000000001007",
+      "username": "hollowreach",
+      "global_name": "HollowReach",
+      "avatar_initial": "H",
+      "avatar_accent": "#f5a524",
+      "presence": "offline",
+      "bot": false,
+      "roles": [
+        "900000000000000503"
+      ]
+    },
+    {
+      "id": "900000000000001008",
+      "username": "ironcairn",
+      "global_name": "IronCairn",
+      "avatar_initial": "I",
+      "avatar_accent": "#ff6161",
+      "presence": "online",
+      "bot": false,
+      "roles": [
+        "900000000000000500"
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "id": "900000000000000050",
+      "type": "default",
+      "author": {
+        "id": "900000000000001007",
+        "username": "hollowreach",
+        "global_name": "HollowReach",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:00:00.000Z",
+      "edited_timestamp": null,
+      "content": "the survey table is under the window now, the light is better there",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000051",
+      "type": "default",
+      "author": {
+        "id": "900000000000001008",
+        "username": "ironcairn",
+        "global_name": "IronCairn",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:02:00.000Z",
+      "edited_timestamp": null,
+      "content": "good, that keeps it out of the draught as well",
+      "reply": {
+        "message_id": "900000000000000050",
+        "available": true,
+        "author_id": "900000000000001007",
+        "author_name": "HollowReach",
+        "content_excerpt": "the survey table is under the window now, the light is better..."
+      },
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    }
+  ],
+  "reply_target": {
+    "message_id": "900000000000000050",
+    "referenced_by": "900000000000000051"
+  }
+}

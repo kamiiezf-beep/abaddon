@@ -1,0 +1,54 @@
+{
+  "fixture": "long-name",
+  "description": "One message from a display name long enough to overflow any row width.",
+  "fictional": true,
+  "generated_by": ".redesign/tools/fixtures.mjs",
+  "seed": "1592634285",
+  "generated_at": "2026-01-01T00:00:00.000Z",
+  "channel": {
+    "id": "900000000000003100",
+    "name": "long-name",
+    "type": "guild_text",
+    "topic": null
+  },
+  "members": [
+    {
+      "id": "900000000000001000",
+      "username": "quillfeatherkeeper",
+      "global_name": "Bartholomew Quillfeather, Keeper of the Long Nightwatch, Third Bench, Extra-Mural Division, Retired",
+      "avatar_initial": "B",
+      "avatar_accent": "#7c5cff",
+      "presence": "online",
+      "bot": false,
+      "roles": [
+        "900000000000000500"
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "id": "900000000000000010",
+      "type": "default",
+      "author": {
+        "id": "900000000000001000",
+        "username": "quillfeatherkeeper",
+        "global_name": "Bartholomew Quillfeather, Keeper of the Long Nightwatch, Third Bench, Extra-Mural Division, Retired",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:00:00.000Z",
+      "edited_timestamp": null,
+      "content": "the long name is the point of this file, everything else here is ordinary",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    }
+  ],
+  "display_name_length": 99
+}

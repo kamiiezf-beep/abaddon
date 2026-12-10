@@ -1,0 +1,194 @@
+{
+  "fixture": "attachments",
+  "description": "Image, archive and ogg voice message, plus one second image to check stacking.",
+  "fictional": true,
+  "generated_by": ".redesign/tools/fixtures.mjs",
+  "seed": "1592634285",
+  "generated_at": "2026-01-01T00:00:00.000Z",
+  "channel": {
+    "id": "900000000000003900",
+    "name": "attachments",
+    "type": "guild_text",
+    "topic": null
+  },
+  "members": [
+    {
+      "id": "900000000000001015",
+      "username": "pikestead",
+      "global_name": "PikeStead",
+      "avatar_initial": "P",
+      "avatar_accent": "#7c5cff",
+      "presence": "offline",
+      "bot": false,
+      "roles": [
+        "900000000000000503"
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "id": "900000000000000090",
+      "type": "default",
+      "author": {
+        "id": "900000000000001015",
+        "username": "pikestead",
+        "global_name": "PikeStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:00:00.000Z",
+      "edited_timestamp": null,
+      "content": "the frame from the north corridor, before the lamp went out",
+      "reply": null,
+      "attachments": [
+        {
+          "kind": "image",
+          "filename": "beacon-array.png",
+          "content_type": "image/png",
+          "size_bytes": 148213,
+          "width": 1920,
+          "height": 1080,
+          "spoiler": false
+        }
+      ],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000091",
+      "type": "default",
+      "author": {
+        "id": "900000000000001015",
+        "username": "pikestead",
+        "global_name": "PikeStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:01:10.000Z",
+      "edited_timestamp": null,
+      "content": "and the notes, all of them this time",
+      "reply": null,
+      "attachments": [
+        {
+          "kind": "archive",
+          "filename": "site-survey-notes.zip",
+          "content_type": "application/zip",
+          "size_bytes": 5523100,
+          "entry_count": 184,
+          "spoiler": false
+        }
+      ],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000092",
+      "type": "default",
+      "author": {
+        "id": "900000000000001015",
+        "username": "pikestead",
+        "global_name": "PikeStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:02:20.000Z",
+      "edited_timestamp": null,
+      "content": "",
+      "reply": null,
+      "attachments": [
+        {
+          "kind": "voice_message",
+          "filename": "voice-message.ogg",
+          "content_type": "audio/ogg",
+          "size_bytes": 41287,
+          "duration_secs": 7.4,
+          "waveform": [
+            12,
+            34,
+            51,
+            47,
+            29,
+            18,
+            40,
+            66,
+            88,
+            74,
+            55,
+            39,
+            62,
+            96,
+            120,
+            104,
+            78,
+            52,
+            44,
+            61,
+            83,
+            71,
+            49,
+            31,
+            22,
+            45,
+            68,
+            92,
+            110,
+            87,
+            60,
+            37
+          ],
+          "spoiler": false
+        }
+      ],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000093",
+      "type": "default",
+      "author": {
+        "id": "900000000000001015",
+        "username": "pikestead",
+        "global_name": "PikeStead",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:03:20.000Z",
+      "edited_timestamp": null,
+      "content": "three in a row, one of each kind",
+      "reply": null,
+      "attachments": [
+        {
+          "kind": "image",
+          "filename": "second-frame.png",
+          "content_type": "image/png",
+          "size_bytes": 148213,
+          "width": 1920,
+          "height": 1080,
+          "spoiler": false
+        }
+      ],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    }
+  ]
+}

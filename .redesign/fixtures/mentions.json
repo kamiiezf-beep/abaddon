@@ -1,0 +1,154 @@
+{
+  "fixture": "mentions",
+  "description": "One message that mentions two users, one role and one channel.",
+  "fictional": true,
+  "generated_by": ".redesign/tools/fixtures.mjs",
+  "seed": "1592634285",
+  "generated_at": "2026-01-01T00:00:00.000Z",
+  "channel": {
+    "id": "900000000000003800",
+    "name": "mentions",
+    "type": "guild_text",
+    "topic": null
+  },
+  "members": [
+    {
+      "id": "900000000000001011",
+      "username": "lanternweir",
+      "global_name": "LanternWeir",
+      "avatar_initial": "L",
+      "avatar_accent": "#35d0ba",
+      "presence": "offline",
+      "bot": false,
+      "roles": [
+        "900000000000000503"
+      ]
+    },
+    {
+      "id": "900000000000001012",
+      "username": "mossharrow",
+      "global_name": "MossHarrow",
+      "avatar_initial": "M",
+      "avatar_accent": "#f5a524",
+      "presence": "online",
+      "bot": false,
+      "roles": [
+        "900000000000000500"
+      ]
+    },
+    {
+      "id": "900000000000001013",
+      "username": "nettlemere",
+      "global_name": "NettleMere",
+      "avatar_initial": "N",
+      "avatar_accent": "#ff6161",
+      "presence": "idle",
+      "bot": false,
+      "roles": [
+        "900000000000000501"
+      ]
+    },
+    {
+      "id": "900000000000001014",
+      "username": "oarhollow",
+      "global_name": "OarHollow",
+      "avatar_initial": "O",
+      "avatar_accent": "#a3be8c",
+      "presence": "dnd",
+      "bot": false,
+      "roles": [
+        "900000000000000502"
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "id": "900000000000000080",
+      "type": "default",
+      "author": {
+        "id": "900000000000001011",
+        "username": "lanternweir",
+        "global_name": "LanternWeir",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:00:00.000Z",
+      "edited_timestamp": null,
+      "content": "hey <@900000000000001012> and <@900000000000001013>, the crates for <#900000000000003000> are in the back, <@&900000000000000501> decides where they go",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [
+          {
+            "id": "900000000000001012",
+            "global_name": "MossHarrow"
+          },
+          {
+            "id": "900000000000001013",
+            "global_name": "NettleMere"
+          },
+          {
+            "id": "900000000000001014",
+            "global_name": "OarHollow"
+          }
+        ],
+        "roles": [
+          {
+            "id": "900000000000000501",
+            "name": "night-watch",
+            "color": "#e8c87a"
+          }
+        ],
+        "channels": [
+          {
+            "id": "900000000000003000",
+            "name": "night-watch"
+          }
+        ],
+        "everyone": false
+      },
+      "reactions": [
+        {
+          "emoji": "🕯️",
+          "count": 3,
+          "me": false
+        },
+        {
+          "emoji": "⚓",
+          "count": 1,
+          "me": true
+        }
+      ],
+      "grouped_with_previous": false
+    }
+  ],
+  "mention_set": {
+    "users": [
+      {
+        "id": "900000000000001012",
+        "global_name": "MossHarrow"
+      },
+      {
+        "id": "900000000000001013",
+        "global_name": "NettleMere"
+      },
+      {
+        "id": "900000000000001014",
+        "global_name": "OarHollow"
+      }
+    ],
+    "roles": [
+      {
+        "id": "900000000000000501",
+        "name": "night-watch",
+        "color": "#e8c87a"
+      }
+    ],
+    "channels": [
+      {
+        "id": "900000000000003000",
+        "name": "night-watch"
+      }
+    ],
+    "everyone": false
+  }
+}

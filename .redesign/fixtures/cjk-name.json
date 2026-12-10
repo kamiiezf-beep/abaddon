@@ -1,0 +1,88 @@
+{
+  "fixture": "cjk-name",
+  "description": "CJK display names, one short and one with no break opportunity.",
+  "fictional": true,
+  "generated_by": ".redesign/tools/fixtures.mjs",
+  "seed": "1592634285",
+  "generated_at": "2026-01-01T00:00:00.000Z",
+  "channel": {
+    "id": "900000000000003200",
+    "name": "cjk-name",
+    "type": "guild_text",
+    "topic": null
+  },
+  "members": [
+    {
+      "id": "900000000000001001",
+      "username": "hoshi_no_tori",
+      "global_name": "星屑を数える見習い書記官",
+      "avatar_initial": "星",
+      "avatar_accent": "#35d0ba",
+      "presence": "idle",
+      "bot": false,
+      "roles": [
+        "900000000000000501"
+      ]
+    },
+    {
+      "id": "900000000000001002",
+      "username": "yonaki_watari",
+      "global_name": "夜更かしの渡り鳥が星を数えるとても長い名前",
+      "avatar_initial": "夜",
+      "avatar_accent": "#f5a524",
+      "presence": "dnd",
+      "bot": false,
+      "roles": [
+        "900000000000000502"
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "id": "900000000000000020",
+      "type": "default",
+      "author": {
+        "id": "900000000000001001",
+        "username": "hoshi_no_tori",
+        "global_name": "星屑を数える見習い書記官",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:00:00.000Z",
+      "edited_timestamp": null,
+      "content": "今夜は静かです。灯りは北の通路だけです。",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    },
+    {
+      "id": "900000000000000021",
+      "type": "default",
+      "author": {
+        "id": "900000000000001002",
+        "username": "yonaki_watari",
+        "global_name": "夜更かしの渡り鳥が星を数えるとても長い名前",
+        "bot": false
+      },
+      "timestamp": "2026-01-01T00:01:00.000Z",
+      "edited_timestamp": null,
+      "content": "星屑を数える見習い書記官、台帳の三列目がまだ合いません。",
+      "reply": null,
+      "attachments": [],
+      "mentions": {
+        "users": [],
+        "roles": [],
+        "channels": [],
+        "everyone": false
+      },
+      "reactions": [],
+      "grouped_with_previous": false
+    }
+  ]
+}
