@@ -174,7 +174,16 @@ MainWindow::MainWindow()
     });
 
     // The close button, Alt+F4 and the tray quit all reach the window this way.
+    // The place is read one last time before the window stops existing: the poll
+    // above runs on a one second beat, so a window dragged somewhere and closed
+    // straight after has not been asked yet, and saving the last polled place
+    // would remember where the window used to be.
     signal_delete_event().connect([this](GdkEventAny *) {
+        TrackWindowPosition();
+        // That read schedules a save of its own, which the save right below is
+        // already doing - and a timer holding a window on its way out is worse
+        // than a timer that never fires.
+        if (m_geometry_timer.connected()) m_geometry_timer.disconnect();
         SaveGeometry();
         return false;
     });

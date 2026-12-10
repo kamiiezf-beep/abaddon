@@ -594,6 +594,12 @@ ok(
     /if \(x == m_geometry_x && y == m_geometry_y\) return;/.test(positionMenuSource),
   "asking once a second and comparing costs one GetWindowRect and writes nothing when nothing moved"
 );
+ok(
+  "the place is read once more on the way out, not remembered from the last poll",
+  /signal_delete_event\(\)\.connect\(\[this\]\(GdkEventAny \*\) \{\r?\n\s*TrackWindowPosition\(\);/.test(positionMenuSource) &&
+    /if \(m_geometry_timer\.connected\(\)\) m_geometry_timer\.disconnect\(\);\r?\n\s*SaveGeometry\(\);/.test(positionMenuSource),
+  "a window dragged somewhere and closed straight after is never asked by a one second poll, so the save would remember where it used to be"
+);
 
 // Nothing stopped a second copy of the client before this: two processes opened the
 // same abaddon.ini, the same cache directory and the same recordings folder, and the
