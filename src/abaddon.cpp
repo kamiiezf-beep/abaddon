@@ -1,4 +1,5 @@
 #include "abaddon.hpp"
+#include <cstdio>
 #include <memory>
 #include <spdlog/spdlog.h>
 #include <spdlog/cfg/env.h>
@@ -251,6 +252,18 @@ static void MainEventHandler(GdkEvent *event, void *main_window) {
     gtk_main_do_event(event);
 }
 
+void Abaddon::ApplyMotionPreference() {
+    auto *settings = gtk_settings_get_default();
+    if (settings == nullptr) return;
+
+    // GTK's own switch, not a CSS class or a client-side flag: GTK consults it
+    // when it decides whether to run a transition, so one write covers every
+    // transition in the sheet and every transition the toolkit itself draws.
+    // A palette that names durations cannot override it, which is the point -
+    // the user asked for no motion, not for shorter motion.
+    g_object_set(settings, "gtk-enable-animations", m_settings.ResolveMotion(), nullptr);
+}
+
 int Abaddon::StartGTK() {
     // One instance per id: a second process with the same id is refused by
     // GtkApplication and only activates the first one's window. The stylebook is
@@ -395,6 +408,16 @@ int Abaddon::StartGTK() {
         auto newdpi = dpi * 1024.0 * m_settings.GetSettings().FontScale;
         Gtk::Settings::get_default()->set_property("gtk-xft-dpi", newdpi);
     }
+
+    ApplyMotionPreference();
+
+    // The desktop setting can change while the client is open, and re-reading it
+    // on focus is the cheapest way to notice without a timer: the user leaves to
+    // turn motion off, comes back, and the next transition is already gone.
+    m_main_window->signal_focus_in_event().connect([this](GdkEventFocus *) {
+        ApplyMotionPreference();
+        return false;
+    });
 
     // store must be checked before this can be called
     m_main_window->UpdateComponents();
@@ -1533,8 +1556,10 @@ void Abaddon::on_window_hide() {
 }
 
 int main(int argc, char **argv) {
+    bool print_motion = false;
     for (int i = 1; i < argc; i++) {
         if (std::string(argv[i]) == "--stylebook") g_stylebook = true;
+        else if (std::string(argv[i]) == "--print-motion") print_motion = true;
     }
 
     if (std::getenv("ABADDON_NO_FC") == nullptr) {
@@ -1573,6 +1598,27 @@ int main(int argc, char **argv) {
     auto log_voice = spdlog::stdout_color_mt("voice");
     auto log_discord = spdlog::stdout_color_mt("discord");
     auto log_ra = spdlog::stdout_color_mt("remote-auth");
+
+    // A headless read of what the settings loader decided about motion. It runs
+    // before the instance claim and before GTK, so it can be executed while the
+    // client is open, needs no display, and never competes for the settings file.
+    //
+    // It also takes the same write path a normal exit takes - Close() - so the
+    // statement "a launch changes nothing" is measured on the real exit code
+    // rather than asserted about it. With no setting edited, Close() returns
+    // without saving, and the caller compares the file's hash either side.
+    //
+    // The file may carry no token: this is a settings instrument, and a file
+    // with a token is a file the keychain path is allowed to rewrite.
+    if (print_motion) {
+        SettingsManager settings(Platform::FindConfigFile());
+        const int mode = settings.GetSettings().MotionMode;
+        const char *name = mode == SettingsManager::MotionOn ? "on"
+            : mode == SettingsManager::MotionOff ? "off" : "follow";
+        std::fprintf(stdout, "motion=%s\nresolved=%s\n", name, settings.ResolveMotion() ? "on" : "off");
+        settings.Close();
+        return 0;
+    }
 
     // Taken before anything on disk is opened, so the copy that loses it never
     // touches the settings file, the cache or the recordings folder the winner is

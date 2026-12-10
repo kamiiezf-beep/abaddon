@@ -27,7 +27,14 @@ public:
         // [gui]
         std::string MainCSS;
         bool AnimatedGuildHoverOnly;
+        // Animated content: GIF avatars, emoji and guild icons. Unrelated to the
+        // interface's own transitions, which MotionMode governs.
         bool ShowAnimations;
+        // The interface's motion: hover and press, selection, fades. Follow/On/Off,
+        // because the honest middle state is the one the operating system already
+        // knows the answer to, and a client that ignores the system setting is the
+        // client a motion-sensitive user uninstalls.
+        int MotionMode;
         bool ShowCustomEmojis;
         bool ShowOwnerCrown;
         bool SaveState;
@@ -97,14 +104,32 @@ public:
 
     SettingsManager(const std::string &filename);
 
+    // The three states of the motion switch. The numbers are what lands in
+    // [gui] motion, so they are stable: 0 was the default before the key
+    // existed and has to keep meaning what a fresh install gets.
+    enum Motion : int {
+        MotionFollowSystem = 0,
+        MotionOn = 1,
+        MotionOff = 2,
+    };
+
     void Close();
     [[nodiscard]] bool IsValid() const;
     // Lines of the settings file that were dropped because the parser could not
     // read them, formatted as "line N: <text>". Empty when the file was clean.
     [[nodiscard]] const std::vector<std::string> &GetIgnoredLines() const;
     Settings &GetSettings();
+    // Whether the interface should animate right now: MotionMode resolved
+    // against the operating system for FollowSystem, and the stored answer for
+    // the other two. Cheap enough to call on every focus.
+    [[nodiscard]] bool ResolveMotion() const;
 
 private:
+    // Set when loading altered the KeyFile itself - the token moving to the
+    // keychain - so Close() knows there is something to persist even though no
+    // user setting differs from what was read.
+    bool m_file_dirty = false;
+
     void HandleReadToken();
     void HandleWriteToken();
     // Re-reads the file keeping only the lines a KeyFile can parse. Returns true
@@ -113,6 +138,11 @@ private:
 
     void DefineSettings();
     void ReadSettings();
+    // [gui] animations was the only motion switch before [gui] motion existed.
+    // A false there was a user asking for less movement, so it carries into the
+    // new key's answer instead of being reset to a default nobody chose. Never
+    // writes: the file is not touched by loading it.
+    void MigrateMotionPreference();
 
     // a little weird because i dont want to have to change every line where settings are used
     // why this way: i dont want to have to define a setting in multiple places and the old way was ugly

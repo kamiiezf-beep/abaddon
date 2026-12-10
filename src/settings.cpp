@@ -6,6 +6,8 @@
 #include <glibmm/miscutils.h>
 #include <spdlog/spdlog.h>
 
+#include "platform.hpp"
+
 #ifdef WITH_KEYCHAIN
 #include <keychain/keychain.h>
 #endif
@@ -100,6 +102,9 @@ void SettingsManager::HandleReadToken() {
             spdlog::get("ui")->error("Keychain error setting token: {}", error.message);
         } else {
             m_file.remove_key("discord", "token");
+            // The token left the file, so the file on disk is stale. Close()
+            // saves on this even when no setting changed.
+            m_file_dirty = true;
         }
     }
 
@@ -143,6 +148,9 @@ void SettingsManager::DefineSettings() {
     AddSetting("gui", "css", "main.css"s, &Settings::MainCSS);
     AddSetting("gui", "animated_guild_hover_only", true, &Settings::AnimatedGuildHoverOnly);
     AddSetting("gui", "animations", true, &Settings::ShowAnimations);
+    // Follow the system unless the file says otherwise, and unless the file is
+    // old enough to only have "animations" - MigrateMotionPreference reads that.
+    AddSetting("gui", "motion", static_cast<int>(MotionFollowSystem), &Settings::MotionMode);
     AddSetting("gui", "custom_emojis", true, &Settings::ShowCustomEmojis);
     AddSetting("gui", "owner_crown", true, &Settings::ShowOwnerCrown);
     AddSetting("gui", "save_state", true, &Settings::SaveState);
@@ -225,7 +233,39 @@ void SettingsManager::ReadSettings() {
 
     HandleReadToken();
 
+    MigrateMotionPreference();
+
     m_read_settings = m_settings;
+}
+
+void SettingsManager::MigrateMotionPreference() {
+    // An explicit motion key wins over anything the old one said: the user has
+    // answered this question directly, in this file, after the key appeared.
+    if (m_file.has_key("gui", "motion")) return;
+
+    // No motion key and no animations key: a fresh install, and the default is
+    // to follow the system. Nothing is written - a launch is not an edit.
+    if (!m_file.has_key("gui", "animations")) return;
+
+    try {
+        m_settings.MotionMode = m_file.get_boolean("gui", "animations")
+            ? static_cast<int>(MotionOn)
+            : static_cast<int>(MotionOff);
+    } catch (...) {
+        // A value that is neither true nor false is not a choice; leave the
+        // default rather than guess which way the user meant.
+    }
+}
+
+bool SettingsManager::ResolveMotion() const {
+    switch (m_settings.MotionMode) {
+        case MotionOn:
+            return true;
+        case MotionOff:
+            return false;
+        default:
+            return Platform::SystemPrefersMotion();
+    }
 }
 
 bool SettingsManager::IsValid() const {
@@ -242,30 +282,45 @@ SettingsManager::Settings &SettingsManager::GetSettings() {
 
 void SettingsManager::Close() {
     if (m_ok) {
+        // Saved only when something changed. save_to_file rewrites the whole
+        // file every time it is called, so an unconditional save at exit is a
+        // launch that edits the file it just read - and a file rewritten on
+        // every launch is a file a backup tool, a sync client and a diff all
+        // see churn in for no reason. m_file_dirty covers the one case where
+        // the KeyFile itself was altered during loading rather than by a
+        // setting.
+        bool changed = m_file_dirty;
+
         for (auto &[k, setting] : m_definitions) {
             switch (setting.Type) {
                 case SettingDefinition::TypeString:
                     if (m_settings.*(setting.Ptr.String) != m_read_settings.*(setting.Ptr.String)) {
                         m_file.set_string(setting.Section, setting.Name, m_settings.*(setting.Ptr.String));
+                        changed = true;
                     }
                     break;
                 case SettingDefinition::TypeBool:
                     if (m_settings.*(setting.Ptr.Bool) != m_read_settings.*(setting.Ptr.Bool)) {
                         m_file.set_boolean(setting.Section, setting.Name, m_settings.*(setting.Ptr.Bool));
+                        changed = true;
                     }
                     break;
                 case SettingDefinition::TypeDouble:
                     if (m_settings.*(setting.Ptr.Double) != m_read_settings.*(setting.Ptr.Double)) {
                         m_file.set_double(setting.Section, setting.Name, m_settings.*(setting.Ptr.Double));
+                        changed = true;
                     }
                     break;
                 case SettingDefinition::TypeInt:
                     if (m_settings.*(setting.Ptr.Int) != m_read_settings.*(setting.Ptr.Int)) {
                         m_file.set_integer(setting.Section, setting.Name, m_settings.*(setting.Ptr.Int));
+                        changed = true;
                     }
                     break;
             }
         }
+
+        if (!changed) return;
 
         HandleWriteToken();
 

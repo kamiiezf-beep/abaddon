@@ -285,6 +285,18 @@ bool Platform::SetWindowPosition(Gtk::Window &window, int x, int y) {
     // place must not steal focus from whatever the user was doing.
     return SetWindowPos(handle, nullptr, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) != FALSE;
 }
+
+bool Platform::SystemPrefersMotion() {
+    // SPI_GETCLIENTAREAANIMATION is the "Show animations in Windows" checkbox -
+    // the same answer the Settings app's Ease of Access page writes, and the one
+    // that also covers the accessibility surfaces that raise it for a user who
+    // asked for reduced motion elsewhere. A failed query returns true: a launch
+    // that cannot read the preference should not invent "off" for someone who
+    // never asked for it.
+    BOOL animates = TRUE;
+    if (SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animates, 0) == FALSE) return true;
+    return animates != FALSE;
+}
 #else
 bool Platform::GetWindowRectangle(Gtk::Window &window, int &x, int &y, int &width, int &height) {
     if (window.get_window() == nullptr) return false;
@@ -298,6 +310,15 @@ bool Platform::SetWindowPosition(Gtk::Window &window, int x, int y) {
     if (window.get_window() == nullptr) return false;
 
     window.move(x, y);
+    return true;
+}
+
+bool Platform::SystemPrefersMotion() {
+    // GTK has no portable "is the desktop animating" answer that covers X11,
+    // Wayland, macOS and the various reduced-motion surfaces, so a platform
+    // without one defers to the client's own On state rather than guessing.
+    // What must not happen is a silent Off: a user on a desktop that never
+    // asked about motion gets the motion it already tolerates.
     return true;
 }
 #endif

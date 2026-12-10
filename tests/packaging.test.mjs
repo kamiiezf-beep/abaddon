@@ -418,6 +418,46 @@ ok(
     /m_settings\.GetIgnoredLines\(\)/.test(abaddonSource),
   "a silent repair would leave the reader wondering why their line is gone"
 );
+
+// The motion switch, end to end. Each link is a separate way for the feature to
+// be a row in a file that changes nothing:
+//   - no migration, and every existing user with animations=false gets motion back;
+//   - no platform read, and Follow is a word with no answer behind it;
+//   - no GTK write, and the CSS runs its durations whatever the setting says;
+//   - no focus re-read, and a user who turns motion off in Windows keeps it until restart.
+// The executed proof of the three migration answers is .redesign/check-settings.ps1;
+// this is the cheap static guard that the links exist in the source at all.
+const motionPlatformSource = read("src/platform.cpp");
+ok(
+  "the old animations bool migrates into the motion switch, and an explicit choice wins",
+  /void SettingsManager::MigrateMotionPreference\(\)/.test(settingsRepairSource) &&
+    /if \(m_file\.has_key\("gui", "motion"\)\) return;/.test(settingsRepairSource) &&
+    /if \(!m_file\.has_key\("gui", "animations"\)\) return;/.test(settingsRepairSource) &&
+    /m_settings\.MotionMode = m_file\.get_boolean\("gui", "animations"\)/.test(settingsRepairSource) &&
+    /MigrateMotionPreference\(\);/.test(settingsRepairSource),
+  "a new switch that forgets the old one loses a choice the user already made"
+);
+ok(
+  "Follow system asks the desktop, and a platform without the notion says yes",
+  /bool Platform::SystemPrefersMotion\(\)/.test(motionPlatformSource) &&
+    /SPI_GETCLIENTAREAANIMATION/.test(motionPlatformSource) &&
+    /case MotionOn:\s*\r?\n\s*return true;/.test(settingsRepairSource) &&
+    /return Platform::SystemPrefersMotion\(\);/.test(settingsRepairSource),
+  "Follow system with no query behind it is a third state that means nothing"
+);
+ok(
+  "the resolved answer reaches GTK, and is re-read when the window is focused",
+  /g_object_set\(settings, "gtk-enable-animations", m_settings\.ResolveMotion\(\), nullptr\)/.test(abaddonSource) &&
+    /ApplyMotionPreference\(\);/.test(abaddonSource) &&
+    /signal_focus_in_event\(\)\.connect/.test(abaddonSource),
+  "GTK consults gtk-enable-animations for every transition; a CSS-only switch cannot stop them"
+);
+ok(
+  "an unchanged settings file is not rewritten on exit",
+  /bool changed = m_file_dirty;/.test(settingsRepairSource) &&
+    /if \(!changed\) return;/.test(settingsRepairSource),
+  "save_to_file rewrites the whole file, so an unconditional save edits a file nobody edited"
+);
 ok(
   "the settings notice counts in words, not in line(s)",
   /ignored\.size\(\) == 1 \? "1 line"/.test(abaddonSource) &&

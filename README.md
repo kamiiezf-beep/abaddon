@@ -332,7 +332,8 @@ For example, memory_db would be set by adding `memory_db = true` under the line 
 | `stock_emojis`                 | boolean | false   | allow abaddon to substitute unicode emojis with images from emojis.bin, must be false to allow GTK to render emojis itself |
 | `custom_emojis`                | boolean | true    | download and use custom Discord emojis                                                                                     |
 | `css`                          | string  |         | path to the main CSS file                                                                                                  |
-| `animations`                   | boolean | true    | use animated images where available (e.g. server icons, emojis, avatars). false means static images will be used           |
+| `animations`                   | boolean | true    | use animated images where available; not the interface's own motion, which is `motion`                                     |
+| `motion`                       | int     | 0       | interface motion: 0 follows the desktop, 1 always animates, 2 never animates                                               |
 | `animated_guild_hover_only`    | boolean | true    | only animate guild icons when the guild is being hovered over                                                              |
 | `owner_crown`                  | boolean | true    | show a crown next to the owner                                                                                             |
 | `unreads`                      | boolean | true    | show unread indicators and mention badges                                                                                  |

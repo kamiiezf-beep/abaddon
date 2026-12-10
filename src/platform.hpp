@@ -28,4 +28,10 @@ bool ClaimSingleInstance();
 // Best effort: bring the copy that already holds the claim to the front. False
 // when it could not be found or the platform has no such notion.
 bool ActivateExistingInstance();
+
+// Whether the desktop itself is animating: the "show animations in Windows"
+// checkbox, which is the answer a Follow-system motion setting defers to. True
+// where the platform has no such preference, because inventing "off" for a user
+// who never asked for it is worse than the motion they already tolerate.
+bool SystemPrefersMotion();
 } // namespace Platform

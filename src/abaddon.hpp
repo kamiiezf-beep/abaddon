@@ -39,6 +39,13 @@ public:
     int StartGTK();
     void OnShutdown();
 
+    // Pushes the resolved motion answer (Follow/On/Off, Follow read from the
+    // desktop) into GTK's own switch, which is what GTK's transitions and the
+    // sheet's transition-duration both obey. Idempotent and cheap: called once
+    // at startup and again whenever the window is focused, because a user who
+    // flips the system setting expects the next look at the client to match.
+    void ApplyMotionPreference();
+
     void StartDiscord();
     void StopDiscord();
 
