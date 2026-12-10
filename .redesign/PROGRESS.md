@@ -4,8 +4,9 @@ One line per step, then the evidence, then the review outcome.
 
 ## State
 
-Phase 0 written. Thin slice (step 0.5) is next. FreeBuff is building the two QA
-tools on `qa-tools`.
+Phase 0 pushed at `5a222d1`. QA tools merged at `c21c598` and verified against
+their own claims. Thin slice (step 0.5) is next. FreeBuff takes its second order
+now: red-team of `SPEC.md` and `PLAN.md`.
 
 ## Requirement counts
 
@@ -57,8 +58,46 @@ Claude's step order replaced the original: motion plumbing and base values move
 ahead of component work, responsive verification splits out of responsive
 layout, and a thin slice runs first.
 
+### 2026-12-10 - QA tools merged and independently re-run
+
+FreeBuff's `c596179` merged at `c21c598`. Read in full before merging; every
+claim in `.redesign/tools/README.md` was re-run on the merged tree rather than
+taken on trust.
+
+Verified:
+
+- `node .redesign/tools/contrast.mjs` -> `6 themes, 252 gated pairs, 86 failed`,
+  exit 1. Per theme: slate 16, abyss 10, nord 26, mocha 11, gruvbox 13, onyx 10.
+- `node .redesign/tools/contrast.mjs --theme onyx` -> `42 gated pairs, 10 failed`,
+  exit 1. Gated pair count matches the arithmetic in the README (20 + 10 + 2 + 8
+  + 2 = 42).
+- `--theme nope` -> lists the real palettes, exit 2.
+- `node .redesign/tools/fixtures.mjs` -> 11 files, 170,385 bytes, exit 0. Second
+  run produced identical sha256 per file and `git status` stayed empty.
+- Fixture encoding survived the round trip: CJK `星屑を数える見習い書記官` (12
+  characters), RTL `ليلة الصقيع الطويلة`, emoji `🧑🏽‍🚀🌙🧭`. Every file parses and
+  carries `fictional: true`, `seed`, `generated_by`.
+- `tests\run-all.ps1` -> twelve suites green, exit 0. App source untouched by
+  the branch, as ordered.
+
+What the tool proved is the actual finding of the day: **86 of 252 gated pairs
+fail across the six palettes, and the tool is the thing that found it.** `dim`
+fails text on every surface in every theme (onyx 2.85 on `bg`). Onyx `border` is
+1.12-1.26, which is a boundary nobody can see. The scroll thumb is 1.30. Slate's
+accent fails 4.5 on all four surfaces. This is not a redesign problem, it is a
+pre-existing readability problem the redesign now has numbers for, and it lands
+before any palette ships.
+
+FreeBuff's note that `themes/build.mjs` has no `danger`/`success` role is
+correct and is handled by scoring `danger` through `dnd` and `success` through
+`online`, with the alias printed in the table so nothing is hidden. The spec
+should name the roles the palette actually carries rather than invent two.
+
+Accepted as-is: no findings that need a rework. The `channel-200` description
+says "one attachment band" where the generator places one every 53rd message;
+minor wording, not a correctness issue.
+
 ### Evidence
 
-- `tests\run-all.ps1` last run 2026-12-10 before this work: twelve suites, all
-  green.
-- Build command and output path verified in `FINDINGS.md`.
+- `tests\run-all.ps1` 2026-12-10 at `c21c598`: twelve suites, all green, exit 0.
+- Contrast and fixture output at `c21c598`: quoted above, both re-run by hand.
