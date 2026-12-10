@@ -4,21 +4,22 @@ One line per step, then the evidence, then the review outcome.
 
 ## State
 
-Phase 0 pushed at `5a222d1`. QA tools merged at `c21c598` and verified against
-their own claims. Thin slice (step 0.5) is next. FreeBuff takes its second order
-now: red-team of `SPEC.md` and `PLAN.md`.
+Step 0.5 (thin slice) is implemented and green; awaiting FreeBuff's review of the
+commit. Steps 0 through 2 are written, including the two the review added
+(contrast debt, states).
 
 ## Requirement counts
 
-| Class | Count |
-| --- | --- |
-| S | 2 |
-| X | 3 |
-| M | 0 |
-| R | 0 (1 residual share noted inside REQ-TOKENS-2) |
+| Class | Count | Which |
+| --- | --- | --- |
+| S | 4 | LAYER-1, TOKENS-2, STATES-1, EVIDENCE-1 |
+| X | 6 | LAYER-2, TOKENS-1a, TOKENS-1b, PAINT-1, A11Y-1, SET-1 |
+| M | 5 | SHEET-1, A11Y-2, A11Y-3, STATES-2, LAYOUT-1 |
+| R | 0 | three residual shares ride inside TOKENS-2, A11Y-2, STATES-2 |
 
-Early read: the five slice requirements are all S or X. That is deliberate - the
-slice exists to prove the pipeline, not the look.
+The slice is mostly S and X by design. The five M requirements are the ones
+FreeBuff's review said a windowless reviewer cannot judge but a data file can,
+which is exactly what an M class is for.
 
 ## Log
 
@@ -97,7 +98,60 @@ Accepted as-is: no findings that need a rework. The `channel-200` description
 says "one attachment band" where the generator places one every 53rd message;
 minor wording, not a correctness issue.
 
-### Evidence
+### 2026-12-10 - thin slice: three layers, one new palette, one paint fix
 
-- `tests\run-all.ps1` 2026-12-10 at `c21c598`: twelve suites, all green, exit 0.
-- Contrast and fixture output at `c21c598`: quoted above, both re-run by hand.
+Step 0.5 is the slice. It is small on purpose: it exists to prove the layer
+order, the colour indirection, the evidence format and the verdict flow on a
+change whose correctness is not in doubt.
+
+What changed:
+
+- `themes/base/base.css` is new. Layer two of three, three structural rules,
+  **zero colour literals**. It loads under every palette, so a brass value in it
+  would be right for Ink & Brass and wrong for True Black.
+- `themes/build.mjs` gains the `ink` palette: warm graphite `#0e0d0c`, brass
+  `#c9a45c`, `dim` and `scroll` and `border` lifted until the tool passes.
+- `themes/apply.ps1` writes stock, then base, then palette, and its layer markers
+  no longer embed the resolved stock path - that path made a second install two
+  bytes longer than the first while writing identical CSS.
+- `themes/tests/base.test.mjs` is new and is suite thirteen: ASCII, BOM-free,
+  brace-balanced, no fixed width or height, no colour literal, and apply.ps1 lays
+  the layers out in order.
+- `tests/packaging.test.mjs` no longer pins "six themes". It reads the palette
+  list out of the generator and asserts the sheets and the map agree, which is
+  the invariant that was always meant.
+
+FreeBuff's F-05 fixed in the same commit, because it was a real readability bug
+and not a spec problem: `.message-container-timestamp` was `dim` at
+`opacity: 0.55`, which is 2.85:1 on paper and 1.58:1 as drawn. Same class of
+defect on `.message-reply` (muted at 0.85) and `.message-text.pending` (body at
+45% alpha). All three now carry a scored role at full opacity.
+
+Evidence at this commit:
+
+- `node .redesign/tools/contrast.mjs --theme ink` -> `42 gated pairs, 0 failed`,
+  exit 0. Ink is the first palette in the repo to pass all 42.
+- `node themes/build.mjs` -> seven sheets, 219 rules each. Regeneration leaves
+  `git status` clean.
+- Sandbox apply of `ink`: stock at char 33, base at 3447, palette at 5084, sheet
+  43,377 bytes; second install byte-identical; `-Revert` byte-identical to stock.
+- `tests\run-all.ps1` -> thirteen suites green, exit 0.
+
+FreeBuff's review `fcbc444` merged at `a0d2f83`. Ten findings, three blockers.
+How each was handled:
+
+| Finding | Verdict | What happened |
+| --- | --- | --- |
+| F-01 no state requirements | fixed | `REQ-STATES-1` [S] and `REQ-STATES-2` [M]; step 3.5 owns them |
+| F-02 slice decided by tools that do not exist | fixed | `REQ-LAYER-1` is decided by `apply.test.ps1`, `REQ-LAYER-2` by `base.test.mjs`; both exist and run |
+| F-03 REQ-TOKENS-1 cannot pass at step 1 | fixed | split into 1a (ink now) and 1b (all palettes, new step 1.5) |
+| F-04 REQ-TOKENS-2 infeasible as worded | fixed | rewritten against the generator; the `const` block lands in step 1 |
+| F-05 opacity defeats the contrast certificate | fixed | timestamp, reply and pending text no longer composite; `REQ-PAINT-1` added |
+| F-06 REQ-SHEET-1 mislabelled X | fixed | relabelled M, the capture command is named |
+| F-07 no keyboard requirements | fixed | `REQ-A11Y-1` [X], `REQ-A11Y-2` [M], `REQ-A11Y-3` [M] |
+| F-08 no settings migration requirement | fixed | `REQ-SET-1` [X], with the three ini states |
+| F-09 responsive missing, gate depends on a later step | fixed | `REQ-LAYOUT-1` [M] with the 520x400 minimum; "no overlap" gate moved to step 7 |
+| F-10 four gates with no instrument and no number | fixed | thresholds written into PLAN.md, evidence schema table added, `REQ-EVIDENCE-1` |
+
+No finding was rejected. F-05 is the one that changed app-visible behaviour.
+

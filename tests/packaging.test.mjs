@@ -88,7 +88,26 @@ function commentFaults(text) {
 }
 
 const sheets = readdirSync(join(root, "themes")).filter((f) => f.endsWith(".css")).sort();
-ok("six themes are present", sheets.length === 6, `found ${sheets.join(", ")}`);
+
+// The palette list is read from the generator rather than pinned to a count.
+// Pinning it meant every new palette needed this line edited too, so the test
+// said "six" while the truth was "whatever build.mjs emits". The invariant that
+// actually matters is that the two agree.
+const generator = readFileSync(join(root, "themes", "build.mjs"), "utf8");
+const paletteBlock = generator.slice(generator.indexOf("const THEMES = {"));
+const palettes = [...paletteBlock.slice(0, paletteBlock.indexOf("\n};")).matchAll(/^  ([a-z0-9_]+): \{/gm)].map(
+  (m) => `${m[1]}.css`
+);
+
+ok("every palette in build.mjs has a sheet", palettes.every((name) => sheets.includes(name)), `palettes: ${palettes.join(", ")}`);
+ok("no theme sheet lacks a palette", sheets.every((name) => palettes.includes(name)), `sheets: ${sheets.join(", ")}`);
+ok("there is more than one palette", palettes.length > 1, `${palettes.length} palettes`);
+
+// The base layer is not a palette: it has no colour and is not generated, so it
+// must not appear as themes/<name>.css. themes/tests/theme.test.mjs holds it to
+// the no-colour rule instead.
+const base = join(root, "themes", "base", "base.css");
+ok("the base layer exists outside the palette list", existsSync(base) && !sheets.includes("base.css"));
 
 for (const sheet of sheets) {
   const faults = commentFaults(readFileSync(join(root, "themes", sheet), "utf8"));

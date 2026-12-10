@@ -1,13 +1,15 @@
 # Abaddon themes
 
-Six themes for [Abaddon](https://github.com/uowuo/abaddon), the lightweight
-Discord client. All of them are **overrides only** — colour, shape and spacing,
-never layout. Every sheet carries the same premium layer: corner radii, hover
-transitions, tighter channel rows and a minimal message layout, on top of the
-palette.
+Seven palettes for [Abaddon](https://github.com/uowuo/abaddon), the lightweight
+Discord client, composed from a stock sheet, one structural base layer and one
+generated palette. The palettes are **overrides only** — colour, shape and
+spacing, never layout. Every sheet carries the same premium layer: corner radii,
+hover transitions, tighter channel rows and a minimal message layout, on top of
+the palette.
 
 | Theme | Look |
 | --- | --- |
+| `ink.css` | Warm graphite `#0E0D0C` with a muted brass `#C9A45C` accent — Ink & Brass |
 | `onyx.css` | True black `#000000` with a champagne `#E8C87A` accent — the premium sheet |
 | `slate.css` | Dark graphite surfaces, violet `#7C5CFF` accent |
 | `abyss.css` | True black `#000000` for OLED, teal `#35D0BA` accent |
@@ -15,8 +17,9 @@ palette.
 | `mocha.css` | Catppuccin Mocha `#1E1E2E`, mauve `#CBA6F7` accent |
 | `gruvbox.css` | Warm retro `#282828`, amber `#D79921` accent |
 
-Every sheet styles the same 182 selectors, so switching between them changes the
-palette and nothing else.
+Every palette styles the same 220 rules, so switching between them changes the
+palette and nothing else. Ink & Brass is the first palette measured against
+WCAG at every text and UI boundary; it passes all 42 gated pairs.
 
 ---
 
@@ -48,22 +51,30 @@ That means a theme cannot be a separate file. It has to **become** `css/main.css
 `apply.ps1` concatenates, in this order:
 
 ```
-1. res/css/main.css   (stock — every layout rule)
-2. theme file         (overrides — colour only)
+1. res/css/main.css       (stock — every layout rule)
+2. themes/base/base.css   (structure — no colour at all)
+3. themes/<name>.css      (palette — colour only, generated)
 ```
 
-The stock sheet stays first, so anything the theme doesn't mention behaves
-exactly as upstream. Nothing is deleted, nothing is reordered.
+The stock sheet stays first, so anything neither layer mentions behaves exactly
+as upstream. Nothing is deleted, nothing is reordered. The base layer sits under
+every palette, which is why it is not allowed to contain a colour literal: a
+brass value in a base rule is correct under Ink & Brass and wrong the moment
+True Black is applied. `themes/tests/base.test.mjs` fails the build on one.
 
 Before writing anything it:
 
 - resolves `-InstallDir` and refuses it if there is no `css` folder there
 - finds the stock sheet at `res/css/main.css`, `css/main.css`, or `main.css`
-- brace-balances both files so a truncated download can't ship a broken sheet
+- brace-balances all three files so a truncated download can't ship a broken sheet
 - backs the stock sheet up to `css/main.stock.css` **once**
 
 and it writes UTF-8 **without a BOM**. That last part matters: GTK's CSS parser
 treats a BOM as the first selector and fails the whole sheet.
+
+Layer markers carry the layer number and no file path, so a second install is
+byte-identical to the first. An earlier version embedded the resolved stock path
+and grew the sheet by two bytes per run while writing identical CSS.
 
 ## Install
 
@@ -94,24 +105,31 @@ anything real:
 pwsh themes/tests/apply.test.ps1
 ```
 
-53 checks. All six themes install with the stock sheet verbatim and first, no
-BOM, balanced braces, theme appended last. The backup is taken once and a
-re-install does not overwrite it — otherwise `-Revert` would restore a theme.
-`-Revert` comes back byte-identical to the original. `-WhatIf` writes nothing.
+53 checks. All seven palettes install with the stock sheet verbatim and first,
+then the base layer, then the palette. No BOM, balanced braces, palette
+appended last. The backup is taken once and a re-install does not overwrite it —
+otherwise `-Revert` would restore a theme. `-Revert` comes back byte-identical
+to the original. `-WhatIf` writes nothing.
 An unknown theme, a folder with no `css`, a revert with no backup and a call
 with neither switch are all refused. A stock sheet sitting in the install root
 rather than `res\css` is still found.
 
 ## How the sheets are built
 
-`build.mjs` holds one template, one premium layer and six palettes, and writes
-the six `.css` files. Edit a palette there, run `node themes/build.mjs`, and
+`build.mjs` holds one template, one premium layer and a palette map, and writes
+one `.css` per palette. Edit a palette there, run `node themes/build.mjs`, and
 every sheet is regenerated with identical coverage.
 
 ```powershell
 node themes\build.mjs
 node themes\tests\theme.test.mjs
+node themes\tests\base.test.mjs
 ```
+
+`base.test.mjs` guards the layer that sits between the stock sheet and the
+palette: ASCII, BOM-free, brace-balanced, no fixed width or height, and **no
+colour literal of any kind**. The base layer loads under every palette, so one
+brass hex typed into it is a bug that only shows up in the second palette.
 
 You do not need Node to *install* a theme — the generated sheets are committed.
 Node is only for changing one.
@@ -136,7 +154,7 @@ same block to every palette, and it is what makes the sheet look paid for:
 | shape | 8–12 px radii on messages, embeds, reactions, buttons, entries, completers, profiles, menus; 10 px on popups |
 | motion | 110–130 ms `ease-out` transitions on `background-color`, `color`, `border-color` and `box-shadow` — hover states fade instead of snapping |
 | channel list | 7 px rows with 2 px inner padding, rounded selection, a 2 px accent bar instead of a 3 px slab |
-| messages | 3 px/10 px padding, bold author, timestamps at 55% opacity that come to full opacity on row hover, pill reactions |
+| messages | 3 px/10 px padding, bold author, timestamps in `dim` at full opacity — the pair the contrast table proves is the pair the screen draws, pill reactions |
 | composer | rounded textview with inner padding and an accent focus ring |
 | scrollbars | 4 px rounded sliders, quiet until hovered |
 | controls | switch, check and radio drawn in the palette — the client has none, so the stock sheet never styled them and they fell back to Adwaita's light drawings |

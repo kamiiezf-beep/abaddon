@@ -1,0 +1,43 @@
+/*
+ * Abaddon base layer.
+ *
+ * Layer two of three. themes/apply.ps1 writes, in this order:
+ *
+ *   1. res/css/main.css         stock sheet, layout only
+ *   2. themes/base/base.css     this file, structure only
+ *   3. themes/<palette>.css     generated colour overrides
+ *
+ * The rule that makes this layer usable across every palette: NO COLOUR
+ * LITERALS. Not a hex, not rgb(), not rgba(), not a colour name outside a
+ * comment. Everything in here has to survive being loaded under Ink & Brass,
+ * True Black and every palette that comes after them, and a brass hex typed in
+ * here looks correct until the second palette is applied.
+ *
+ * Checked by .redesign/checks/base-literals.mjs.
+ *
+ * Values live here once. When a component needs the same number, it reads the
+ * one this layer set rather than retyping it - GTK3 has no var(), so a repeated
+ * literal is a value with two owners and eventually two values.
+ */
+
+/* ---- message rhythm ---- */
+
+/* The brief's chat body: 1.45 line height. Stock sets none, so this is the
+   first line-height the message column has ever had. */
+.message-text,
+.message-text text {
+    line-height: 1.45;
+}
+
+/* Stock pads a row 2px vertically. One more pixel on the 4px grid gives the
+   grouped rows room to breathe without changing the 8px between-group margin
+   that stock already sets. */
+.message-container {
+    padding: 3px 8px 3px 8px;
+}
+
+/* Timestamps sit in a column beside the author. Proportional digits make that
+   column wobble as the clock changes; tabular ones hold it. */
+.message-container-timestamp {
+    font-feature-settings: "tnum" 1;
+}

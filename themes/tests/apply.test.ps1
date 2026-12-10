@@ -80,13 +80,17 @@ try {
 
         $out = Read-Text $target
         $themeText = (Read-Text (Join-Path $themeDir "$theme.css")).TrimEnd()
+        $baseText = (Read-Text (Join-Path $themeDir "base\base.css")).TrimEnd()
 
         Ok "$theme`: stock is present verbatim" ($out.Contains($stockText))
+        Ok "$theme`: base layer is present verbatim" ($out.Contains($baseText))
         Ok "$theme`: theme is present verbatim" ($out.Contains($themeText))
 
         $stockAt = $out.IndexOf($stockText)
+        $baseAt = $out.IndexOf($baseText)
         $themeAt = $out.IndexOf($themeText)
         Ok "$theme`: stock comes first" ($stockAt -ge 0 -and $themeAt -gt $stockAt) "stock at $stockAt, theme at $themeAt"
+        Ok "$theme`: stock, then base, then palette" ($stockAt -ge 0 -and $baseAt -gt $stockAt -and $themeAt -gt $baseAt) "stock $stockAt, base $baseAt, theme $themeAt"
 
         Ok "$theme`: theme appended, not prepended" ($out.TrimEnd().EndsWith($themeText))
 
@@ -115,13 +119,19 @@ try {
     Write-Host ""
     Write-Host "== re-installing does not double the sheet"
 
-    # Once a theme is installed, css\main.css is stock + theme. Resolving the
-    # stock sheet from it again appends the theme to a sheet that already has it,
-    # so every re-run made the file bigger. The backup is the stock source.
-    $once = (Get-Item -LiteralPath $target).Length
+    # Once a theme is installed, css\main.css is stock + base + theme. Resolving
+    # the stock sheet from it again appends the theme to a sheet that already has
+    # it, so every re-run made the file bigger. The backup is the stock source.
+    #
+    # Byte equality, not length equality: an earlier marker line embedded the
+    # resolved stock path, so a second install was two bytes longer while writing
+    # identical CSS - a length check called that a pass.
+    $onceBytes = [System.IO.File]::ReadAllBytes($target)
     & $apply -Theme $themes[0] -InstallDir $app *> $null
-    $twice = (Get-Item -LiteralPath $target).Length
-    Ok "a third install produces the same sheet" ($once -eq $twice) "$once bytes, then $twice bytes"
+    $twiceBytes = [System.IO.File]::ReadAllBytes($target)
+    Ok "a third install produces the same sheet" (
+        [System.Convert]::ToBase64String($onceBytes) -eq [System.Convert]::ToBase64String($twiceBytes)
+    ) "$($onceBytes.Length) bytes, then $($twiceBytes.Length) bytes"
 
     Write-Host ""
     Write-Host "== revert restores the exact bytes"
