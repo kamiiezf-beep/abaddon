@@ -6,9 +6,13 @@ One line per step, then the evidence, then the review outcome.
 
 Step 0.5 (thin slice) is pushed at `e7e2502` and reviewed by FreeBuff (Order 3:
 three requirements pass, `REQ-PAINT-1` fails, eight findings). Step 1 is pushed at
-`d398231`. Step 1.5 (contrast debt across the six old palettes) is green: all
-eight palettes pass the full table, `REQ-TOKENS-1b` passes, and all eight findings
-from Order 3 are fixed. Step 2 (motion plumbing) is next.
+`d398231`. Step 1.5 (contrast debt across the six old palettes) is pushed at `06ec9f0`:
+all eight palettes pass the full table, `REQ-TOKENS-1b` passes, and all eight
+findings from Order 3 are fixed. Step 2 (motion plumbing) is pushed at
+`8a0dc14`: `REQ-SET-1` passes on the built client, three states plus two
+explicit-key wins, nothing rewritten. What step 2 has not proven is what Off
+looks like on screen and the 60-second idle CPU gate; both need the live
+client and the machine was in use. Step 3 is next.
 
 ## Requirement counts
 
@@ -398,3 +402,70 @@ were open. It says what is true.
 
 Worst text-on-a-surface pair is still 4.53 (slate and nord), so the composite
 gates did not buy their margin by loosening anything.
+
+### 2026-12-10 - step 2: motion is a three-state switch, and the file is left alone
+
+Pushed at `8a0dc14`. `REQ-SET-1` passes on the built client, not on a
+reimplementation of the loader: five ini states, each loaded twice, mode read
+from stdout, SHA-256 of the fixture taken before the first run, between the
+runs and after the second.
+
+| State | reads | first launch | second launch |
+| --- | --- | --- | --- |
+| `[gui] animations=true` | `motion=on` | hash unchanged | hash unchanged |
+| `[gui] animations=false` | `motion=off` | hash unchanged | hash unchanged |
+| `[gui]` only | `motion=follow` | hash unchanged | hash unchanged |
+| `animations=true` + `motion=2` | `motion=off` | hash unchanged | hash unchanged |
+| `animations=false` + `motion=1` | `motion=on` | hash unchanged | hash unchanged |
+
+25 checks, 0 failures, exit 0. Follow resolved to **off** on this desktop: the
+machine's own "show animations in Windows" checkbox is clear, so a fresh
+install here animates nothing until someone picks On. That is Follow working,
+not a bug, but it is the reason step 3's live pass has to set the mode
+explicitly before judging motion by eye.
+
+**The design.** `[gui] motion` is an int with three stable values - 0 Follow,
+1 On, 2 Off - and 0 is both the fresh-install default and what the key means
+before it exists, so an older file cannot acquire a meaning it never had.
+`[gui] animations` is not repurposed: it still governs animated images, and
+`MigrateMotionPreference` reads it once, in memory, only when the new key is
+absent. An explicit `motion` wins. Nothing is written by loading.
+
+`ApplyMotionPreference` writes GTK's `gtk-enable-animations`, which is the
+property the toolkit itself consults before running a transition, so the
+sheet's durations and GTK's own movements stop together. Re-applied on
+main-window focus-in, because the desktop setting can change while the client
+is open.
+
+**The file.** `Close()` used to call `save_to_file` on every exit, rewriting
+the whole file with identical contents. It now saves only when a setting
+differs from what was read, or when loading altered the KeyFile itself (the
+token moving to the keychain, tracked by `m_file_dirty`). Without that, "two
+launches changed nothing" was true of the settings and false of the file.
+
+**One drift closed on the way.** `themes/README.md` still had six palette
+tables; `ink` and `ink_black` were missing and three accent hexes were stale,
+so the page documented palettes it had never seen. Regenerated from the map.
+
+### Evidence
+
+- `.redesign/check-settings.ps1` -> 25 checks, 0 failures, exit 0.
+- `tests/packaging.test.mjs` -> 193 checks, 0 failures. Four new guards: the
+  migration and its precedence, Follow asking the platform, the resolved answer
+  reaching GTK and being re-read on focus, and `Close()` having a no-write path.
+- Fourteen suites green, exit 0.
+- `ninja -C build-standalone` links.
+- Regeneration is byte-identical, unchanged from `06ec9f0`.
+
+### Unverified, named rather than claimed
+
+- **What Off looks like.** The transition table is fixed at the stylesheet, and
+  GTK honours `gtk-enable-animations` for CSS transitions, but that is a
+  documented behaviour, not something measured here. Step 3 needs a live pass
+  with `motion=2`, `motion=1` and `motion=0` on a machine where nothing else is
+  being clicked.
+- **Idle CPU under 0.5% averaged over 60s.** The client was in use for the
+  whole of step 2. Sampling a machine someone is typing on measures the typing.
+
+Neither is a finding against the code; both are gaps in the evidence, and the
+class of evidence that could close them is M/R, not S/X.
