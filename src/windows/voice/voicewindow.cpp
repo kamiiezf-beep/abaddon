@@ -66,6 +66,10 @@ VoiceWindow::VoiceWindow(Snowflake channel_id)
         auto &audio = Abaddon::Get().GetAudio();
         const double val = m_vad_param.get_value() * 0.01;
         switch (audio.GetVADMethod()) {
+            case AudioManager::VADMethod::None:
+                // The slider is the gate threshold; with nothing gated it has
+                // nothing to move.
+                break;
             case AudioManager::VADMethod::Gate:
                 audio.SetCaptureGate(val);
                 m_vad_value.SetTick(val);
@@ -93,18 +97,16 @@ VoiceWindow::VoiceWindow(Snowflake channel_id)
     m_vad_combo.set_halign(Gtk::ALIGN_FILL);
     m_vad_combo.set_tooltip_text(
         "Voice Activation Detection method\n"
+        "None - every frame is encoded, nothing is dropped\n"
         "Gate - Simple volume threshold. Slider changes threshold\n"
         "RNNoise - Heavier on CPU. Slider changes probability threshold");
+    m_vad_combo.append("none", "None");
     m_vad_combo.append("gate", "Gate");
 #ifdef WITH_RNNOISE
     m_vad_combo.append("rnnoise", "RNNoise");
 #endif
     if (!m_vad_combo.set_active_id(Abaddon::Get().GetSettings().VAD)) {
-#ifdef WITH_RNNOISE
-        m_vad_combo.set_active_id("rnnoise");
-#else
-        m_vad_combo.set_active_id("gate");
-#endif
+        m_vad_combo.set_active_id("none");
     }
     m_vad_combo.signal_changed().connect([this]() {
         auto &audio = Abaddon::Get().GetAudio();
@@ -116,15 +118,21 @@ VoiceWindow::VoiceWindow(Snowflake channel_id)
     });
 
 #ifdef WITH_RNNOISE
-    m_noise_suppression.set_active(audio.GetSuppressNoise());
+    m_noise_suppression.set_active(Abaddon::Get().GetSettings().NoiseSuppression);
     m_noise_suppression.signal_toggled().connect([this]() {
-        Abaddon::Get().GetAudio().SetSuppressNoise(m_noise_suppression.get_active());
+        auto &settings = Abaddon::Get().GetSettings();
+        settings.NoiseSuppression = m_noise_suppression.get_active();
+        Abaddon::Get().GetAudio().SetSuppressNoise(settings.NoiseSuppression);
+        Abaddon::Get().SaveSettings();
     });
 #endif
 
-    m_mix_mono.set_active(audio.GetMixMono());
+    m_mix_mono.set_active(Abaddon::Get().GetSettings().MixMono);
     m_mix_mono.signal_toggled().connect([this]() {
-        Abaddon::Get().GetAudio().SetMixMono(m_mix_mono.get_active());
+        auto &settings = Abaddon::Get().GetSettings();
+        settings.MixMono = m_mix_mono.get_active();
+        Abaddon::Get().GetAudio().SetMixMono(settings.MixMono);
+        Abaddon::Get().SaveSettings();
     });
 
     m_disconnect.signal_clicked().connect([this]() {
@@ -323,6 +331,11 @@ void VoiceWindow::TryDeleteRow(Snowflake id) {
 bool VoiceWindow::UpdateVoiceMeters() {
     auto &audio = Abaddon::Get().GetAudio();
     switch (audio.GetVADMethod()) {
+        case AudioManager::VADMethod::None:
+            // Nothing is gated, so the meter shows the capture level rather than
+            // a probability that is not being consulted.
+            m_vad_value.SetVolume(audio.GetCaptureVolumeLevel());
+            break;
         case AudioManager::VADMethod::Gate:
             m_vad_value.SetVolume(audio.GetCaptureVolumeLevel());
             break;
@@ -347,6 +360,9 @@ bool VoiceWindow::UpdateVoiceMeters() {
 void VoiceWindow::UpdateVADParamValue() {
     auto &audio = Abaddon::Get().GetAudio();
     switch (audio.GetVADMethod()) {
+        case AudioManager::VADMethod::None:
+            m_vad_param.set_value(0.0);
+            break;
         case AudioManager::VADMethod::Gate:
             m_vad_param.set_value(audio.GetCaptureGate() * 100.0);
             break;

@@ -708,6 +708,20 @@ void MainWindow::SetupMenu() {
     m_menu_discord_set_status.set_label("Set Status");
     m_menu_discord_set_status.set_sensitive(false);
     m_menu_discord_add_recipient.set_label("Add user to DM");
+
+    // Ghost mode was a settings key with no way to reach it: the only surface
+    // was editing [voice] ghost_mode by hand. It is a presence flag, so it lives
+    // in the Discord menu next to Set Status, and it is written through on the
+    // click so it survives a crash the way a real switch would.
+    m_menu_discord_ghost_mode.set_label("Ghost Mode (hide speaking indicator)");
+    m_menu_discord_ghost_mode.set_active(Abaddon::Get().GetSettings().GhostMode);
+    m_menu_discord_ghost_mode.signal_toggled().connect([this]() {
+        auto &settings = Abaddon::Get().GetSettings();
+        if (settings.GhostMode == m_menu_discord_ghost_mode.get_active()) return;
+        settings.GhostMode = m_menu_discord_ghost_mode.get_active();
+        Abaddon::Get().SaveSettings();
+    });
+
     m_menu_discord_sub.append(m_menu_discord_connect);
     m_menu_discord_sub.append(m_menu_discord_disconnect);
     m_menu_discord_sub.append(m_menu_discord_sep_session);
@@ -716,6 +730,8 @@ void MainWindow::SetupMenu() {
     m_menu_discord_sub.append(m_menu_discord_add_recipient);
     m_menu_discord_sub.append(m_menu_discord_sep_status);
     m_menu_discord_sub.append(m_menu_discord_set_status);
+    m_menu_discord_sub.append(m_menu_discord_sep_ghost);
+    m_menu_discord_sub.append(m_menu_discord_ghost_mode);
     m_menu_discord.set_submenu(m_menu_discord_sub);
 
     m_menu_file.set_label("File");

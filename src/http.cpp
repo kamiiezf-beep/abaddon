@@ -19,7 +19,7 @@ namespace {
 //
 // CURL_CA_BUNDLE still wins if it is set, so a machine that wants its own store
 // keeps it.
-const std::string &CABundlePath() {
+const std::string &CABundlePathFromDisk() {
     static const std::string path = []() -> std::string {
         if (const char *env = std::getenv("CURL_CA_BUNDLE"); env != nullptr && *env != '\0') {
             return env;
@@ -33,6 +33,10 @@ const std::string &CABundlePath() {
 } // namespace
 
 namespace http {
+const std::string &CABundlePath() {
+    return CABundlePathFromDisk();
+}
+
 request::request(EMethod method, std::string url)
     : m_url(std::move(url)) {
     switch (method) {
@@ -211,7 +215,7 @@ void request::prepare() {
     m_curl = curl_easy_init();
     if (m_curl == nullptr) return;
 
-    if (const auto &ca = CABundlePath(); !ca.empty()) {
+    if (const auto &ca = CABundlePathFromDisk(); !ca.empty()) {
         curl_easy_setopt(m_curl, CURLOPT_CAINFO, ca.c_str());
     }
 }

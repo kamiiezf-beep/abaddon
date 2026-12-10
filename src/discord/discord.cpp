@@ -3127,7 +3127,10 @@ void DiscordClient::SendVoiceStateUpdate() {
         msg.GuildID = *channel->GuildID;
     }
 
-    msg.SelfMute = m_mute_requested;
+    // Deafen already means muted, so the payload has to say so even when only
+    // deafen was requested: a client that reports self_deaf with self_mute false
+    // is telling the other end the microphone is still open.
+    msg.SelfMute = m_mute_requested || m_deaf_requested;
     msg.SelfDeaf = m_deaf_requested;
     msg.SelfVideo = false;
 

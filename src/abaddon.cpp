@@ -151,6 +151,11 @@ Abaddon::Abaddon()
 
 #ifdef WITH_VOICE
     m_audio.SetVADMethod(GetSettings().VAD);
+    m_audio.SetBitrate(GetSettings().Bitrate);
+#ifdef WITH_RNNOISE
+    m_audio.SetSuppressNoise(GetSettings().NoiseSuppression);
+#endif
+    m_audio.SetMixMono(GetSettings().MixMono);
 #endif
 }
 
@@ -665,6 +670,7 @@ static std::string RecordingDirectory() {
 
 void Abaddon::OnVoiceConnected() {
     m_audio.StartCaptureDevice();
+    ApplyVoiceCaptureState();
     ShowVoiceWindow();
 
     if (GetSettings().RecordVoice) {
@@ -674,12 +680,20 @@ void Abaddon::OnVoiceConnected() {
 }
 
 void Abaddon::OnVoiceDisconnected() {
+    m_voice_muted = false;
+    m_voice_deafened = false;
+    m_audio.SetCapture(true);
+    m_audio.SetPlayback(true);
     m_audio.GetRecorder().Stop();
     m_audio.StopCaptureDevice();
     m_audio.RemoveAllSSRCs();
     if (m_voice_window != nullptr) {
         m_voice_window->close();
     }
+}
+
+void Abaddon::ApplyVoiceCaptureState() {
+    m_audio.SetCapture(!m_voice_muted && !m_voice_deafened);
 }
 
 void Abaddon::ShowVoiceWindow() {
@@ -689,13 +703,20 @@ void Abaddon::ShowVoiceWindow() {
     m_voice_window = wnd;
 
     wnd->signal_mute().connect([this](bool is_mute) {
-        m_discord.SetVoiceMuted(is_mute);
-        m_audio.SetCapture(!is_mute);
+        m_voice_muted = is_mute;
+        m_discord.SetVoiceMuted(is_mute || m_voice_deafened);
+        ApplyVoiceCaptureState();
     });
 
     wnd->signal_deafen().connect([this](bool is_deaf) {
+        m_voice_deafened = is_deaf;
+        // Deafen is mute plus silence, not silence alone. Playback was the only
+        // half that was ever switched, so the microphone kept transmitting a room
+        // the client claimed not to be in.
+        m_discord.SetVoiceMuted(m_voice_muted || is_deaf);
         m_discord.SetVoiceDeafened(is_deaf);
         m_audio.SetPlayback(!is_deaf);
+        ApplyVoiceCaptureState();
     });
 
     wnd->signal_mute_user_cs().connect([this](Snowflake id, bool is_mute) {

@@ -132,6 +132,8 @@ private:
     Gtk::MenuItem m_menu_discord_set_status;
     Gtk::MenuItem m_menu_discord_add_recipient; // move me somewhere else some day
     Gtk::SeparatorMenuItem m_menu_discord_sep_status;
+    Gtk::SeparatorMenuItem m_menu_discord_sep_ghost;
+    Gtk::CheckMenuItem m_menu_discord_ghost_mode;
     void OnDiscordSubmenuPopup();
 
     Gtk::MenuItem m_menu_file;

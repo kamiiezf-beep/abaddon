@@ -81,6 +81,15 @@ public:
         bool GhostMode;
         bool RecordVoice;
         std::string RecordingsDir;
+        // Opus target, bits per second. 512000 is the ceiling for 48 kHz stereo
+        // in 20 ms frames; anything above that the encoder clamps by itself.
+        int Bitrate;
+        // RNNoise's denoiser, independent of the VAD method. Off means the
+        // capture is encoded exactly as the device produced it.
+        bool NoiseSuppression;
+        // Fold left and right into one signal before encoding. Off keeps the two
+        // channels separate, which is what stereo means.
+        bool MixMono;
 
         // [windows]
         bool HideConsole;

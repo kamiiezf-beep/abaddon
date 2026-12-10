@@ -119,6 +119,9 @@ public:
     void OnVoiceDisconnected();
 
     void ShowVoiceWindow();
+    // Deafen implies mute, so the capture device has to stay closed while either
+    // switch is on and reopen only when both are off.
+    void ApplyVoiceCaptureState();
 #endif
 
     SettingsManager::Settings &GetSettings();
@@ -211,6 +214,10 @@ private:
 #ifdef WITH_VOICE
     AudioManager m_audio;
     Gtk::Window *m_voice_window = nullptr;
+    // Held here rather than read back off the voice window, which is rebuilt on
+    // every connect and starts at zero.
+    bool m_voice_muted = false;
+    bool m_voice_deafened = false;
 #endif
 
     mutable std::mutex m_mutex;

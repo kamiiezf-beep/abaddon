@@ -78,7 +78,8 @@ VoiceSettingsWindow::VoiceSettingsWindow()
     });
 
     // exponential scale for bitrate because higher bitrates dont sound much different
-    constexpr static auto MAX_BITRATE = 128000.0;
+    // 512 kbps is the encoder's ceiling for 48 kHz stereo in 20 ms frames.
+    constexpr static auto MAX_BITRATE = 512000.0;
     constexpr static auto MIN_BITRATE = 2400.0;
     const auto bitrate_scale = [this](double value) -> double {
         value /= 100.0;

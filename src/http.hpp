@@ -141,6 +141,16 @@ private:
 
 using response_type = response;
 
+// The CA bundle every request must verify against. Empty when neither
+// CURL_CA_BUNDLE nor the shipped bundle could be found, in which case libcurl's
+// built-in default is left in place.
+//
+// Exposed because the image cache builds its own handles: a handle that never
+// gets this option verifies against the prefix libcurl was compiled against,
+// which does not exist on a copied folder, so every image download fails the
+// handshake and leaves a zero-byte file behind.
+const std::string &CABundlePath();
+
 namespace detail {
     size_t curl_write_data_callback(void *ptr, size_t size, size_t nmemb, void *userdata);
 

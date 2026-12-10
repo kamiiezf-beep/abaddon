@@ -214,7 +214,24 @@ void FileCacheWorkerThread::loop() {
                 m_handles.insert(handle);
                 curl_easy_setopt(handle, CURLOPT_URL, entry->URL.c_str());
                 curl_easy_setopt(handle, CURLOPT_FOLLOWLOCATION, 1L);
+                // These handles are built here rather than by http::request, so
+                // they need the same CA bundle by hand. Without it the handshake
+                // fails against the prefix libcurl was compiled for, which does
+                // not exist on a copied install, and every avatar lands as an
+                // empty file.
+                if (const auto &ca = http::CABundlePath(); !ca.empty()) {
+                    curl_easy_setopt(handle, CURLOPT_CAINFO, ca.c_str());
+                }
+                // Named explicitly: relying on the implicit default means a
+                // handle that ever stops being a plain fopen target silently
+                // writes nothing.
+                curl_easy_setopt(handle, CURLOPT_WRITEFUNCTION, fwrite);
                 curl_easy_setopt(handle, CURLOPT_WRITEDATA, fp);
+                // Bounded so one stalled CDN connection cannot hold a slot in
+                // the concurrency window for the life of the process.
+                curl_easy_setopt(handle, CURLOPT_CONNECTTIMEOUT, 15L);
+                curl_easy_setopt(handle, CURLOPT_TIMEOUT, 30L);
+                curl_easy_setopt(handle, CURLOPT_NOSIGNAL, 1L);
 
                 m_handle_urls[handle] = entry->URL;
                 m_curl_file_handles[handle] = fp;
@@ -242,29 +259,60 @@ void FileCacheWorkerThread::loop() {
         curl_multi_perform(m_multi_handle, &m_running_handles);
 
         int num_msgs;
-        while (auto msg = curl_multi_info_read(m_multi_handle, &num_msgs)) {
-            if (msg->msg == CURLMSG_DONE) {
-                auto url = m_handle_urls.at(msg->easy_handle);
-                auto fp = m_curl_file_handles.find(msg->easy_handle);
+        while (auto *msg = curl_multi_info_read(m_multi_handle, &num_msgs)) {
+            if (msg->msg != CURLMSG_DONE) continue;
+
+            // Copied before cleanup: msg->easy_handle points at memory curl owns
+            // and frees, so reading it after curl_easy_cleanup is reading freed
+            // memory.
+            CURL *handle = msg->easy_handle;
+            const CURLcode result = msg->data.result;
+
+            const auto url = m_handle_urls.at(handle);
+            if (const auto fp = m_curl_file_handles.find(handle); fp != m_curl_file_handles.end()) {
                 std::fclose(fp->second);
-
-                m_handles.erase(msg->easy_handle);
-                m_handle_urls.erase(msg->easy_handle);
-
-                curl_multi_remove_handle(m_multi_handle, msg->easy_handle);
-                curl_easy_cleanup(msg->easy_handle);
-
-                auto path = m_paths.at(url).string();
-                auto cb = m_callbacks.at(url);
-                m_callbacks.erase(url);
-                m_paths.erase(url);
                 m_curl_file_handles.erase(fp);
-                // chop off the !
-                auto old = path;
-                path.pop_back();
-                std::filesystem::rename(old, path);
-                cb(path);
             }
+
+            m_handles.erase(handle);
+            m_handle_urls.erase(handle);
+            curl_multi_remove_handle(m_multi_handle, handle);
+            curl_easy_cleanup(handle);
+
+            auto pending = m_paths.at(url).string();
+            auto cb = m_callbacks.at(url);
+            m_callbacks.erase(url);
+            m_paths.erase(url);
+
+            // A failed transfer leaves an empty or partial file behind. Renaming
+            // it into place would make the image loader treat it as a cache hit
+            // for the rest of the session, so the failure is logged and the
+            // leftover removed instead.
+            if (result != CURLE_OK) {
+                if (auto logger = spdlog::get("ui")) {
+                    logger->warn("image download failed ({}): {}", curl_easy_strerror(result), url);
+                }
+                std::error_code remove_ec;
+                std::filesystem::remove(pending, remove_ec);
+                continue;
+            }
+
+            // chop off the !
+            auto final_path = pending;
+            final_path.pop_back();
+
+            std::error_code rename_ec;
+            std::filesystem::rename(pending, final_path, rename_ec);
+            if (rename_ec) {
+                if (auto logger = spdlog::get("ui")) {
+                    logger->warn("could not finish cached image {}: {}", url, rename_ec.message());
+                }
+                std::error_code remove_ec;
+                std::filesystem::remove(pending, remove_ec);
+                continue;
+            }
+
+            cb(final_path);
         }
     }
 }

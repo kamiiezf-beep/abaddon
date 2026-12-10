@@ -94,13 +94,16 @@ AudioManager::AudioManager(const Glib::ustring &backends_string)
 #endif
 
     int err;
-    m_encoder = opus_encoder_create(48000, 2, OPUS_APPLICATION_VOIP, &err);
+    // AUDIO rather than VOIP: VOIP spends its bits on a speech model that band
+    // limits and reshapes everything, which is heard as "filtered". AUDIO is the
+    // plain full-band path. The coding mode is still switchable at runtime.
+    m_encoder = opus_encoder_create(48000, 2, OPUS_APPLICATION_AUDIO, &err);
     if (err != OPUS_OK) {
         spdlog::get("audio")->error("failed to initialize opus encoder: {}", err);
         m_ok = false;
         return;
     }
-    opus_encoder_ctl(m_encoder, OPUS_SET_BITRATE(64000));
+    ApplyEncoderOptions();
 
     auto ctx_cfg = ma_context_config_init();
     ctx_cfg.pLog = &m_ma_log;
@@ -324,11 +327,16 @@ void AudioManager::SetCaptureDevice(const Gtk::TreeModel::iterator &iter) {
 }
 
 void AudioManager::SetCapture(bool capture) {
-    m_should_capture = capture;
+    if (m_should_capture.exchange(capture) == capture) return;
+    // Logged because "deafen does not stop my microphone" was invisible from
+    // inside the client: nothing in the log said whether the capture path was
+    // open.
+    spdlog::get("audio")->info("capture {}", capture ? "open" : "closed");
 }
 
 void AudioManager::SetPlayback(bool playback) {
-    m_should_playback = playback;
+    if (m_should_playback.exchange(playback) == playback) return;
+    spdlog::get("audio")->info("playback {}", playback ? "open" : "closed");
 }
 
 void AudioManager::SetCaptureGate(double gate) {
@@ -371,21 +379,43 @@ double AudioManager::GetVolumeSSRC(uint32_t ssrc) const {
 
 void AudioManager::SetEncodingApplication(int application) {
     std::lock_guard<std::mutex> _(m_enc_mutex);
-    int prev_bitrate = 64000;
-    if (int err = opus_encoder_ctl(m_encoder, OPUS_GET_BITRATE(&prev_bitrate)); err != OPUS_OK) {
-        spdlog::get("audio")->error("Failed to get old bitrate when reinitializing: {}", err);
-    }
     opus_encoder_destroy(m_encoder);
     int err = 0;
     m_encoder = opus_encoder_create(48000, 2, application, &err);
     if (err != OPUS_OK) {
         spdlog::get("audio")->critical("opus_encoder_create failed: {}", err);
+        m_encoder = nullptr;
         return;
     }
 
-    if (int err = opus_encoder_ctl(m_encoder, OPUS_SET_BITRATE(prev_bitrate)); err != OPUS_OK) {
-        spdlog::get("audio")->error("Failed to set bitrate when reinitializing: {}", err);
+    ApplyEncoderOptions();
+}
+
+// Every opus_encoder_create in this class is followed by this, so the two
+// options that are not part of creation cannot be forgotten in one of them.
+// Caller holds m_enc_mutex.
+void AudioManager::ApplyEncoderOptions() {
+    if (m_encoder == nullptr) return;
+
+    // Unset, Opus chooses the channel count itself, and in the speech modes it
+    // chooses mono for anything at or below roughly 64 kbps. The encoder was
+    // already created 2-channel and the capture device already hands over two
+    // channels, so the downmix happened here and nobody could see it.
+    if (const int err = opus_encoder_ctl(m_encoder, OPUS_SET_FORCE_CHANNELS(2)); err != OPUS_OK) {
+        spdlog::get("audio")->error("opus_encoder_ctl(OPUS_SET_FORCE_CHANNELS) failed: {}", err);
     }
+
+    if (const int err = opus_encoder_ctl(m_encoder, OPUS_SET_BITRATE(m_bitrate.load())); err != OPUS_OK) {
+        spdlog::get("audio")->error("opus_encoder_ctl(OPUS_SET_BITRATE) failed: {}", err);
+    }
+
+    // Read back rather than trust the setters: the log then says what the
+    // encoder will actually do, not what it was asked to do.
+    int channels = 0;
+    int bitrate = 0;
+    opus_encoder_ctl(m_encoder, OPUS_GET_FORCE_CHANNELS(&channels));
+    opus_encoder_ctl(m_encoder, OPUS_GET_BITRATE(&bitrate));
+    spdlog::get("audio")->info("opus encoder: force_channels={}, bitrate={}", channels, bitrate);
 }
 
 int AudioManager::GetEncodingApplication() {
@@ -414,19 +444,22 @@ int AudioManager::GetSignalHint() {
 }
 
 void AudioManager::SetBitrate(int bitrate) {
+    if (bitrate <= 0) bitrate = OPUS_BITRATE_MAX;
+    m_bitrate = bitrate;
     std::lock_guard<std::mutex> _(m_enc_mutex);
     if (int err = opus_encoder_ctl(m_encoder, OPUS_SET_BITRATE(bitrate)); err != OPUS_OK) {
         spdlog::get("audio")->error("opus_encoder_ctl(OPUS_SET_BITRATE) failed: {}", err);
     }
+
+    // Read back, because asking for a bitrate the encoder will not take is not
+    // the same as getting it.
+    int actual = 0;
+    opus_encoder_ctl(m_encoder, OPUS_GET_BITRATE(&actual));
+    spdlog::get("audio")->info("opus encoder bitrate set: asked={}, actual={}", bitrate, actual);
 }
 
 int AudioManager::GetBitrate() {
-    std::lock_guard<std::mutex> _(m_enc_mutex);
-    int temp = 64000;
-    if (int err = opus_encoder_ctl(m_encoder, OPUS_GET_BITRATE(&temp)); err != OPUS_OK) {
-        spdlog::get("audio")->error("opus_encoder_ctl(OPUS_GET_BITRATE) failed: {}", err);
-    }
-    return temp;
+    return m_bitrate.load();
 }
 
 void AudioManager::Enumerate() {
@@ -486,6 +519,8 @@ void AudioManager::OnCapturedPCM(const int16_t *pcm, ma_uint32 frames) {
 #endif
 
     switch (m_vad_method) {
+        case VADMethod::None:
+            break;
         case VADMethod::Gate:
             if (!CheckVADVoiceGate()) return;
             break;
@@ -629,24 +664,28 @@ uint32_t AudioManager::GetRTPTimestamp() const noexcept {
 
 void AudioManager::SetVADMethod(const std::string &method) {
     spdlog::get("audio")->debug("Setting VAD method to {}", method);
-    if (method == "gate") {
+    if (method == "none") {
+        SetVADMethod(VADMethod::None);
+    } else if (method == "gate") {
         SetVADMethod(VADMethod::Gate);
     } else if (method == "rnnoise") {
 #ifdef WITH_RNNOISE
         SetVADMethod(VADMethod::RNNoise);
 #else
-        SetVADMethod(VADMethod::Gate);
+        SetVADMethod(VADMethod::None);
         spdlog::get("audio")->error("Tried to set RNNoise VAD method with support disabled");
 #endif
     } else {
-        SetVADMethod(VADMethod::Gate);
+        SetVADMethod(VADMethod::None);
         spdlog::get("audio")->error("Tried to set unknown VAD method {}", method);
     }
 }
 
 void AudioManager::SetVADMethod(VADMethod method) {
-    const auto method_int = static_cast<int>(method);
-    spdlog::get("audio")->debug("Setting VAD method to enum {}", method_int);
+    const char *name = "none";
+    if (method == VADMethod::Gate) name = "gate";
+    else if (method == VADMethod::RNNoise) name = "rnnoise";
+    spdlog::get("audio")->info("voice filter: vad={}", name);
     m_vad_method = method;
 }
 

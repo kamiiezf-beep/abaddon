@@ -373,13 +373,16 @@ For example, memory_db would be set by adding `memory_db = true` under the line 
 
 #### voice
 
-| Setting         | Type    | Default                            | Description                                                                                                                |
-|-----------------|---------|------------------------------------|----------------------------------------------------------------------------------------------------------------------------|
-| `vad`           | string  | rnnoise if enabled, gate otherwise | Method used for voice activity detection. Changeable in UI                                                                 |
-| `backends`      | string  | empty                              | Change backend priority when initializing miniaudio: `wasapi;dsound;winmm;coreaudio;sndio;audio4;oss;pulseaudio;alsa;jack` |
-| `ghost_mode`    | boolean | false                              | Never report speaking, so other clients do not draw the green ring. See [GHOST_MODE.md](GHOST_MODE.md)                     |
-| `record`        | boolean | false                              | Write every call to a 48 kHz stereo WAV file. See [RECORDING.md](RECORDING.md)                                             |
-| `recordings_dir`| string  | empty                              | Where recordings go. Empty means `recordings` inside the per-user state folder                                              |
+| Setting             | Type    | Default | Description                                                                                                   |
+|---------------------|---------|---------|---------------------------------------------------------------------------------------------------------------|
+| `vad`               | string  | none    | Voice activity detection. `none` encodes every frame; `gate` and `rnnoise` drop frames, and a dropped frame is missing speech, not quieter speech |
+| `backends`          | string  | empty   | Change backend priority when initializing miniaudio: `wasapi;dsound;winmm;coreaudio;sndio;audio4;oss;pulseaudio;alsa;jack` |
+| `ghost_mode`        | boolean | false   | Never report speaking, so other clients do not draw the green ring. Also under Discord > Ghost Mode. See [GHOST_MODE.md](GHOST_MODE.md) |
+| `record`            | boolean | false   | Write every call to a 48 kHz stereo WAV file. See [RECORDING.md](RECORDING.md)                                |
+| `recordings_dir`    | string  | empty   | Where recordings go. Empty means `recordings` inside the per-user state folder                                |
+| `bitrate`           | int     | 512000  | Opus target in bits per second. 512000 is the ceiling for 48 kHz stereo in 20 ms frames                       |
+| `noise_suppression` | boolean | false   | Run the RNNoise denoiser over the capture. Off encodes what the device produced                               |
+| `mix_mono`          | boolean | false   | Average left and right before encoding. Off keeps two channels, which is what stereo means                    |
 
 #### windows
 

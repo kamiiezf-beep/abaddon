@@ -2,14 +2,16 @@
 
 Talk with the green speaking ring never lighting up.
 
+Two ways to reach it:
+
+* **Discord > Ghost Mode** in the menu bar — the checkbox writes through to the
+  config file the moment it is clicked.
+* The config file, for a machine where the menu is more trouble than the key:
+
 ```ini
 [voice]
 ghost_mode=true
 ```
-
-That is the whole interface. There is no switch in a settings dialog because
-Abaddon does not have a settings dialog — the config file is the settings UI,
-and everything in the README's settings tables is set there.
 
 Default is `false`: an existing config behaves exactly as before until it asks
 for the change.

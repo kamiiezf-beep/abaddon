@@ -73,6 +73,9 @@ public:
     uint32_t GetRTPTimestamp() const noexcept;
 
     enum class VADMethod {
+        // Frames go to the encoder untouched. This is the default: a gate drops
+        // whole 20 ms frames, so quiet speech disappears instead of being quiet.
+        None,
         Gate,
         RNNoise,
     };
@@ -102,6 +105,10 @@ public:
 
 private:
     void OnCapturedPCM(const int16_t *pcm, ma_uint32 frames);
+
+    // Re-applies the options that are not arguments to opus_encoder_create.
+    // Caller holds m_enc_mutex.
+    void ApplyEncoderOptions();
 
     void UpdateReceiveVolume(uint32_t ssrc, const int16_t *pcm, int frames);
     void UpdateCaptureVolume(const int16_t *pcm, ma_uint32 frames);
@@ -159,6 +166,10 @@ private:
     std::atomic<bool> m_enable_noise_suppression = false;
     std::atomic<bool> m_mix_mono = false;
 
+    // The encoder's bitrate, kept here so a re-create (coding mode change) puts
+    // back what was asked for instead of reading it back out of a fresh encoder.
+    std::atomic<int> m_bitrate = 64000;
+
     std::unordered_set<uint32_t> m_muted_ssrcs;
     std::unordered_map<uint32_t, double> m_volume_ssrc;
 
@@ -169,7 +180,7 @@ private:
 
     VoiceRecorder m_recorder;
 
-    VADMethod m_vad_method;
+    VADMethod m_vad_method = VADMethod::None;
 #ifdef WITH_RNNOISE
     DenoiseState *m_rnnoise[2];
 #endif

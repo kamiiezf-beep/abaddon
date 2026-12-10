@@ -185,15 +185,16 @@ void SettingsManager::DefineSettings() {
     AddSetting("notifications", "playsound", true, &Settings::NotificationsPlaySound);
 #endif
 
-#ifdef WITH_RNNOISE
-    AddSetting("voice", "vad", "rnnoise"s, &Settings::VAD);
-#else
-    AddSetting("voice", "vad", "gate"s, &Settings::VAD);
-#endif
+    // "none" is the default: a VAD drops whole frames, and a dropped frame is
+    // missing speech, not quieter speech.
+    AddSetting("voice", "vad", "none"s, &Settings::VAD);
     AddSetting("voice", "backends", ""s, &Settings::Backends);
     AddSetting("voice", "ghost_mode", false, &Settings::GhostMode);
     AddSetting("voice", "record", false, &Settings::RecordVoice);
     AddSetting("voice", "recordings_dir", ""s, &Settings::RecordingsDir);
+    AddSetting("voice", "bitrate", 512000, &Settings::Bitrate);
+    AddSetting("voice", "noise_suppression", false, &Settings::NoiseSuppression);
+    AddSetting("voice", "mix_mono", false, &Settings::MixMono);
 }
 
 void SettingsManager::ReadSettings() {
