@@ -19,4 +19,13 @@ bool GetWindowRectangle(Gtk::Window &window, int &x, int &y, int &width, int &he
 // Puts the window's top-left corner at (x, y) without touching its size, its
 // stacking order or the focus. False when there is no realised window yet.
 bool SetWindowPosition(Gtk::Window &window, int x, int y);
+
+// Whether this process is the only copy of the client running. The claim lives as
+// long as the process does: a crash, a kill or a clean exit all release it, so the
+// next launch is never refused because the last one died badly.
+bool ClaimSingleInstance();
+
+// Best effort: bring the copy that already holds the claim to the front. False
+// when it could not be found or the platform has no such notion.
+bool ActivateExistingInstance();
 } // namespace Platform

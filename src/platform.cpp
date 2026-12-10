@@ -301,3 +301,104 @@ bool Platform::SetWindowPosition(Gtk::Window &window, int x, int y) {
     return true;
 }
 #endif
+
+// Two copies of this client over one abaddon.ini is two writers to the same file,
+// two readers of one cache directory and two recordings landing in one folder with
+// the same name pattern. The claim is a named mutex: the handle is the whole
+// record of it, so a crash, a kill and a clean exit all release it at the same
+// moment and the next launch is never refused because the last one died badly.
+#if defined(_WIN32)
+namespace {
+HANDLE g_single_instance = nullptr;
+
+bool IsThisImage(DWORD process_id) {
+    const HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, process_id);
+    if (process == nullptr) return false;
+
+    wchar_t theirs[MAX_PATH] { 0 };
+    DWORD theirs_len = MAX_PATH;
+    wchar_t ours[MAX_PATH] { 0 };
+    const DWORD ours_len = GetModuleFileNameW(nullptr, ours, MAX_PATH);
+
+    const bool same = QueryFullProcessImageNameW(process, 0, theirs, &theirs_len) != FALSE
+        && ours_len > 0
+        && _wcsicmp(ours, theirs) == 0;
+    CloseHandle(process);
+    return same;
+}
+
+// Matching the image path rather than the title means a window belonging to some
+// other program called Abaddon is never raised in place of the client.
+struct WindowSearch {
+    HWND found = nullptr;
+};
+
+BOOL CALLBACK FindClientWindow(HWND hwnd, LPARAM param) {
+    auto *search = reinterpret_cast<WindowSearch *>(param);
+
+    if (!IsWindowVisible(hwnd)) return TRUE;
+    if (GetWindow(hwnd, GW_OWNER) != nullptr) return TRUE; // a dialog or a menu
+    if (GetWindowTextLengthW(hwnd) == 0) return TRUE;
+
+    DWORD process_id = 0;
+    if (GetWindowThreadProcessId(hwnd, &process_id) == 0) return TRUE;
+    if (!IsThisImage(process_id)) return TRUE;
+
+    search->found = hwnd;
+    return FALSE;
+}
+} // namespace
+
+bool Platform::ClaimSingleInstance() {
+    if (g_single_instance != nullptr) return true; // this process already holds it
+
+    const HANDLE mutex = CreateMutexW(nullptr, FALSE, L"Local\\abaddon-single-instance");
+    // Cannot create it: the answer is unknown, and an unknown answer must never
+    // keep the user out of their client.
+    if (mutex == nullptr) return true;
+
+    if (GetLastError() == ERROR_ALREADY_EXISTS) {
+        CloseHandle(mutex);
+        return false;
+    }
+
+    // Held for the lifetime of the process, deliberately never closed.
+    g_single_instance = mutex;
+    return true;
+}
+
+bool Platform::ActivateExistingInstance() {
+    WindowSearch search;
+    EnumWindows(FindClientWindow, reinterpret_cast<LPARAM>(&search));
+    if (search.found == nullptr) return false;
+
+    // SetForegroundWindow on a minimised window raises an icon, not a window.
+    if (IsIconic(search.found)) ShowWindow(search.found, SW_RESTORE);
+
+    // Windows only lets the foreground process hand the foreground on, and the
+    // process asking here is the one being closed - it is not the foreground.
+    // Attaching to the foreground thread's input queue borrows that right for
+    // the length of these calls, and it is detached again either way.
+    const HWND foreground = GetForegroundWindow();
+    const DWORD foreground_thread = foreground != nullptr ? GetWindowThreadProcessId(foreground, nullptr) : 0;
+    const DWORD this_thread = GetCurrentThreadId();
+    const bool attached = foreground_thread != 0
+        && foreground_thread != this_thread
+        && AttachThreadInput(this_thread, foreground_thread, TRUE) != FALSE;
+
+    BringWindowToTop(search.found);
+    SetForegroundWindow(search.found);
+    SetActiveWindow(search.found);
+
+    if (attached) AttachThreadInput(this_thread, foreground_thread, FALSE);
+    return true;
+}
+#else
+bool Platform::ClaimSingleInstance() {
+    return true;
+}
+
+bool Platform::ActivateExistingInstance() {
+    return false;
+}
+#endif

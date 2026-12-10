@@ -1553,6 +1553,18 @@ int main(int argc, char **argv) {
     auto log_discord = spdlog::stdout_color_mt("discord");
     auto log_ra = spdlog::stdout_color_mt("remote-auth");
 
+    // Taken before anything on disk is opened, so the copy that loses it never
+    // touches the settings file, the cache or the recordings folder the winner is
+    // using. Nothing is said with a dialog: the user asked for their client, and
+    // the answer is the client, already open.
+    if (!Platform::ClaimSingleInstance()) {
+        log_ui->info("abaddon is already running, raising that copy instead of starting a second one");
+        if (!Platform::ActivateExistingInstance()) {
+            log_ui->warn("could not find the running copy's window to raise");
+        }
+        return 0;
+    }
+
     Gtk::Main::init_gtkmm_internals(); // why???
     return Abaddon::Get().StartGTK();
 }

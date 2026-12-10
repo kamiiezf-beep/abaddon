@@ -595,6 +595,44 @@ ok(
   "asking once a second and comparing costs one GetWindowRect and writes nothing when nothing moved"
 );
 
+// Nothing stopped a second copy of the client before this: two processes opened the
+// same abaddon.ini, the same cache directory and the same recordings folder, and the
+// one that exited last decided what the settings said. The claim is a named mutex,
+// which means the only record of it is a handle - a crash, a kill and a clean exit
+// all drop it at the same instant, so nothing has to be cleaned up and the next
+// launch is never refused because the last one died badly.
+ok(
+  "the claim is a named mutex, and its handle is the whole record of it",
+  /CreateMutexW\(nullptr, FALSE, L"Local\\\\abaddon-single-instance"\)/.test(positionPlatformSource) &&
+    /if \(GetLastError\(\) == ERROR_ALREADY_EXISTS\) \{\s*CloseHandle\(mutex\);\s*return false;\s*\}/.test(positionPlatformSource) &&
+    /g_single_instance = mutex;/.test(positionPlatformSource) &&
+    !/CloseHandle\(g_single_instance\)/.test(positionPlatformSource),
+  "a lock file is state that outlives the process that wrote it, which is the exact bug a crashed copy would leave behind"
+);
+ok(
+  "a copy that loses the claim leaves before GTK is started",
+  (() => {
+    const claim = abaddonSource.indexOf("Platform::ClaimSingleInstance()");
+    const gtk = abaddonSource.indexOf("Gtk::Main::init_gtkmm_internals");
+    if (claim < 0 || gtk < 0 || claim > gtk) return false;
+    const between = abaddonSource.slice(claim, gtk);
+    return /return 0;/.test(between) && /Platform::ActivateExistingInstance\(\)/.test(between);
+  })(),
+  "a second copy that reaches StartGTK has already opened the settings file and the cache the first copy is writing"
+);
+ok(
+  "the copy that wins is found by its image, not by its title",
+  /QueryFullProcessImageNameW\(process, 0, theirs, &theirs_len\)/.test(positionPlatformSource) &&
+    /_wcsicmp\(ours, theirs\) == 0/.test(positionPlatformSource) &&
+    /GetWindow\(hwnd, GW_OWNER\) != nullptr/.test(positionPlatformSource),
+  "raising a stranger's window because it happens to be called Abaddon is worse than doing nothing, and GTK's menus are owned top level windows too"
+);
+ok(
+  "a platform without the notion still opens the client",
+  /#else\r?\nbool Platform::ClaimSingleInstance\(\) \{\r?\n    return true;\r?\n\}[\s\S]{0,80}?bool Platform::ActivateExistingInstance\(\) \{\r?\n    return false;\r?\n\}/.test(positionPlatformSource),
+  "failing closed on a platform with no lock would be a client that never opens"
+);
+
 // The settings listing is the only documentation this client has, and it had drifted
 // in both directions: it documented gui/member_list_discriminator, which is not a
 // setting anywhere in the code, and it never mentioned gui/folder_icon_only, which
