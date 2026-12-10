@@ -19,6 +19,9 @@ public:
     using callback_type = sigc::slot<void(Glib::RefPtr<Gdk::Pixbuf>)>;
 
     void ClearCache();
+    // Passes the cache's own account of what was removed up to the window, which
+    // is the only place a reader can see it.
+    Cache::ClearResult ClearCacheReported();
     void LoadFromURL(const std::string &url, const callback_type &cb);
     // animations need dimensions before loading since there is no (easy) way to scale a PixbufAnimation
     void LoadAnimationFromURL(const std::string &url, int w, int h, const callback_anim_type &cb);

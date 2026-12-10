@@ -1,6 +1,7 @@
 #include "mainwindow.hpp"
 
 #include "abaddon.hpp"
+#include "dialogs/confirm.hpp"
 #include "util.hpp"
 
 #include <algorithm>
@@ -700,8 +701,26 @@ void MainWindow::SetupMenu() {
         m_signal_action_set_status.emit();
     });
 
-    m_menu_file_clear_cache.signal_activate().connect([] {
-        Abaddon::Get().GetImageManager().ClearCache();
+    m_menu_file_clear_cache.signal_activate().connect([this] {
+        // File > Clear file cache deleted files and then said nothing at all: no
+        // confirmation, no count, no error - the same nothing whether it removed
+        // forty images or found an empty folder. Framed by putting a file in the
+        // cache, clicking the item, and watching the window stay exactly as it
+        // was. The menu is silent by design, so the answer goes where every other
+        // answer in this client goes.
+        const auto result = Abaddon::Get().GetImageManager().ClearCacheReported();
+
+        std::string message;
+        if (result.Removed == 0 && result.Failed == 0) {
+            message = "The file cache was already empty.";
+        } else {
+            message = "Cleared " + std::to_string(result.Removed) + (result.Removed == 1 ? " file" : " files") + ", freeing " + HumanReadableBytes(result.Bytes) + ".";
+            if (result.Failed > 0) {
+                message += "\n\n" + std::to_string(result.Failed) + (result.Failed == 1 ? " file" : " files") + " could not be removed, usually because an image is still being read. Clearing again will take them.";
+            }
+        }
+
+        ConfirmDialog::ShowMessage(*this, "File cache", message);
     });
 
     m_menu_file_dump_ready.signal_toggled().connect([this]() {

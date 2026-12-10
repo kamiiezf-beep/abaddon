@@ -2,6 +2,8 @@
 
 #include <utility>
 
+#include <spdlog/spdlog.h>
+
 #include "abaddon.hpp"
 #include "MurmurHash3.h"
 
@@ -36,9 +38,43 @@ Cache::~Cache() {
         fprintf(stderr, "error removing tmp dir\n");
 }
 
-void Cache::ClearCache() {
-    for (const auto &path : std::filesystem::directory_iterator(m_tmp_path))
-        std::filesystem::remove_all(path);
+Cache::ClearResult Cache::ClearCache() {
+    Cache::ClearResult result;
+
+    // The root can be gone while the client is running: Windows Disk Cleanup
+    // sweeps %TEMP%, a cleaner does the same, or someone removes the folder by
+    // hand. directory_iterator throws on a missing root, and this runs from a GTK
+    // signal handler, so the exception would have nowhere to land. Recreated
+    // instead, which also means the cache keeps working afterwards instead of
+    // failing every download for the rest of the session.
+    std::error_code ec;
+    std::filesystem::create_directories(m_tmp_path, ec);
+
+    std::filesystem::directory_iterator it(m_tmp_path, ec);
+    if (ec) {
+        spdlog::get("ui")->warn("could not read the file cache at {}: {}", m_tmp_path.string(), ec.message());
+        return result;
+    }
+
+    for (const auto &entry : it) {
+        std::error_code size_ec;
+        const auto size = std::filesystem::is_regular_file(entry.path(), size_ec) && !size_ec
+                              ? std::filesystem::file_size(entry.path(), size_ec)
+                              : 0;
+
+        std::error_code rm_ec;
+        // A file the worker is still writing is held open, and Windows will not
+        // delete it. Counted, not fatal: the next clear takes it.
+        const auto n = std::filesystem::remove_all(entry.path(), rm_ec);
+        if (rm_ec || n == 0) {
+            ++result.Failed;
+        } else {
+            ++result.Removed;
+            if (!size_ec) result.Bytes += size;
+        }
+    }
+
+    return result;
 }
 std::filesystem::path Cache::GetCachePath() const {
     return m_tmp_path;

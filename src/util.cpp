@@ -170,12 +170,21 @@ std::vector<uint8_t> ReadWholeFile(const std::string &path) {
 
 std::string HumanReadableBytes(uint64_t bytes) {
     constexpr static const char *x[] = { "B", "KB", "MB", "GB", "TB" };
+    double value = static_cast<double>(bytes);
     int order = 0;
-    while (bytes >= 1000 && order < 4) { // 4=len(x)-1
+    while (value >= 1000.0 && order < 4) { // 4=len(x)-1
+        value /= 1000.0;
         order++;
-        bytes /= 1000;
     }
-    return std::to_string(bytes) + x[order];
+
+    if (order == 0) return std::to_string(bytes) + "B";
+
+    // One decimal below ten and none above: "2.5KB" is a measurement, "2KB" is a
+    // rounding of it, and the only reader of this number is someone deciding
+    // whether clearing the cache was worth it.
+    std::ostringstream ss;
+    ss << std::fixed << std::setprecision(value < 10.0 ? 1 : 0) << value << x[order];
+    return ss.str();
 }
 
 int GetTimezoneOffset() {

@@ -15,6 +15,10 @@ void ImageManager::ClearCache() {
     m_cache.ClearCache();
 }
 
+Cache::ClearResult ImageManager::ClearCacheReported() {
+    return m_cache.ClearCache();
+}
+
 Glib::RefPtr<Gdk::Pixbuf> ImageManager::ReadFileToPixbuf(std::string path) {
     const auto &data = ReadWholeFile(std::move(path));
     if (data.empty()) return Glib::RefPtr<Gdk::Pixbuf>(nullptr);

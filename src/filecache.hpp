@@ -3,6 +3,8 @@
 #include <functional>
 #include <string>
 #include <filesystem>
+#include <cstddef>
+#include <cstdint>
 #include <vector>
 #include <unordered_set>
 #include <unordered_map>
@@ -59,9 +61,19 @@ public:
     ~Cache();
 
     using callback_type = std::function<void(std::string)>;
+
+    // What a clear actually did. Reported rather than inferred, because "the menu
+    // item was clicked" and "files were deleted" are different sentences and the
+    // reader can only see the second one from here.
+    struct ClearResult {
+        std::size_t Removed = 0;
+        std::uint64_t Bytes = 0;
+        std::size_t Failed = 0;
+    };
+
     void GetFileFromURL(const std::string &url, const callback_type &cb);
     std::string GetPathIfCached(const std::string &url);
-    void ClearCache();
+    ClearResult ClearCache();
     [[nodiscard]] std::filesystem::path GetCachePath() const;
 
 private:

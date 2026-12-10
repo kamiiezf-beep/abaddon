@@ -400,6 +400,39 @@ ok(
   'the commonest case is one stray line, and "1 line(s)" reads like an unfinished placeholder'
 );
 
+// File > Clear file cache deleted files and then said nothing: not a count, not
+// an error, not a difference between clearing forty images and finding an empty
+// folder. And the clear itself walked the folder with a throwing iterator, from a
+// GTK signal handler, in a folder the OS is free to delete underneath it.
+const fileCacheSource = read("src/filecache.cpp");
+const imageManagerSource = read("src/imgmanager.cpp");
+const fileMenuSource = read("src/windows/mainwindow.cpp");
+ok(
+  "clearing the file cache reports what it did",
+  /struct ClearResult/.test(read("src/filecache.hpp")) &&
+    /Cache::ClearResult Cache::ClearCache\(\)/.test(fileCacheSource) &&
+    /\+{2}result\.Removed;/.test(fileCacheSource) &&
+    /\+{2}result\.Failed;/.test(fileCacheSource) &&
+    /ClearCacheReported\(\)/.test(imageManagerSource) &&
+    /ConfirmDialog::ShowMessage\(\*this, "File cache"/.test(fileMenuSource) &&
+    /"Cleared " \+ std::to_string\(result\.Removed\)/.test(fileMenuSource) &&
+    /"The file cache was already empty\."/.test(fileMenuSource),
+  "the menu item was silent for both outcomes, so a reader could not tell a clear from a no-op"
+);
+ok(
+  "clearing the file cache cannot throw out of a signal handler",
+  /std::filesystem::create_directories\(m_tmp_path, ec\);/.test(fileCacheSource) &&
+    /std::filesystem::directory_iterator it\(m_tmp_path, ec\);/.test(fileCacheSource) &&
+    /if \(ec\) \{/.test(fileCacheSource) &&
+    !/for \(const auto &path : std::filesystem::directory_iterator\(m_tmp_path\)\)/.test(fileCacheSource),
+  "directory_iterator throws on a root that Disk Cleanup, a cleaner, or a hand has already removed, and this runs from a GTK signal handler"
+);
+ok(
+  "freed bytes are measured, not rounded into nothing",
+  /setprecision\(value < 10\.0 \? 1 : 0\)/.test(read("src/util.cpp")),
+  '6000 bytes is 6.0KB and 2500 is 2.5KB; the stock integer division said 6KB and 2KB'
+);
+
 // The empty column said "Nothing open" from the click to the rejection, and told
 // a signed-out reader to "pick a conversation from the list" over an empty list.
 const chatHeader = read("src/components/chatwindow.hpp");
