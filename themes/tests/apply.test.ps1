@@ -134,6 +134,24 @@ try {
     ) "$($onceBytes.Length) bytes, then $($twiceBytes.Length) bytes"
 
     Write-Host ""
+    Write-Host "== the first install reads the stock sheet, later ones read the backup"
+
+    # The transition that broke was install 1 (stock from res\css) to install 2
+    # (stock from the backup install 1 had just written). Comparing two installs
+    # that both read the backup - which is what the check below used to do after
+    # eight theme installs - takes the same path twice and cannot see it.
+    Remove-Item -LiteralPath $backup -Force
+    & $apply -Theme $themes[0] -InstallDir $app *> $null
+    $fromStock = [System.IO.File]::ReadAllBytes($target)
+    Ok "the first install writes a backup of the stock sheet" (Test-Path -LiteralPath $backup)
+
+    & $apply -Theme $themes[0] -InstallDir $app *> $null
+    $fromBackup = [System.IO.File]::ReadAllBytes($target)
+    Ok "install 1 from res\css and install 2 from the backup are byte-identical" (
+        [System.Convert]::ToBase64String($fromStock) -eq [System.Convert]::ToBase64String($fromBackup)
+    ) "$($fromStock.Length) bytes, then $($fromBackup.Length) bytes"
+
+    Write-Host ""
     Write-Host "== revert restores the exact bytes"
 
     & $apply -Revert -InstallDir $app *> $null

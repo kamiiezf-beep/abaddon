@@ -81,10 +81,11 @@ tokens and not the sheet.
 
 ### REQ-TOKENS-1a  [X]  the new palette passes contrast now
 
-- **Statement:** `ink` passes all 42 gated pairs at 4.5:1 for text and 3:1 for
-  non-text UI, with no exception list.
+- **Statement:** `ink` passes every gated pair the contrast table defines - text at
+  4.5:1 on each surface, UI at 3:1 - including the pairs where the label sits on a
+  tinted fill rather than a role.
 - **Decide by:** `node .redesign/tools/contrast.mjs --theme ink`, exit code.
-- **Pass means:** exit 0, `42 gated pairs, 0 failed`.
+- **Pass means:** exit 0, and no row marked FAIL.
 - **Fails if:** any pair in `ink` is under its threshold.
 - **Unverified if:** `ink` is not in the palette map at that hash.
 

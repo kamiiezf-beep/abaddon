@@ -240,6 +240,23 @@ function role_label(role) {
   return key === role ? role : `${role} (= ${key})`;
 }
 
+// The value a `rgba(role, alpha)` tint actually draws: the source role blended
+// over the surface beneath it, in sRGB. GTK composites an rgba() fill over what
+// is already there, and the theme uses that for selection washes, reacted
+// chips and destructive buttons - so the colour the eye receives is neither the
+// role nor the surface, and a table that scores the role alone is measuring a
+// pixel that is never painted.
+function blend_over(source, alpha, base) {
+  const [sr, sg, sb] = parse_hex(source, "tint source");
+  const [br, bg_, bb] = parse_hex(base, "tint base");
+  const mix = (s, b) => Math.round(s * alpha + b * (1 - alpha));
+  return [mix(sr, br), mix(sg, bg_), mix(sb, bb)];
+}
+
+function to_hex(rgb) {
+  return `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+
 function build_pairs(roles) {
   const pairs = [];
   const push = (kind, label, fg_role, bg_role, need, gated) => {
@@ -256,6 +273,24 @@ function build_pairs(roles) {
     });
   };
 
+  // A pair whose background is a tint rather than a role. The tint source is
+  // named so a lifted role moves the composite with it.
+  const push_washed = (kind, label, fg_role, source_role, alpha, surface, need, gated) => {
+    const fg = role_value(roles, fg_role);
+    const source = role_value(roles, source_role);
+    const base = role_value(roles, surface);
+    const wash = blend_over(source.value, alpha, base.value);
+    pairs.push({
+      kind,
+      label,
+      fg: fg.value,
+      bg: to_hex(wash),
+      need,
+      gated,
+      ratio: contrast_ratio(parse_hex(fg.value, fg.key), wash),
+    });
+  };
+
   for (const role of text_roles) {
     for (const surface of text_surfaces) {
       push("text", `${role_label(role)} on ${surface}`, role, surface, gate_text, true);
@@ -268,6 +303,16 @@ function build_pairs(roles) {
   }
   push("text", "onAccent on accent", "onAccent", "accent", gate_text, true);
   push("text", "onAccent on accentHover", "onAccent", "accentHover", gate_text, true);
+
+  // Text drawn on a tinted fill. These are the pairs that a role-against-role
+  // table cannot see, and the only reason a near-black label could sit on a 35%
+  // accent wash at 1.9:1 and score green. The alphas are the ones the template
+  // actually passes to tint(); themes/tests/tokens.test.mjs fails if a new
+  // tint() call appears without a pair here.
+  push_washed("text", "selection text on accent wash, panel", "accentSoft", "accent", 0.14, "panel", gate_text, true);
+  push_washed("text", "selection text on accent wash, hover", "accentSoft", "accent", 0.14, "hover", gate_text, true);
+  push_washed("text", "reaction text on accent wash", "accentSoft", "accent", 0.16, "raised", gate_text, true);
+  push_washed("text", "mention text on accent wash", "accentSoft", "accent", 0.16, "bg", gate_text, true);
 
   for (const surface of ui_surfaces) {
     push("ui", `accent ring on ${surface}`, "accent", surface, gate_ui, true);

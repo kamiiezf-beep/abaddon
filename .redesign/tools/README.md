@@ -26,10 +26,18 @@ Gates:
 - normal text 4.5:1 (WCAG 1.4.3)
 - non-text UI and focus ring 3.0:1 (WCAG 1.4.11)
 
-42 gated pairs per theme: `text body muted dim accent` on `bg panel raised
+46 gated pairs per theme: `text body muted dim accent` on `bg panel raised
 hover`, `danger success online idle dnd` on `bg panel`, `onAccent` on `accent`
 and `accentHover`, the accent focus ring on all four surfaces, `border` on all
-four surfaces, and the scroll thumb on `bg` and `panel`.
+four surfaces, the scroll thumb on `bg` and `panel`, and four composite pairs
+where the label sits on a tinted fill rather than a role.
+
+The composites are the pairs a role-against-role table cannot see. A rule that
+paints `rgba(accent, 0.14)` behind `accentSoft` shows neither colour: it shows
+the blend. Scoring the role alone said a near-black label on a 35% accent wash
+was fine at 1.9:1, so the tint is resolved to the colour it actually draws
+before the ratio is taken. `themes/tests/tokens.test.mjs` fails if a rule paints
+a label on a `tint()` that no `push_washed` call names.
 
 The palette defines no `danger` or `success` role. Those two names are scored
 through the roles that actually carry them: `dnd` paints
@@ -100,20 +108,20 @@ onyx - Onyx, true-black OLED with a champagne accent, the premium sheet
   info borderSoft on panel           #141417  #050506  -     1.11   info
   info scrollHover on bg             #33333b  #000000  -     1.68   info
   info scrollHover on panel          #33333b  #050506  -     1.63   info
-  -> 42 gated pairs, 10 failed
+  -> 46 gated pairs, 10 failed
 
-theme onyx, 42 gated pairs, 10 failed
+theme onyx, 46 gated pairs, 10 failed
 ```
 
 Every theme, one run each, summary line as printed:
 
 ```
-theme slate, 42 gated pairs, 16 failed
-theme abyss, 42 gated pairs, 10 failed
-theme nord, 42 gated pairs, 26 failed
-theme mocha, 42 gated pairs, 11 failed
-theme gruvbox, 42 gated pairs, 13 failed
-theme onyx, 42 gated pairs, 10 failed
+theme slate, 46 gated pairs, 16 failed
+theme abyss, 46 gated pairs, 10 failed
+theme nord, 46 gated pairs, 26 failed
+theme mocha, 46 gated pairs, 11 failed
+theme gruvbox, 46 gated pairs, 13 failed
+theme onyx, 46 gated pairs, 10 failed
 ```
 
 The full run, no `--theme`, totals `6 themes, 252 gated pairs, 86 failed`.

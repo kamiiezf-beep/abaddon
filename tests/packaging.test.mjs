@@ -95,9 +95,15 @@ const sheets = readdirSync(join(root, "themes")).filter((f) => f.endsWith(".css"
 // actually matters is that the two agree.
 const generator = readFileSync(join(root, "themes", "build.mjs"), "utf8");
 const paletteBlock = generator.slice(generator.indexOf("const THEMES = {"));
-const palettes = [...paletteBlock.slice(0, paletteBlock.indexOf("\n};")).matchAll(/^  ([a-z0-9_]+): \{/gm)].map(
-  (m) => `${m[1]}.css`
-);
+// The key may be written bare or quoted, and an identifier may hold a hyphen or
+// an underscore. A quoted key is legal in the map and produces a normal sheet,
+// so a scanner that only accepts bare keys reports a palette as missing from a
+// list it is in.
+const palettes = [
+  ...paletteBlock
+    .slice(0, paletteBlock.indexOf("\n};"))
+    .matchAll(/^\s{2}"?([A-Za-z0-9_-]+)"?\s*:\s*\{/gm),
+].map((m) => `${m[1]}.css`);
 
 ok("every palette in build.mjs has a sheet", palettes.every((name) => sheets.includes(name)), `palettes: ${palettes.join(", ")}`);
 ok("no theme sheet lacks a palette", sheets.every((name) => palettes.includes(name)), `sheets: ${sheets.join(", ")}`);

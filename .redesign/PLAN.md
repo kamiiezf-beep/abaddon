@@ -33,7 +33,7 @@ structure that is not finished.
 | # | Step | Depends on | Done when |
 | --- | --- | --- | --- |
 | 0 | Phase 0: FINDINGS, SPEC, PLAN | — | Pushed |
-| 0.5 | **Thin slice.** One palette entry (`ink`), three base rules, the three-slot installer, the base-layer suite, one regeneration check | 0 | `apply.ps1` writes stock, base, palette in that order and is byte-stable on re-run; `themes/base/base.css` has no colour literal; `ink` passes 42/42; thirteen suites green |
+| 0.5 | **Thin slice.** One palette entry (`ink`), three base rules, the three-slot installer, the base-layer suite, one regeneration check | 0 | `apply.ps1` writes stock, base, palette in that order and is byte-stable on re-run; `themes/base/base.css` has no colour literal; `ink` passes the full contrast table; thirteen suites green |
 | 1 | Base values (spacing, radii, type scale, row heights), the `ink_black` palette, the minimum window size 520x400, and the `const` block for shared numbers in `build.mjs` | 0.5 | `REQ-TOKENS-1a`, `REQ-LAYER-1`, `REQ-LAYER-2`, `REQ-TOKENS-2` pass; `REQ-LAYOUT-1` has its number |
 | 1.5 | **Contrast debt.** Lift `dim`, `muted`, `border` and `scroll` across the six existing palettes until `REQ-TOKENS-1b` is green, or write down why a given pair is decoration and should be ungated | 1 | `node .redesign/tools/contrast.mjs` exits 0 on all eight palettes, with the per-palette delta recorded in PROGRESS.md |
 | 2 | Motion plumbing: values as consts, `gtk-enable-animations` wired, Animations Follow system / On / Off with migration from the existing bool, live apply | 1 | `REQ-SET-1` passes; Off is instant and loses no meaning; idle CPU below 0.5% averaged over 60s |

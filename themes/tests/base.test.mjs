@@ -95,8 +95,14 @@ const COLOUR_NAMES = [
   "whitesmoke", "yellow", "yellowgreen",
 ];
 
-// Property names that are not colour properties but do contain colour-ish words.
-const NOT_A_COLOUR_PROPERTY = /^(background-|border-|font-|text-decoration|list-style|outline-|column-|-webkit-|-gtk-)/;
+// Every declaration's value is scanned, not just the ones whose property name
+// looks colour-like. The exemption used to skip anything starting with
+// `border-`, which let `border-left: 1px solid white` through while the same
+// line written as a hex was caught - a rule about how the colour was spelled
+// rather than about whether there was one. Properties that cannot hold a colour
+// cannot contain a colour name either, so the property-name filter protected
+// nothing and hid a hole.
+const COLOUR_KEYWORD_EXCEPTIONS = new Set(["transparent", "currentcolor", "inherit", "initial", "unset", "none"]);
 
 const offenders = [];
 let scanLine = 1;
@@ -107,9 +113,10 @@ for (const rawLine of sheet.split("\n")) {
     if (/#[0-9a-fA-F]{3,8}\b/.test(code)) offenders.push(`${where}: hex literal`);
     if (/\b(rgba?|hsla?)\(/i.test(code)) offenders.push(`${where}: ${code.match(/\b(rgba?|hsla?)\(/i)[0]} literal`);
     const declaration = code.match(/^([a-z-]+)\s*:/);
-    if (declaration && !NOT_A_COLOUR_PROPERTY.test(declaration[1])) {
+    if (declaration) {
       const value = code.slice(declaration[0].length);
       for (const name of COLOUR_NAMES) {
+        if (COLOUR_KEYWORD_EXCEPTIONS.has(name)) continue;
         if (new RegExp(`(^|[\\s,])${name}\\b`, "i").test(value)) {
           offenders.push(`${where}: colour name "${name}"`);
           break;

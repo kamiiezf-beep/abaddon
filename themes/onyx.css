@@ -20,7 +20,7 @@
 
 .app-popup {
     background-color: #050506;
-    border: 1px solid #1e1e22;
+    border: 1px solid #626267;
 }
 
 /* Unscoped on purpose. Scoping these to .app-window left every dialog built
@@ -44,7 +44,7 @@ headerbar:backdrop,
 .titlebar:backdrop {
     background-color: #050506;
     background-image: none;
-    color: #55555e;
+    color: #7d7d87;
 }
 
 /* The CSD shadow ring. GTK3 draws window borders through this node, and on a
@@ -90,12 +90,12 @@ decoration {
 .channel-list row:selected {
     background-color: rgba(232, 200, 122, 0.14);
     background-image: none;
-    color: #f7e3b0;
+    color: #f8e4b1;
     box-shadow: none;
 }
 
 .channel-topic {
-    color: #55555e;
+    color: #7d7d87;
 }
 
 .channel-tab-switcher {
@@ -157,7 +157,7 @@ decoration {
 }
 
 .message-container-timestamp {
-    color: #55555e;
+    color: #7d7d87;
 }
 
 .message-container-extra {
@@ -198,7 +198,7 @@ decoration {
 }
 
 .message-progress {
-    color: #f7e3b0;
+    color: #f8e4b1;
 }
 
 .typing-indicator {
@@ -210,7 +210,7 @@ decoration {
 
 .embed {
     background-color: #0b0b0d;
-    border: 1px solid #1e1e22;
+    border: 1px solid #626267;
     border-left: 3px solid #e8c87a;
     border-radius: 8px;
 }
@@ -229,7 +229,7 @@ decoration {
 }
 
 .embed-footer {
-    color: #55555e;
+    color: #7d7d87;
 }
 
 .embed-field-title {
@@ -243,7 +243,7 @@ decoration {
 
 .message-attachment-box,
 .attachment-container {
-    border: 1px solid #1e1e22;
+    border: 1px solid #626267;
     border-radius: 6px;
     background-color: #0b0b0d;
     color: #c9c9d1;
@@ -254,20 +254,20 @@ decoration {
 }
 
 .reaction-box {
-    border: 1px solid #1e1e22;
+    border: 1px solid #626267;
     background-color: #0b0b0d;
     color: #8a8a94;
     border-radius: 8px;
 }
 
 .reaction-box:hover {
-    border-color: #33333b;
+    border-color: #66666f;
 }
 
 .reaction-box.reacted {
     border: 1px solid #e8c87a;
     background-color: rgba(232, 200, 122, 0.16);
-    color: #f7e3b0;
+    color: #f8e4b1;
 }
 
 .reaction-count {
@@ -304,7 +304,7 @@ decoration {
 
 .completer {
     background-color: #050506;
-    border: 1px solid #1e1e22;
+    border: 1px solid #626267;
     border-radius: 8px;
 }
 
@@ -351,7 +351,7 @@ decoration {
 }
 
 .profile-connection {
-    border: 1px solid #1e1e22;
+    border: 1px solid #626267;
     background-color: #0b0b0d;
     border-radius: 8px;
 }
@@ -362,11 +362,11 @@ decoration {
 }
 
 .profile-connection-check {
-    color: #f7e3b0;
+    color: #f8e4b1;
 }
 
 .profile-badge {
-    color: #f7e3b0;
+    color: #f8e4b1;
 }
 
 .mutual-friend-item,
@@ -386,14 +386,18 @@ decoration {
 }
 
 .mutual-guild-item-nick {
-    color: #55555e;
+    color: #7d7d87;
 }
 
 /* ---- mentions ---- */
 
+/* A mention is a highlight, not a fill: near-black on a 35% accent wash scored
+   1.6:1 to 2.0:1, which is text nobody can read. Same wash and same label as a
+   selected channel row, so the two highlights read as one family and pass as
+   one pair. */
 .classic-mention-overlay:selected {
-    color: #14100a;
-    background-color: rgba(232, 200, 122, 0.35);
+    color: #f8e4b1;
+    background-color: rgba(232, 200, 122, 0.16);
 }
 
 /* ---- dialogs, entries, buttons ---- */
@@ -441,7 +445,7 @@ combobox,
 dropdown {
     background-color: #0b0b0d;
     color: #f2f2f5;
-    border: 1px solid #1e1e22;
+    border: 1px solid #626267;
     border-radius: 8px;
     box-shadow: none;
 }
@@ -455,7 +459,7 @@ button {
     background-image: none;
     background-color: #0b0b0d;
     color: #f2f2f5;
-    border: 1px solid #1e1e22;
+    border: 1px solid #626267;
     border-radius: 8px;
     box-shadow: none;
     text-shadow: none;
@@ -463,7 +467,7 @@ button {
 
 button:hover {
     background-color: #121216;
-    border-color: #33333b;
+    border-color: #66666f;
 }
 
 button:active,
@@ -520,11 +524,18 @@ button.suggested-action:hover {
     border-color: #f4d794;
 }
 
+/* The red lives in the frame, not in the label. Red text needed a wash behind
+   it to read as a button rather than as a bare red word, and every palette's
+   dnd is set for a status dot on a surface - on a 12% wash of itself the label
+   scored 2.7:1 to 3.3:1 depending on the palette, and no lift fixes that,
+   because the wash is made of the label. Body text on the raised fill is
+   7.5:1 at its worst across all eight palettes, and the red edge and the red
+   hover carry the meaning. */
 button.destructive-action {
     background-image: none;
-    background-color: rgba(248, 113, 113, 0.12);
+    background-color: #0b0b0d;
     border-color: rgba(248, 113, 113, 0.4);
-    color: #f87171;
+    color: #f2f2f5;
 }
 
 /* Nothing in the client was ever insensitive before the token dialog's empty
@@ -535,7 +546,7 @@ button.suggested-action:disabled,
 button.destructive-action:disabled {
     background-image: none;
     background-color: #0b0b0d;
-    border-color: #1e1e22;
+    border-color: #626267;
     color: #8a8a94;
     box-shadow: none;
     text-shadow: none;
@@ -544,7 +555,7 @@ button.destructive-action:disabled {
 entry:disabled,
 spinbutton:disabled {
     background-color: #050506;
-    border-color: #1e1e22;
+    border-color: #626267;
     color: #8a8a94;
 }
 
@@ -625,7 +636,7 @@ checkbutton:disabled label {
 }
 
 .drag-icon {
-    color: #f7e3b0;
+    color: #f8e4b1;
 }
 
 /* ---- scrollbars ---- */
@@ -636,7 +647,7 @@ scrollbar {
 }
 
 scrollbar slider {
-    background-color: #232329;
+    background-color: #5c5c63;
     border-radius: 8px;
     border: none;
     min-width: 6px;
@@ -644,7 +655,7 @@ scrollbar slider {
 }
 
 scrollbar slider:hover {
-    background-color: #33333b;
+    background-color: #66666f;
 }
 
 /* ---- misc ---- */
@@ -652,7 +663,7 @@ scrollbar slider:hover {
 tooltip {
     background-color: #121216;
     color: #f2f2f5;
-    border: 1px solid #1e1e22;
+    border: 1px solid #626267;
     border-radius: 6px;
 }
 
@@ -788,7 +799,7 @@ decoration {
 .channel-list row:selected {
     background-color: rgba(232, 200, 122, 0.14);
     background-image: none;
-    color: #f7e3b0;
+    color: #f8e4b1;
     box-shadow: none;
 }
 
@@ -1027,7 +1038,7 @@ paned > separator {
 }
 
 paned > separator:hover {
-    box-shadow: inset 1px 0 0 #1e1e22;
+    box-shadow: inset 1px 0 0 #626267;
 }
 
 /* ---- scrollbars: thin, rounded, quiet until hovered ---- */
@@ -1065,14 +1076,14 @@ scrollbar slider {
     min-width: 4px;
     min-height: 28px;
     margin: 3px;
-    background-color: #232329;
+    background-color: #5c5c63;
     transition-property: background-color;
     transition-duration: 100ms;
     transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 scrollbar slider:hover {
-    background-color: #33333b;
+    background-color: #66666f;
 }
 
 /* Stock scopes its sliders to the guild list and the composer:
@@ -1119,7 +1130,7 @@ tooltip {
 menu,
 popover {
     background-color: #050506;
-    border: 1px solid #1e1e22;
+    border: 1px solid #626267;
     border-radius: 10px;
     padding: 4px;
     box-shadow: 0 8px 24px 0 rgba(0, 0, 0, 0.45);
@@ -1158,12 +1169,12 @@ menuitem:hover {
    out, and all three drew in the same white as Set Token - a menu of five items
    where three of them did nothing. */
 menuitem:disabled {
-    color: #55555e;
+    color: #7d7d87;
 }
 
 menuitem:disabled:hover {
     background-color: transparent;
-    color: #55555e;
+    color: #7d7d87;
 }
 
 /* View > Channels and View > Members are GtkCheckMenuItems, both switched on,
@@ -1177,7 +1188,7 @@ menuitem radio {
     min-width: 15px;
     min-height: 15px;
     margin-right: 8px;
-    border: 1px solid #1e1e22;
+    border: 1px solid #626267;
     border-radius: 3px;
     background-color: transparent;
     color: #e8c87a;
@@ -1263,7 +1274,7 @@ popover > box {
    are visible at all. */
 switch {
     background-color: #0b0b0d;
-    border: 1px solid #1e1e22;
+    border: 1px solid #626267;
     border-radius: 12px;
     min-width: 40px;
     min-height: 22px;
@@ -1280,7 +1291,7 @@ switch:checked {
 }
 
 switch slider {
-    background-color: #55555e;
+    background-color: #7d7d87;
     border: none;
     border-radius: 9px;
     min-width: 18px;
@@ -1365,7 +1376,7 @@ scale trough {
     min-height: 6px;
     min-width: 6px;
     padding: 0;
-    border: 1px solid #1e1e22;
+    border: 1px solid #626267;
     border-radius: 4px;
     background-color: #0b0b0d;
     background-image: none;
@@ -1388,7 +1399,7 @@ scale slider {
     margin: -6px;
     border: 1px solid #f4d794;
     border-radius: 9px;
-    background-color: #f7e3b0;
+    background-color: #f8e4b1;
     background-image: none;
     box-shadow: none;
     transition-property: background-color, border-color;
@@ -1403,7 +1414,7 @@ scale slider:hover {
 
 scale slider:active {
     background-color: #e8c87a;
-    border-color: #f7e3b0;
+    border-color: #f8e4b1;
 }
 
 scale:disabled trough {
@@ -1412,12 +1423,12 @@ scale:disabled trough {
 }
 
 scale:disabled trough highlight {
-    background-color: #55555e;
+    background-color: #7d7d87;
 }
 
 scale:disabled slider {
-    background-color: #55555e;
-    border-color: #1e1e22;
+    background-color: #7d7d87;
+    border-color: #626267;
 }
 
 scale value {
@@ -1427,7 +1438,7 @@ scale value {
 }
 
 scale marks {
-    color: #55555e;
+    color: #7d7d87;
 }
 
 /* The bitrate handle is the one control that has to be found without being
@@ -1485,7 +1496,7 @@ scale marks {
 
 .stylebook-avatar {
     background-color: #0b0b0d;
-    border: 1px solid #1e1e22;
+    border: 1px solid #626267;
     border-radius: 19px;
     min-width: 36px;
     min-height: 36px;
@@ -1499,7 +1510,7 @@ scale marks {
 
 .stylebook-rail-disc {
     background-color: #0b0b0d;
-    border: 1px solid #1e1e22;
+    border: 1px solid #626267;
     border-radius: 16px;
     min-width: 46px;
     min-height: 46px;

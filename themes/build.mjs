@@ -79,11 +79,11 @@ const THEMES = {
     blurb: "dark graphite theme with a violet accent",
     roles: {
       bg: "#0e1014", panel: "#12151b", raised: "#171b23", hover: "#1d222c",
-      border: "#262c38", borderSoft: "#1e242e",
-      text: "#e7eaf0", body: "#d3d8e2", muted: "#8790a3", dim: "#5b6478",
-      accent: "#7c5cff", accentHover: "#8b6dff", accentSoft: "#a78bfa", onAccent: "#ffffff",
+      border: "#666d7b", borderSoft: "#1e242e",
+      text: "#e7eaf0", body: "#d3d8e2", muted: "#8b94a7", dim: "#7f899e",
+      accent: "#8e72ff", accentHover: "#987cff", accentSoft: "#a78bfa", onAccent: "#14121a",
       online: "#35d0ba", idle: "#f5a524", dnd: "#ff6161",
-      scroll: "#2b3341", scrollHover: "#3a4354",
+      scroll: "#5b6473", scrollHover: "#646e80",
     },
   },
   abyss: {
@@ -91,11 +91,11 @@ const THEMES = {
     blurb: "true-black theme for OLED panels",
     roles: {
       bg: "#000000", panel: "#06080b", raised: "#080b10", hover: "#0f141b",
-      border: "#1b212b", borderSoft: "#141a22",
-      text: "#dfe4ec", body: "#c3cad6", muted: "#7c8698", dim: "#4d5666",
+      border: "#5b636f", borderSoft: "#141a22",
+      text: "#dfe4ec", body: "#c3cad6", muted: "#808a9c", dim: "#768091",
       accent: "#35d0ba", accentHover: "#4ce4ce", accentSoft: "#6ff0dd", onAccent: "#04120f",
       online: "#35d0ba", idle: "#f5a524", dnd: "#ff5c5c",
-      scroll: "#1f2733", scrollHover: "#2b3543",
+      scroll: "#555e6c", scrollHover: "#5d6878",
     },
   },
   nord: {
@@ -103,11 +103,11 @@ const THEMES = {
     blurb: "arctic blue-grey theme with a frost accent",
     roles: {
       bg: "#2e3440", panel: "#3b4252", raised: "#434c5e", hover: "#4c566a",
-      border: "#4c566a", borderSoft: "#3b4252",
-      text: "#eceff4", body: "#d8dee9", muted: "#9aa7b8", dim: "#7b88a1",
-      accent: "#5e81ac", accentHover: "#81a1c1", accentSoft: "#88c0d0", onAccent: "#eceff4",
-      online: "#a3be8c", idle: "#ebcb8b", dnd: "#bf616a",
-      scroll: "#4c566a", scrollHover: "#5e6a80",
+      border: "#9ca7be", borderSoft: "#3b4252",
+      text: "#eceff4", body: "#dde3ef", muted: "#ccd9eb", dim: "#bfcde8",
+      accent: "#a8cefc", accentHover: "#b8dafc", accentSoft: "#b5eeff", onAccent: "#14121a",
+      online: "#a3be8c", idle: "#ebcb8b", dnd: "#f6929a",
+      scroll: "#848fa5", scrollHover: "#8d9ab1",
     },
   },
   mocha: {
@@ -115,11 +115,11 @@ const THEMES = {
     blurb: "Catppuccin Mocha with a mauve accent",
     roles: {
       bg: "#1e1e2e", panel: "#181825", raised: "#313244", hover: "#45475a",
-      border: "#45475a", borderSoft: "#313244",
-      text: "#cdd6f4", body: "#bac2de", muted: "#a6adc8", dim: "#7f849c",
-      accent: "#cba6f7", accentHover: "#d7b8ff", accentSoft: "#b4befe", onAccent: "#1e1e2e",
+      border: "#9295aa", borderSoft: "#313244",
+      text: "#d0d9f7", body: "#c5ceea", muted: "#bbc2de", dim: "#b1b7d0",
+      accent: "#cda8f9", accentHover: "#d7b8ff", accentSoft: "#c4cfff", onAccent: "#1e1e2e",
       online: "#a6e3a1", idle: "#f9e2af", dnd: "#f38ba8",
-      scroll: "#585b70", scrollHover: "#6c7086",
+      scroll: "#66697f", scrollHover: "#6f7389",
     },
   },
   gruvbox: {
@@ -127,11 +127,11 @@ const THEMES = {
     blurb: "warm retro theme with an amber accent",
     roles: {
       bg: "#282828", panel: "#1d2021", raised: "#32302f", hover: "#3c3836",
-      border: "#504945", borderSoft: "#32302f",
-      text: "#ebdbb2", body: "#d5c4a1", muted: "#a89984", dim: "#928374",
-      accent: "#d79921", accentHover: "#fabd2f", accentSoft: "#fabd2f", onAccent: "#1d2021",
-      online: "#b8bb26", idle: "#fabd2f", dnd: "#fb4934",
-      scroll: "#504945", scrollHover: "#665c54",
+      border: "#89827d", borderSoft: "#32302f",
+      text: "#ebdbb2", body: "#d5c4a1", muted: "#baab96", dim: "#afa090",
+      accent: "#d79921", accentHover: "#fabd2f", accentSoft: "#ffc840", onAccent: "#1d2021",
+      online: "#b8bb26", idle: "#fabd2f", dnd: "#ff503b",
+      scroll: "#78706c", scrollHover: "#847a72",
     },
   },
   onyx: {
@@ -139,11 +139,11 @@ const THEMES = {
     blurb: "true-black OLED with a champagne accent, the premium sheet",
     roles: {
       bg: "#000000", panel: "#050506", raised: "#0b0b0d", hover: "#121216",
-      border: "#1e1e22", borderSoft: "#141417",
-      text: "#f2f2f5", body: "#c9c9d1", muted: "#8a8a94", dim: "#55555e",
-      accent: "#e8c87a", accentHover: "#f4d794", accentSoft: "#f7e3b0", onAccent: "#14100a",
+      border: "#626267", borderSoft: "#141417",
+      text: "#f2f2f5", body: "#c9c9d1", muted: "#8a8a94", dim: "#7d7d87",
+      accent: "#e8c87a", accentHover: "#f4d794", accentSoft: "#f8e4b1", onAccent: "#14100a",
       online: "#4ade80", idle: "#fbbf24", dnd: "#f87171",
-      scroll: "#232329", scrollHover: "#33333b",
+      scroll: "#5c5c63", scrollHover: "#66666f",
     },
   },
   // Ink & Brass: warm graphite in tonal layers, one muted brass accent used
@@ -596,9 +596,13 @@ decoration {
 
 /* ---- mentions ---- */
 
+/* A mention is a highlight, not a fill: near-black on a 35% accent wash scored
+   1.6:1 to 2.0:1, which is text nobody can read. Same wash and same label as a
+   selected channel row, so the two highlights read as one family and pass as
+   one pair. */
 .classic-mention-overlay:selected {
-    color: ${p.onAccent};
-    background-color: ${tint(p.accent, "0.35")};
+    color: ${p.accentSoft};
+    background-color: ${tint(p.accent, "0.16")};
 }
 
 /* ---- dialogs, entries, buttons ---- */
@@ -725,11 +729,18 @@ button.suggested-action:hover {
     border-color: ${p.accentHover};
 }
 
+/* The red lives in the frame, not in the label. Red text needed a wash behind
+   it to read as a button rather than as a bare red word, and every palette's
+   dnd is set for a status dot on a surface - on a 12% wash of itself the label
+   scored 2.7:1 to 3.3:1 depending on the palette, and no lift fixes that,
+   because the wash is made of the label. Body text on the raised fill is
+   7.5:1 at its worst across all eight palettes, and the red edge and the red
+   hover carry the meaning. */
 button.destructive-action {
     background-image: none;
-    background-color: ${tint(p.dnd, "0.12")};
+    background-color: ${p.raised};
     border-color: ${tint(p.dnd, "0.4")};
-    color: ${p.dnd};
+    color: ${p.text};
 }
 
 /* Nothing in the client was ever insensitive before the token dialog's empty
@@ -1769,9 +1780,12 @@ scale marks {
 
 /* ----- write ----- */
 
+// LF, not CRLF. .gitattributes stores *.css as LF, so a CRLF generator makes
+// every regeneration dirty while the bytes on disk are identical to the commit -
+// and it made theme.test.mjs red on the first run in a clean checkout and green
+// on the second. GTK reads either; the repository reads one.
 for (const [name, theme] of Object.entries(THEMES)) {
-  const body = sheet(name, theme);
-  const text = body.replace(/\n/g, "\r\n");
+  const text = sheet(name, theme);
   writeFileSync(join(here, `${name}.css`), text, "utf8");
   console.log(`${name.padEnd(9)} ${Buffer.byteLength(text)} bytes  ${(text.match(/\{/g) || []).length} rules`);
 }

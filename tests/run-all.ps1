@@ -24,12 +24,35 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $root = Split-Path -Parent $here
 Push-Location $root
 
+# The suites that are scripts run in a fresh host, and the host is whichever one
+# this shell is. $PSHOME\powershell.exe is Windows PowerShell 5.1; under
+# PowerShell 7 that file does not exist, the launch fails, and $LASTEXITCODE is
+# never set - so the summary printed "all green" over five suites that never ran.
+$psHost = Join-Path $PSHOME "powershell.exe"
+if (-not (Test-Path $psHost)) {
+    $psHost = Join-Path $PSHOME "pwsh.exe"
+}
+if (-not (Test-Path $psHost)) {
+    Write-Host "no PowerShell host at $PSHOME - the script suites cannot run" -ForegroundColor Red
+    Pop-Location
+    exit 1
+}
+
 $results = New-Object System.Collections.Generic.List[object]
 
 function Invoke-Step([string]$name, [string]$exe, [string[]]$arguments) {
     Write-Host ""
     Write-Host "== $name" -ForegroundColor Cyan
 
+    if (-not (Test-Path $exe)) {
+        Write-Host "  $exe does not exist" -ForegroundColor Red
+        $results.Add([pscustomobject]@{ Name = $name; Exit = 127 })
+        return
+    }
+
+    # A launch failure leaves $LASTEXITCODE alone, so a stale 0 from the previous
+    # step would report green for a suite that did not execute.
+    $global:LASTEXITCODE = -1
     $output = & $exe @arguments 2>&1
     $code = $LASTEXITCODE
     $output | ForEach-Object { Write-Host "  $_" }
@@ -57,7 +80,7 @@ Invoke-Step "theme cascade"    $node @("themes/tests/cascade.test.mjs")
 # apply.ps1 is a script, so it runs in this PowerShell rather than a new one.
 $applyTest = Join-Path $here "..\themes\tests\apply.test.ps1"
 if (Test-Path $applyTest) {
-    Invoke-Step "theme installer" (Join-Path $PSHOME "powershell.exe") @(
+    Invoke-Step "theme installer" $psHost @(
         "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", (Resolve-Path $applyTest).Path
     )
 }
@@ -66,7 +89,7 @@ if (Test-Path $applyTest) {
 # and it is the only suite that needs git.
 $patchTest = Join-Path $here "patch.test.ps1"
 if (Test-Path $patchTest) {
-    Invoke-Step "patches" (Join-Path $PSHOME "powershell.exe") @(
+    Invoke-Step "patches" $psHost @(
         "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", (Resolve-Path $patchTest).Path
     )
 }
@@ -77,7 +100,7 @@ if (Test-Path $patchTest) {
 # needs for the patch suite.
 $closureTest = Join-Path $here "closure.test.ps1"
 if (Test-Path $closureTest) {
-    Invoke-Step "bundle closure" (Join-Path $PSHOME "powershell.exe") @(
+    Invoke-Step "bundle closure" $psHost @(
         "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", (Resolve-Path $closureTest).Path
     )
 }
@@ -87,7 +110,7 @@ if (Test-Path $closureTest) {
 # launcher with a probe standing in for the exe.
 $launcherTest = Join-Path $here "launcher.test.ps1"
 if (Test-Path $launcherTest) {
-    Invoke-Step "launcher" (Join-Path $PSHOME "powershell.exe") @(
+    Invoke-Step "launcher" $psHost @(
         "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", (Resolve-Path $launcherTest).Path
     )
 }
@@ -98,13 +121,13 @@ if (Test-Path $launcherTest) {
 # and whether they survive a Windows checkout.
 $buildflagsTest = Join-Path $here "buildflags.test.ps1"
 if (Test-Path $buildflagsTest) {
-    Invoke-Step "build scripts" (Join-Path $PSHOME "powershell.exe") @(
+    Invoke-Step "build scripts" $psHost @(
         "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", (Resolve-Path $buildflagsTest).Path
     )
 }
 
 if ($WithCompiler) {
-    Invoke-Step "recorder harness" (Join-Path $PSHOME "powershell.exe") @(
+    Invoke-Step "recorder harness" $psHost @(
         "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
         (Resolve-Path (Join-Path $here "recorder-harness\build.ps1")).Path
     )

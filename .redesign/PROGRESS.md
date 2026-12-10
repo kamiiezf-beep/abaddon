@@ -4,10 +4,11 @@ One line per step, then the evidence, then the review outcome.
 
 ## State
 
-Step 0.5 (thin slice) is pushed at `e7e2502` and under review by FreeBuff. Step 1
-is implemented on top of it: the shared-number block, the True Black palette and
-the window minimum. Step 1.5 (contrast debt across the six old palettes) is next
-and is the only thing standing between `REQ-TOKENS-1b` and green.
+Step 0.5 (thin slice) is pushed at `e7e2502` and reviewed by FreeBuff (Order 3:
+three requirements pass, `REQ-PAINT-1` fails, eight findings). Step 1 is pushed at
+`d398231`. Step 1.5 (contrast debt across the six old palettes) is green: all
+eight palettes pass the full table, `REQ-TOKENS-1b` passes, and all eight findings
+from Order 3 are fixed. Step 2 (motion plumbing) is next.
 
 ## Requirement counts
 
@@ -219,3 +220,181 @@ caught it the day it was written.
 rows went from a 7px radius to the 6px token, which is the brief's 4-6px range.
 Everything else in the sheets is byte-identical, which is what a pure extraction
 should look like.
+
+### 2026-12-10 - step 1.5: the old palettes had never passed their own gates
+
+Eighty-six failing pairs across six palettes, all pre-existing. The count was
+never the interesting number; the shape was. Three kinds of debt, and they wanted
+three different answers.
+
+**At source, 60 pairs: `border` and `scroll`.** Both were gated on all four
+surfaces including `hover`, and both were picked as hairlines back when nothing
+gated a hairline. Onyx's control edge was `#1e1e22` - 1.16:1 on its own fill,
+which is not an edge, it is a rumour. These were lifted, not re-gated. A gate
+that moves to meet the value is not a gate.
+
+**At source, 20 pairs: `dim`, `muted`, `accent`, `dnd`.** Tertiary text under
+4.5. The brief's own instruction for a failing tier is to lift it, and that is
+what happened: every one of these is a lightness move in OKLCH with hue and
+chroma preserved, so the palette is recognisably itself and only the tier moved.
+
+**A consequence, not a debt: `onAccent` on two palettes.** Lifting slate's accent
+to `#8e72ff` and nord's to `#a8cefc` put both in a mid-lightness band where
+nothing clears 4.5 from both sides - white is too light for the fill, and the
+near-black that fits `accent` stops fitting `accentHover` once hover lifts above
+it. Both palettes carry a near-black label now (`#14121a`). It looks different
+from the old white-on-violet, which is the truthful part: `#14121a` on `#8e72ff`
+is the only pairing that passes, and the label was always going to have to change
+once the accent became readable as text.
+
+Onyx and gruvbox `onAccent` did not move - they were already near-black, and
+near-black still passes now that their accents climbed.
+
+**The hierarchy trap.** Lifting each role to its own gate independently left
+slate's `dim` brighter than its `muted` and `accentSoft` below `accentHover`,
+which is two names for one tier. Ordering can only be restored by lifting the
+brighter side: lowering the dimmer one puts it back under the gate, and a palette
+that passes on paper and reads wrong on screen is worse than one that fails and
+is honest about it. `text > body > muted > dim` and `accent < accentHover <
+accentSoft` and `scroll < scrollHover` now hold by construction, 0.035 apart in
+OKLCH lightness.
+
+**Method.** A solver, not taste: `.redesign/tools/contrast.mjs` gates 42 pairs and
+a one-off script walked each failing role up in 0.005 lightness steps until it
+cleared its gate with a 0.03 margin. Proposals only - the values were applied by
+a second script that fails on any line it cannot find. Nothing was chosen by eye.
+The solver lives in the temp directory, not the repo, because it is a one-time
+debt payment and not a tool the pipeline needs again; when a palette is added
+later, `contrast.mjs` is the instrument that says whether it is done.
+
+### Evidence
+
+- Before, at `d398231`: `node .redesign/tools/contrast.mjs` -> `8 themes, 336
+  gated pairs, 86 failed`, exit 1. Per palette: slate 16, abyss 10, nord 26,
+  mocha 11, gruvbox 13, onyx 10, ink 0, ink_black 0.
+- After: `8 themes, 336 gated pairs, 0 failed`, exit 0.
+- Worst text pair per palette after the lift, which is the number that matters
+  more than a pass count: slate 4.53 (`dim` on `hover`), abyss 4.64, nord 4.53
+  (`accent` on `hover`), mocha 4.58, gruvbox 4.56, onyx 4.59, ink 5.55,
+  ink_black 6.25. Every palette clears 4.5 on its worst pair, which means no
+  palette is passing on rounding.
+- `themes/tests/theme.test.mjs` -> 192 checks, exit 0; regeneration leaves
+  `git status` clean.
+- `themes/tests/apply.test.ps1` -> 84 checks, exit 0.
+- `tests\run-all.ps1` -> fourteen suites green, exit 0.
+
+### What moved, per palette
+
+Only failing roles moved; every other value is byte-identical.
+
+| Palette | `border` | `scroll` | `dim` | `muted` | `accent` | other |
+| --- | --- | --- | --- | --- | --- | --- |
+| slate | `#262c38` -> `#666d7b` | `#2b3341` -> `#5b6473` | `#5b6478` -> `#7f899e` | `#8790a3` -> `#8b94a7` | `#7c5cff` -> `#8e72ff` | `accentHover`, `scrollHover`, `onAccent` |
+| abyss | `#1b212b` -> `#5b636f` | `#1f2733` -> `#555e6c` | `#4d5666` -> `#768091` | `#7c8698` -> `#808a9c` | unchanged | `scrollHover` |
+| nord | `#4c566a` -> `#9ca7be` | `#4c566a` -> `#848fa5` | `#7b88a1` -> `#bfcde8` | `#9aa7b8` -> `#ccd9eb` | `#5e81ac` -> `#a8cefc` | `body`, `dnd`, `accentSoft`, `scrollHover`, `onAccent` |
+| mocha | `#45475a` -> `#9295aa` | `#585b70` -> `#66697f` | `#7f849c` -> `#b1b7d0` | `#a6adc8` -> `#bbc2de` | `#cba6f7` -> `#cda8f9` | `text`, `body`, `accentSoft`, `scrollHover` |
+| gruvbox | `#504945` -> `#89827d` | `#504945` -> `#78706c` | `#928374` -> `#afa090` | `#a89984` -> `#baab96` | unchanged | `dnd`, `accentSoft`, `scrollHover` |
+| onyx | `#1e1e22` -> `#626267` | `#232329` -> `#5c5c63` | `#55555e` -> `#7d7d87` | unchanged | unchanged | `accentSoft`, `scrollHover` |
+
+Nord is the loudest because nord's surfaces are light: everything drawn on them
+had to come up to meet them, including `text`, which is now a step brighter than
+stock's `#eceff4`. A dark-theme palette placed on light surfaces is not a tint
+problem, and pretending otherwise would have meant re-gating to keep the look.
+
+`themes/README.md` now carries its palette tables generated from the map itself,
+including the two palettes that were missing from them, so a lifted role cannot
+leave the documentation behind again.
+
+### 2026-12-10 - FreeBuff's Order 3: three pass, one fails, eight findings
+
+Reviewed at `e7e2502`. Verdicts: `REQ-LAYER-1` pass, `REQ-LAYER-2` pass,
+`REQ-TOKENS-1a` pass, `REQ-PAINT-1` **fail**. Two blockers, three majors, three
+minors, and not one of them was a style opinion.
+
+**F-01 blocker, `REQ-PAINT-1`.** The claim was that no text is painted below its
+palette value. It was false, and the way it was false is the interesting part:
+`.classic-mention-overlay:selected` painted `onAccent` on a 35% accent wash. The
+table scores `onAccent` on `accent`, and neither of those is the colour on the
+screen - the screen shows the blend, and the blend was 1.62:1 on slate, 2.04:1 on
+onyx. A near-black label on a half-lit violet wash.
+
+The fix is in the instrument, not just the rule. `contrast.mjs` gained
+`push_washed`: it resolves a `tint()` to the colour it actually draws over a
+surface and scores that. Four composite pairs are gated now - selection on
+`panel`, selection on `hover`, reacted reactions, mentions - and the table is 46
+gated pairs per theme instead of 42.
+
+Two rules changed because of what the composites said. The mention overlay takes
+the same 16% wash and `accentSoft` label as the other accent highlights, which
+passes at 4.3:1 at its worst. The destructive button lost its red label: red text
+needed a wash to read as a button, and a wash made of the label can never pass
+against the label - 2.72:1 at its worst on nord, and no lift fixes it. Body text
+on the raised fill is 7.5:1 at worst across all eight palettes; the red edge and
+the red hover carry the meaning. That is a visible change to a real button and it
+is the honest one: a red label nobody can read is not a design, it is a bug with
+a colour.
+
+Nord's `accentSoft` went `#b3ecfd` -> `#b5eeff` - one 0.005 step - to clear the
+selection-on-hover composite at 4.54. That is the whole cost of gating the class.
+
+`themes/tests/tokens.test.mjs` fails if any rule paints a label on a `tint()`
+that no `push_washed` call names, so the next one of these is a red test rather
+than a review finding.
+
+**F-02 blocker, `REQ-TOKENS-2`.** `build.mjs` had one deliberate line converting
+the sheet to CRLF while `.gitattributes` stores `*.css` as LF. So regeneration
+was always dirty with identical content, and `theme.test.mjs` was red on the
+first run in a clean checkout and green on the second because the first run left
+the CRLF file behind. The line is gone; the generator writes LF, which is the
+only line ending the repository stores.
+
+**F-03 major, `REQ-LAYER-1`.** The byte-stability check compared two installs
+that both resolved stock from the backup, after eight installs of other themes
+had already run. The transition that historically broke - install 1 reading
+`res\css`, install 2 reading the backup install 1 wrote - was never compared.
+The test now deletes the backup in the sandbox, installs (stock from `res\css`),
+captures bytes, installs again (stock from the backup), and compares those two.
+
+**F-04 major, the gate itself.** `run-all.ps1` launched five suites through
+`$PSHOME\powershell.exe`. That file does not exist under PowerShell 7, the launch
+failed, `$LASTEXITCODE` was never set, and the summary printed green over five
+suites that never ran. The host is now resolved once (`powershell.exe`, else
+`pwsh.exe`, else exit 1), `$LASTEXITCODE` is set to -1 before each launch so a
+failure to start cannot inherit the previous suite's zero, and a missing
+executable is recorded as 127. A gate that reports green for work it did not do
+is the worst thing in a repository, and it was mine.
+
+**F-05 major.** The palette list in `packaging.test.mjs` was derived with
+`^  ([a-z0-9_]+): \{`, which silently drops a quoted key - proved against
+`"ink-black"`, the exact key step 1 had to rename. The scanner now accepts a bare
+or quoted key and a hyphen in the identifier.
+
+**F-06 minor.** `base.test.mjs` exempted `border-*`, `outline-*` and
+`background-*` from the colour-name scan, so `border-left: 1px solid white`
+passed while the same colour written as a hex failed. The exemption was about how
+a colour is spelled, not whether there is one. Every declaration's value is
+scanned now, with a short keyword exception list for `transparent`,
+`currentcolor`, `inherit`, `initial`, `unset` and `none`.
+
+**F-07 minor.** `themes/base/base.css` named `.redesign/checks/base-literals.mjs`,
+which has never existed. It names `themes/tests/base.test.mjs` now.
+
+**F-08 minor.** The state paragraph said the slice was green while two blockers
+were open. It says what is true.
+
+### Evidence
+
+- `node .redesign/tools/contrast.mjs` -> `8 themes, 368 gated pairs, 0 failed`,
+  exit 0. 46 pairs per theme, four of them composites.
+- `node themes/tests/tokens.test.mjs` -> 37 checks, exit 0, including the new
+  tinted-label coverage check.
+- `node themes/tests/base.test.mjs` -> 9 checks, exit 0.
+- `node themes/tests/theme.test.mjs` -> 219 checks, exit 0.
+- `node tests/packaging.test.mjs` -> 189 checks, exit 0.
+- `themes/tests/apply.test.ps1` -> 86 checks, exit 0, including the new
+  `install 1 from res\css and install 2 from the backup are byte-identical`.
+- `themes/ink.css` on disk is CR 0, LF 1560 after regeneration.
+- `tests\run-all.ps1` -> fourteen suites green, exit 0.
+
+Worst text-on-a-surface pair is still 4.53 (slate and nord), so the composite
+gates did not buy their margin by loosening anything.

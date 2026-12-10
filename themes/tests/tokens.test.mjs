@@ -167,6 +167,36 @@ for (const declaration of bare.matchAll(/([a-z-]+)\s*:\s*([^;{}]+);/g)) {
 }
 ok("no token value is typed literally", offenders.length === 0, offenders.slice(0, 12).join("\n       "));
 
+/* ----- text on a tinted fill is gated ----- */
+
+// A rule that paints a label on an rgba() wash is scoring a colour that neither
+// the label role nor the surface role is: it is the two blended. The contrast
+// table couldn't see those pairs, which is how a near-black label sat on a 35%
+// accent wash at 1.9:1 and passed. Every such rule has to name a pair in
+// .redesign/tools/contrast.mjs, and that file is read here rather than listed.
+const templateAt = source.indexOf("`/*");
+const template = templateAt < 0 ? "" : source.slice(templateAt, source.indexOf("\n`;", templateAt));
+
+const contrast = readFileSync(join(themeDir, "..", ".redesign", "tools", "contrast.mjs"), "utf8");
+const washed = new Set(
+  [...contrast.matchAll(/push_washed\("text", "[^"]*", "([A-Za-z]+)", "([A-Za-z]+)", ([0-9.]+),/g)].map(
+    (m) => `${m[1]} on ${m[2]}@${m[3]}`,
+  ),
+);
+
+const unpaired = [];
+for (const block of template.split("}")) {
+  const wash = block.match(/background-color:\s*\$\{tint\(p\.([A-Za-z]+), "([0-9.]+)"\)\}/);
+  if (!wash) continue;
+  const label = block.match(/^\s*color:\s*\$\{p\.([A-Za-z]+)\};/m);
+  if (!label) continue;
+  const key = `${label[1]} on ${wash[1]}@${wash[2]}`;
+  if (!washed.has(key)) unpaired.push(key);
+}
+ok("every label on a tinted fill is a gated composite pair", unpaired.length === 0, [...new Set(unpaired)].join(", "));
+
+note(`${washed.size} composite tints named in contrast.mjs`);
+
 /* ----- a duration always arrives with its curve ----- */
 
 // GTK falls back to `ease` when only the duration is given, which is a curve

@@ -20,7 +20,7 @@
 
 .app-popup {
     background-color: #12151b;
-    border: 1px solid #262c38;
+    border: 1px solid #666d7b;
 }
 
 /* Unscoped on purpose. Scoping these to .app-window left every dialog built
@@ -44,7 +44,7 @@ headerbar:backdrop,
 .titlebar:backdrop {
     background-color: #12151b;
     background-image: none;
-    color: #5b6478;
+    color: #7f899e;
 }
 
 /* The CSD shadow ring. GTK3 draws window borders through this node, and on a
@@ -67,7 +67,7 @@ decoration {
 .channel-list list,
 .channel-list listview {
     background-color: transparent;
-    color: #8790a3;
+    color: #8b94a7;
     border-radius: 6px;
 }
 
@@ -88,14 +88,14 @@ decoration {
    against hover, which is a plain raised grey. */
 .channel-list .view:selected,
 .channel-list row:selected {
-    background-color: rgba(124, 92, 255, 0.14);
+    background-color: rgba(142, 114, 255, 0.14);
     background-image: none;
     color: #a78bfa;
     box-shadow: none;
 }
 
 .channel-topic {
-    color: #5b6478;
+    color: #7f899e;
 }
 
 .channel-tab-switcher {
@@ -116,7 +116,7 @@ decoration {
 
 .classic-guild-list > row {
     background: none;
-    color: #8790a3;
+    color: #8b94a7;
 }
 
 /* The unread marker is a dot on the item's left edge, and stock draws it with
@@ -126,7 +126,7 @@ decoration {
    the 10px the item already pads its icon by is the room it lives in. */
 .classic-guild-list-guild.has-unread,
 .classic-guild-list-folder.has-unread stack {
-    background: radial-gradient(6px circle at 6px 50%, #7c5cff 55%, transparent 55%);
+    background: radial-gradient(6px circle at 6px 50%, #8e72ff 55%, transparent 55%);
 }
 
 /* ---- messages ---- */
@@ -157,11 +157,11 @@ decoration {
 }
 
 .message-container-timestamp {
-    color: #5b6478;
+    color: #7f899e;
 }
 
 .message-container-extra {
-    color: #8790a3;
+    color: #8b94a7;
     background-color: #1d222c;
     border-radius: 4px;
     padding: 0 4px 0 4px;
@@ -178,7 +178,7 @@ decoration {
    table cannot see, so the pair that measured 4.5 was drawn at roughly 2.2.
    "muted" is a real palette value, so the table and the screen agree. */
 .message-text.pending {
-    color: #8790a3;
+    color: #8b94a7;
 }
 
 .message-text.failed {
@@ -189,8 +189,8 @@ decoration {
    that passes on paper is drawn ten percent dimmer, and "muted" was never the
    role the brief chose for quoted text in the first place. */
 .message-reply {
-    border-left: 2px solid #7c5cff;
-    color: #8790a3;
+    border-left: 2px solid #8e72ff;
+    color: #8b94a7;
 }
 
 .editing {
@@ -202,7 +202,7 @@ decoration {
 }
 
 .typing-indicator {
-    color: #8790a3;
+    color: #8b94a7;
     font-size: 11px;
 }
 
@@ -210,13 +210,13 @@ decoration {
 
 .embed {
     background-color: #171b23;
-    border: 1px solid #262c38;
-    border-left: 3px solid #7c5cff;
+    border: 1px solid #666d7b;
+    border-left: 3px solid #8e72ff;
     border-radius: 8px;
 }
 
 .embed-author {
-    color: #8790a3;
+    color: #8b94a7;
 }
 
 .embed-title {
@@ -229,7 +229,7 @@ decoration {
 }
 
 .embed-footer {
-    color: #5b6478;
+    color: #7f899e;
 }
 
 .embed-field-title {
@@ -243,30 +243,30 @@ decoration {
 
 .message-attachment-box,
 .attachment-container {
-    border: 1px solid #262c38;
+    border: 1px solid #666d7b;
     border-radius: 6px;
     background-color: #171b23;
     color: #d3d8e2;
 }
 
 .attachment-item {
-    color: #8790a3;
+    color: #8b94a7;
 }
 
 .reaction-box {
-    border: 1px solid #262c38;
+    border: 1px solid #666d7b;
     background-color: #171b23;
-    color: #8790a3;
+    color: #8b94a7;
     border-radius: 8px;
 }
 
 .reaction-box:hover {
-    border-color: #3a4354;
+    border-color: #646e80;
 }
 
 .reaction-box.reacted {
-    border: 1px solid #7c5cff;
-    background-color: rgba(124, 92, 255, 0.16);
+    border: 1px solid #8e72ff;
+    background-color: rgba(142, 114, 255, 0.16);
     color: #a78bfa;
 }
 
@@ -290,12 +290,12 @@ decoration {
 }
 
 .message-input.replying {
-    border-top: 1px solid #7c5cff;
+    border-top: 1px solid #8e72ff;
 }
 
 .message-input-browse-icon,
 .with-browse-icon image {
-    color: #8790a3;
+    color: #8b94a7;
 }
 
 .message-input.bad-input {
@@ -304,7 +304,7 @@ decoration {
 
 .completer {
     background-color: #12151b;
-    border: 1px solid #262c38;
+    border: 1px solid #666d7b;
     border-radius: 8px;
 }
 
@@ -324,7 +324,7 @@ decoration {
 }
 
 .completer-entry-image {
-    color: #8790a3;
+    color: #8b94a7;
 }
 
 /* ---- profiles ---- */
@@ -343,7 +343,7 @@ decoration {
 .profile-notes-label,
 .profile-connections,
 .profile-info-created {
-    color: #8790a3;
+    color: #8b94a7;
 }
 
 .profile-notes-text {
@@ -351,7 +351,7 @@ decoration {
 }
 
 .profile-connection {
-    border: 1px solid #262c38;
+    border: 1px solid #666d7b;
     background-color: #171b23;
     border-radius: 8px;
 }
@@ -382,18 +382,22 @@ decoration {
 
 .mutual-friend-item-avatar,
 .mutual-guild-item-icon {
-    color: #8790a3;
+    color: #8b94a7;
 }
 
 .mutual-guild-item-nick {
-    color: #5b6478;
+    color: #7f899e;
 }
 
 /* ---- mentions ---- */
 
+/* A mention is a highlight, not a fill: near-black on a 35% accent wash scored
+   1.6:1 to 2.0:1, which is text nobody can read. Same wash and same label as a
+   selected channel row, so the two highlights read as one family and pass as
+   one pair. */
 .classic-mention-overlay:selected {
-    color: #ffffff;
-    background-color: rgba(124, 92, 255, 0.35);
+    color: #a78bfa;
+    background-color: rgba(142, 114, 255, 0.16);
 }
 
 /* ---- dialogs, entries, buttons ---- */
@@ -425,7 +429,7 @@ dialog,
 }
 
 .dialog-description {
-    color: #8790a3;
+    color: #8b94a7;
     font-size: 13px;
 }
 
@@ -441,13 +445,13 @@ combobox,
 dropdown {
     background-color: #171b23;
     color: #e7eaf0;
-    border: 1px solid #262c38;
+    border: 1px solid #666d7b;
     border-radius: 8px;
     box-shadow: none;
 }
 
 entry:focus {
-    border-color: #7c5cff;
+    border-color: #8e72ff;
     box-shadow: none;
 }
 
@@ -455,7 +459,7 @@ button {
     background-image: none;
     background-color: #171b23;
     color: #e7eaf0;
-    border: 1px solid #262c38;
+    border: 1px solid #666d7b;
     border-radius: 8px;
     box-shadow: none;
     text-shadow: none;
@@ -463,13 +467,13 @@ button {
 
 button:hover {
     background-color: #1d222c;
-    border-color: #3a4354;
+    border-color: #646e80;
 }
 
 button:active,
 button:checked {
     background-color: #1d222c;
-    border-color: #7c5cff;
+    border-color: #8e72ff;
 }
 
 /* A flat button is the toolbar shape: no fill and no edge at rest, so a row of
@@ -510,21 +514,28 @@ entry.flat:focus {
 
 button.suggested-action {
     background-image: none;
-    background-color: #7c5cff;
-    border-color: #7c5cff;
-    color: #ffffff;
+    background-color: #8e72ff;
+    border-color: #8e72ff;
+    color: #14121a;
 }
 
 button.suggested-action:hover {
-    background-color: #8b6dff;
-    border-color: #8b6dff;
+    background-color: #987cff;
+    border-color: #987cff;
 }
 
+/* The red lives in the frame, not in the label. Red text needed a wash behind
+   it to read as a button rather than as a bare red word, and every palette's
+   dnd is set for a status dot on a surface - on a 12% wash of itself the label
+   scored 2.7:1 to 3.3:1 depending on the palette, and no lift fixes that,
+   because the wash is made of the label. Body text on the raised fill is
+   7.5:1 at its worst across all eight palettes, and the red edge and the red
+   hover carry the meaning. */
 button.destructive-action {
     background-image: none;
-    background-color: rgba(255, 97, 97, 0.12);
+    background-color: #171b23;
     border-color: rgba(255, 97, 97, 0.4);
-    color: #ff6161;
+    color: #e7eaf0;
 }
 
 /* Nothing in the client was ever insensitive before the token dialog's empty
@@ -535,8 +546,8 @@ button.suggested-action:disabled,
 button.destructive-action:disabled {
     background-image: none;
     background-color: #171b23;
-    border-color: #262c38;
-    color: #8790a3;
+    border-color: #666d7b;
+    color: #8b94a7;
     box-shadow: none;
     text-shadow: none;
 }
@@ -544,12 +555,12 @@ button.destructive-action:disabled {
 entry:disabled,
 spinbutton:disabled {
     background-color: #12151b;
-    border-color: #262c38;
-    color: #8790a3;
+    border-color: #666d7b;
+    color: #8b94a7;
 }
 
 checkbutton:disabled label {
-    color: #8790a3;
+    color: #8b94a7;
 }
 
 .ratelimit-indicator {
@@ -586,7 +597,7 @@ checkbutton:disabled label {
 
 .chat-placeholder-hint {
     font-size: 13px;
-    color: #8790a3;
+    color: #8b94a7;
 }
 
 /* The one action in an empty window gets room around it rather than the 4px of
@@ -606,7 +617,7 @@ checkbutton:disabled label {
 
 .voice-info-status,
 .voice-info-location {
-    color: #8790a3;
+    color: #8b94a7;
 }
 
 .voice-info-disconnect-image {
@@ -614,14 +625,14 @@ checkbutton:disabled label {
 }
 
 .voice-state-server {
-    color: #8790a3;
+    color: #8b94a7;
 }
 
 /* ---- drag and drop ---- */
 
 .drag-hover-top,
 .drag-hover-bottom {
-    background-color: rgba(124, 92, 255, 0.18);
+    background-color: rgba(142, 114, 255, 0.18);
 }
 
 .drag-icon {
@@ -636,7 +647,7 @@ scrollbar {
 }
 
 scrollbar slider {
-    background-color: #2b3341;
+    background-color: #5b6473;
     border-radius: 8px;
     border: none;
     min-width: 6px;
@@ -644,7 +655,7 @@ scrollbar slider {
 }
 
 scrollbar slider:hover {
-    background-color: #3a4354;
+    background-color: #646e80;
 }
 
 /* ---- misc ---- */
@@ -652,7 +663,7 @@ scrollbar slider:hover {
 tooltip {
     background-color: #1d222c;
     color: #e7eaf0;
-    border: 1px solid #262c38;
+    border: 1px solid #666d7b;
     border-radius: 6px;
 }
 
@@ -662,8 +673,8 @@ separator {
 
 selection,
 *:selected {
-    background-color: #7c5cff;
-    color: #ffffff;
+    background-color: #8e72ff;
+    color: #14121a;
 }
 
 /* ---- premium layer: shape, motion, density ---- */
@@ -710,7 +721,7 @@ headerbar button.titlebutton {
     background-color: transparent;
     background-image: none;
     box-shadow: none;
-    color: #8790a3;
+    color: #8b94a7;
     transition-property: background-color, border-color, color;
     transition-duration: 100ms;
     transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
@@ -786,7 +797,7 @@ decoration {
 
 .channel-list .view:selected,
 .channel-list row:selected {
-    background-color: rgba(124, 92, 255, 0.14);
+    background-color: rgba(142, 114, 255, 0.14);
     background-image: none;
     color: #a78bfa;
     box-shadow: none;
@@ -868,7 +879,7 @@ decoration {
 }
 
 .reaction-box:hover {
-    border-color: #7c5cff;
+    border-color: #8e72ff;
     color: #e7eaf0;
 }
 
@@ -885,7 +896,7 @@ decoration {
 }
 
 .message-input textview:focus {
-    border: 1px solid rgba(124, 92, 255, 0.55);
+    border: 1px solid rgba(142, 114, 255, 0.55);
 }
 
 .message-input-browse-icon,
@@ -919,7 +930,7 @@ dropdown {
 }
 
 entry:focus {
-    box-shadow: 0 0 0 2px rgba(124, 92, 255, 0.22);
+    box-shadow: 0 0 0 2px rgba(142, 114, 255, 0.22);
 }
 
 /* ---- keyboard focus ----
@@ -940,7 +951,7 @@ entry:focus {
    of it doubles the border. */
 
 button:focus {
-    outline: 2px solid #7c5cff;
+    outline: 2px solid #8e72ff;
     outline-offset: -2px;
 }
 
@@ -948,22 +959,22 @@ button:focus {
    buttons need the ink colour their label already uses. */
 button.suggested-action:focus,
 button.destructive-action:focus {
-    outline-color: #ffffff;
+    outline-color: #14121a;
 }
 
 button:focus:hover {
-    outline-color: #8b6dff;
+    outline-color: #987cff;
 }
 
 button.suggested-action:focus:hover,
 button.destructive-action:focus:hover {
-    outline-color: #ffffff;
+    outline-color: #14121a;
 }
 
 checkbutton:focus check,
 radiobutton:focus radio {
-    border-color: #7c5cff;
-    box-shadow: 0 0 0 2px rgba(124, 92, 255, 0.45);
+    border-color: #8e72ff;
+    box-shadow: 0 0 0 2px rgba(142, 114, 255, 0.45);
 }
 
 .completer {
@@ -1027,7 +1038,7 @@ paned > separator {
 }
 
 paned > separator:hover {
-    box-shadow: inset 1px 0 0 #262c38;
+    box-shadow: inset 1px 0 0 #666d7b;
 }
 
 /* ---- scrollbars: thin, rounded, quiet until hovered ---- */
@@ -1065,14 +1076,14 @@ scrollbar slider {
     min-width: 4px;
     min-height: 28px;
     margin: 3px;
-    background-color: #2b3341;
+    background-color: #5b6473;
     transition-property: background-color;
     transition-duration: 100ms;
     transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 scrollbar slider:hover {
-    background-color: #3a4354;
+    background-color: #646e80;
 }
 
 /* Stock scopes its sliders to the guild list and the composer:
@@ -1119,7 +1130,7 @@ tooltip {
 menu,
 popover {
     background-color: #12151b;
-    border: 1px solid #262c38;
+    border: 1px solid #666d7b;
     border-radius: 10px;
     padding: 4px;
     box-shadow: 0 8px 24px 0 rgba(0, 0, 0, 0.45);
@@ -1158,12 +1169,12 @@ menuitem:hover {
    out, and all three drew in the same white as Set Token - a menu of five items
    where three of them did nothing. */
 menuitem:disabled {
-    color: #5b6478;
+    color: #7f899e;
 }
 
 menuitem:disabled:hover {
     background-color: transparent;
-    color: #5b6478;
+    color: #7f899e;
 }
 
 /* View > Channels and View > Members are GtkCheckMenuItems, both switched on,
@@ -1177,17 +1188,17 @@ menuitem radio {
     min-width: 15px;
     min-height: 15px;
     margin-right: 8px;
-    border: 1px solid #262c38;
+    border: 1px solid #666d7b;
     border-radius: 3px;
     background-color: transparent;
-    color: #7c5cff;
+    color: #8e72ff;
 }
 
 menuitem check:checked,
 menuitem radio:checked {
-    background-color: #7c5cff;
-    border-color: #7c5cff;
-    color: #ffffff;
+    background-color: #8e72ff;
+    border-color: #8e72ff;
+    color: #14121a;
     /* -gtk-icontheme, not builtin: the builtin value is legal and draws nothing
        here. The lookup resolves against the bundled Adwaita, which carries
        symbolic/actions/object-select-symbolic.svg. It only resolves when the
@@ -1263,7 +1274,7 @@ popover > box {
    are visible at all. */
 switch {
     background-color: #171b23;
-    border: 1px solid #262c38;
+    border: 1px solid #666d7b;
     border-radius: 12px;
     min-width: 40px;
     min-height: 22px;
@@ -1275,12 +1286,12 @@ switch {
 }
 
 switch:checked {
-    background-color: #7c5cff;
-    border-color: #7c5cff;
+    background-color: #8e72ff;
+    border-color: #8e72ff;
 }
 
 switch slider {
-    background-color: #5b6478;
+    background-color: #7f899e;
     border: none;
     border-radius: 9px;
     min-width: 18px;
@@ -1293,7 +1304,7 @@ switch slider {
 }
 
 switch:checked slider {
-    background-color: #ffffff;
+    background-color: #14121a;
 }
 
 checkbutton check,
@@ -1322,19 +1333,19 @@ radiobutton radio {
 
 checkbutton:hover check,
 radiobutton:hover radio {
-    border-color: #8790a3;
+    border-color: #8b94a7;
 }
 
 checkbutton check:checked {
-    background-color: #7c5cff;
-    border-color: #7c5cff;
-    color: #ffffff;
+    background-color: #8e72ff;
+    border-color: #8e72ff;
+    color: #14121a;
 }
 
 radiobutton radio:checked {
-    background-color: #7c5cff;
-    border-color: #7c5cff;
-    color: #ffffff;
+    background-color: #8e72ff;
+    border-color: #8e72ff;
+    color: #14121a;
 }
 
 checkbutton check:disabled,
@@ -1358,14 +1369,14 @@ radiobutton radio:disabled {
 scale {
     min-height: 24px;
     min-width: 90px;
-    color: #8790a3;
+    color: #8b94a7;
 }
 
 scale trough {
     min-height: 6px;
     min-width: 6px;
     padding: 0;
-    border: 1px solid #262c38;
+    border: 1px solid #666d7b;
     border-radius: 4px;
     background-color: #171b23;
     background-image: none;
@@ -1377,7 +1388,7 @@ scale trough {
    across the room rather than by comparing two greys. */
 scale trough highlight {
     border-radius: 4px;
-    background-color: #7c5cff;
+    background-color: #8e72ff;
     background-image: none;
     box-shadow: none;
 }
@@ -1386,7 +1397,7 @@ scale slider {
     min-width: 16px;
     min-height: 16px;
     margin: -6px;
-    border: 1px solid #8b6dff;
+    border: 1px solid #987cff;
     border-radius: 9px;
     background-color: #a78bfa;
     background-image: none;
@@ -1397,12 +1408,12 @@ scale slider {
 }
 
 scale slider:hover {
-    background-color: #8b6dff;
-    border-color: #7c5cff;
+    background-color: #987cff;
+    border-color: #8e72ff;
 }
 
 scale slider:active {
-    background-color: #7c5cff;
+    background-color: #8e72ff;
     border-color: #a78bfa;
 }
 
@@ -1412,12 +1423,12 @@ scale:disabled trough {
 }
 
 scale:disabled trough highlight {
-    background-color: #5b6478;
+    background-color: #7f899e;
 }
 
 scale:disabled slider {
-    background-color: #5b6478;
-    border-color: #262c38;
+    background-color: #7f899e;
+    border-color: #666d7b;
 }
 
 scale value {
@@ -1427,7 +1438,7 @@ scale value {
 }
 
 scale marks {
-    color: #5b6478;
+    color: #7f899e;
 }
 
 /* The bitrate handle is the one control that has to be found without being
@@ -1449,7 +1460,7 @@ scale marks {
 }
 
 .stylebook-section {
-    color: #8790a3;
+    color: #8b94a7;
     font-size: 11px;
     font-weight: 700;
 }
@@ -1473,33 +1484,33 @@ scale marks {
 
 .stylebook-muted {
     font-size: 13px;
-    color: #8790a3;
+    color: #8b94a7;
 }
 
 .stylebook-caption {
     font-size: 11px;
     font-weight: 600;
-    color: #8790a3;
+    color: #8b94a7;
     padding: 8px 4px 6px 4px;
 }
 
 .stylebook-avatar {
     background-color: #171b23;
-    border: 1px solid #262c38;
+    border: 1px solid #666d7b;
     border-radius: 19px;
     min-width: 36px;
     min-height: 36px;
 }
 
 .stylebook-avatar-initial {
-    color: #7c5cff;
+    color: #8e72ff;
     font-size: 15px;
     font-weight: 700;
 }
 
 .stylebook-rail-disc {
     background-color: #171b23;
-    border: 1px solid #262c38;
+    border: 1px solid #666d7b;
     border-radius: 16px;
     min-width: 46px;
     min-height: 46px;
@@ -1525,7 +1536,7 @@ scale marks {
    honoured, and lands the glyph at 76..107, dead centre under the tiles. */
 .classic-guild-list-dm {
     margin: 3px 0 3px 0;
-    color: #8790a3;
+    color: #8b94a7;
     border-radius: 16px;
     transition-property: background-color, color;
     transition-duration: 160ms;

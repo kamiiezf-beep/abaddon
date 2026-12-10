@@ -391,9 +391,13 @@ decoration {
 
 /* ---- mentions ---- */
 
+/* A mention is a highlight, not a fill: near-black on a 35% accent wash scored
+   1.6:1 to 2.0:1, which is text nobody can read. Same wash and same label as a
+   selected channel row, so the two highlights read as one family and pass as
+   one pair. */
 .classic-mention-overlay:selected {
-    color: #14100a;
-    background-color: rgba(201, 164, 92, 0.35);
+    color: #e2c98d;
+    background-color: rgba(201, 164, 92, 0.16);
 }
 
 /* ---- dialogs, entries, buttons ---- */
@@ -520,11 +524,18 @@ button.suggested-action:hover {
     border-color: #d8b672;
 }
 
+/* The red lives in the frame, not in the label. Red text needed a wash behind
+   it to read as a button rather than as a bare red word, and every palette's
+   dnd is set for a status dot on a surface - on a 12% wash of itself the label
+   scored 2.7:1 to 3.3:1 depending on the palette, and no lift fixes that,
+   because the wash is made of the label. Body text on the raised fill is
+   7.5:1 at its worst across all eight palettes, and the red edge and the red
+   hover carry the meaning. */
 button.destructive-action {
     background-image: none;
-    background-color: rgba(229, 103, 91, 0.12);
+    background-color: #0b0a09;
     border-color: rgba(229, 103, 91, 0.4);
-    color: #e5675b;
+    color: #f4efe6;
 }
 
 /* Nothing in the client was ever insensitive before the token dialog's empty

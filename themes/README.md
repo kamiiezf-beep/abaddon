@@ -12,15 +12,15 @@ the palette.
 | `ink.css` | Warm graphite `#0E0D0C` with a muted brass `#C9A45C` accent — Ink & Brass |
 | `ink_black.css` | The same roles on true black `#000000` — Ink & Brass, True Black |
 | `onyx.css` | True black `#000000` with a champagne `#E8C87A` accent — the premium sheet |
-| `slate.css` | Dark graphite surfaces, violet `#7C5CFF` accent |
+| `slate.css` | Dark graphite surfaces, violet `#8E72FF` accent |
 | `abyss.css` | True black `#000000` for OLED, teal `#35D0BA` accent |
-| `nord.css` | Arctic blue-grey `#2E3440`, frost-blue `#5E81AC` accent |
-| `mocha.css` | Catppuccin Mocha `#1E1E2E`, mauve `#CBA6F7` accent |
+| `nord.css` | Arctic blue-grey `#2E3440`, frost-blue `#A8CEFC` accent |
+| `mocha.css` | Catppuccin Mocha `#1E1E2E`, mauve `#CDA8F9` accent |
 | `gruvbox.css` | Warm retro `#282828`, amber `#D79921` accent |
 
 Every palette styles the same 219 rules, so switching between them changes the
 palette and nothing else. Ink & Brass is the first palette measured against
-WCAG at every text and UI boundary; it passes all 42 gated pairs.
+WCAG at every text and UI boundary; it passes all 46 gated pairs, four of them text drawn on a tinted fill.
 
 ---
 
@@ -271,26 +271,7 @@ work.
 
 ## Palettes
 
-### Onyx
-
-| Role | Hex |
-| --- | --- |
-| Window | `#000000` |
-| Panel / sidebar | `#050506` |
-| Raised (embeds, buttons) | `#0B0B0D` |
-| Hover | `#121216` |
-| Border | `#1E1E22` |
-| Text | `#F2F2F5` |
-| Body text | `#C9C9D1` |
-| Muted text | `#8A8A94` |
-| Accent | `#E8C87A` |
-| Accent, hover | `#F4D794` |
-| Accent text on accent | `#14100A` |
-| Online | `#4ADE80` |
-| Idle | `#FBBF24` |
-| DND / error | `#F87171` |
-
-### Slate
+### Slate — `slate.css`
 
 | Role | Hex |
 | --- | --- |
@@ -298,78 +279,157 @@ work.
 | Panel / sidebar | `#12151B` |
 | Raised (embeds, buttons) | `#171B23` |
 | Hover | `#1D222C` |
-| Border | `#262C38` |
+| Border | `#666D7B` |
 | Text | `#E7EAF0` |
-| Muted text | `#8790A3` |
-| Accent | `#7C5CFF` |
+| Body text | `#D3D8E2` |
+| Muted text | `#8B94A7` |
+| Tertiary text | `#7F899E` |
+| Accent | `#8E72FF` |
+| Accent, hover | `#987CFF` |
+| Accent text on accent | `#14121A` |
 | Online | `#35D0BA` |
 | Idle | `#F5A524` |
 | DND / error | `#FF6161` |
 
-### Abyss
+### Abyss — `abyss.css`
 
 | Role | Hex |
 | --- | --- |
 | Window | `#000000` |
 | Panel / sidebar | `#06080B` |
-| Raised | `#080B10` |
+| Raised (embeds, buttons) | `#080B10` |
 | Hover | `#0F141B` |
-| Border | `#1B212B` |
+| Border | `#5B636F` |
 | Text | `#DFE4EC` |
-| Muted text | `#7C8698` |
+| Body text | `#C3CAD6` |
+| Muted text | `#808A9C` |
+| Tertiary text | `#768091` |
 | Accent | `#35D0BA` |
+| Accent, hover | `#4CE4CE` |
 | Accent text on accent | `#04120F` |
 | Online | `#35D0BA` |
 | Idle | `#F5A524` |
 | DND / error | `#FF5C5C` |
 
-### Nord
+### Nord — `nord.css`
 
 | Role | Hex |
 | --- | --- |
 | Window | `#2E3440` |
 | Panel / sidebar | `#3B4252` |
-| Raised | `#434C5E` |
+| Raised (embeds, buttons) | `#434C5E` |
 | Hover | `#4C566A` |
-| Border | `#4C566A` |
+| Border | `#9CA7BE` |
 | Text | `#ECEFF4` |
-| Muted text | `#9AA7B8` |
-| Accent | `#5E81AC` |
+| Body text | `#DDE3EF` |
+| Muted text | `#CCD9EB` |
+| Tertiary text | `#BFCDE8` |
+| Accent | `#A8CEFC` |
+| Accent, hover | `#B8DAFC` |
+| Accent text on accent | `#14121A` |
 | Online | `#A3BE8C` |
 | Idle | `#EBCB8B` |
-| DND / error | `#BF616A` |
+| DND / error | `#F6929A` |
 
-### Mocha
+### Mocha — `mocha.css`
 
 | Role | Hex |
 | --- | --- |
 | Window | `#1E1E2E` |
 | Panel / sidebar | `#181825` |
-| Raised | `#313244` |
+| Raised (embeds, buttons) | `#313244` |
 | Hover | `#45475A` |
-| Border | `#45475A` |
-| Text | `#CDD6F4` |
-| Muted text | `#A6ADC8` |
-| Accent | `#CBA6F7` |
+| Border | `#9295AA` |
+| Text | `#D0D9F7` |
+| Body text | `#C5CEEA` |
+| Muted text | `#BBC2DE` |
+| Tertiary text | `#B1B7D0` |
+| Accent | `#CDA8F9` |
+| Accent, hover | `#D7B8FF` |
+| Accent text on accent | `#1E1E2E` |
 | Online | `#A6E3A1` |
 | Idle | `#F9E2AF` |
 | DND / error | `#F38BA8` |
 
-### Gruvbox
+### Gruvbox — `gruvbox.css`
 
 | Role | Hex |
 | --- | --- |
 | Window | `#282828` |
 | Panel / sidebar | `#1D2021` |
-| Raised | `#32302F` |
+| Raised (embeds, buttons) | `#32302F` |
 | Hover | `#3C3836` |
-| Border | `#504945` |
+| Border | `#89827D` |
 | Text | `#EBDBB2` |
-| Muted text | `#A89984` |
+| Body text | `#D5C4A1` |
+| Muted text | `#BAAB96` |
+| Tertiary text | `#AFA090` |
 | Accent | `#D79921` |
+| Accent, hover | `#FABD2F` |
+| Accent text on accent | `#1D2021` |
 | Online | `#B8BB26` |
 | Idle | `#FABD2F` |
-| DND / error | `#FB4934` |
+| DND / error | `#FF503B` |
+
+### Onyx — `onyx.css`
+
+| Role | Hex |
+| --- | --- |
+| Window | `#000000` |
+| Panel / sidebar | `#050506` |
+| Raised (embeds, buttons) | `#0B0B0D` |
+| Hover | `#121216` |
+| Border | `#626267` |
+| Text | `#F2F2F5` |
+| Body text | `#C9C9D1` |
+| Muted text | `#8A8A94` |
+| Tertiary text | `#7D7D87` |
+| Accent | `#E8C87A` |
+| Accent, hover | `#F4D794` |
+| Accent text on accent | `#14100A` |
+| Online | `#4ADE80` |
+| Idle | `#FBBF24` |
+| DND / error | `#F87171` |
+
+### Ink & Brass — `ink.css`
+
+| Role | Hex |
+| --- | --- |
+| Window | `#0E0D0C` |
+| Panel / sidebar | `#131211` |
+| Raised (embeds, buttons) | `#171615` |
+| Hover | `#1F1D1B` |
+| Border | `#7A7062` |
+| Text | `#ECE7DF` |
+| Body text | `#D8D2C8` |
+| Muted text | `#B3ACA1` |
+| Tertiary text | `#9C9386` |
+| Accent | `#C9A45C` |
+| Accent, hover | `#D8B672` |
+| Accent text on accent | `#14100A` |
+| Online | `#6FB58A` |
+| Idle | `#D9A441` |
+| DND / error | `#E5675B` |
+
+### True Black — `ink_black.css`
+
+| Role | Hex |
+| --- | --- |
+| Window | `#000000` |
+| Panel / sidebar | `#050504` |
+| Raised (embeds, buttons) | `#0B0A09` |
+| Hover | `#131210` |
+| Border | `#7A7062` |
+| Text | `#F4EFE6` |
+| Body text | `#DDD7CC` |
+| Muted text | `#B6AFA3` |
+| Tertiary text | `#9C9488` |
+| Accent | `#C9A45C` |
+| Accent, hover | `#D8B672` |
+| Accent text on accent | `#14100A` |
+| Online | `#6FB58A` |
+| Idle | `#D9A441` |
+| DND / error | `#E5675B` |
 
 ## Selectors covered
 

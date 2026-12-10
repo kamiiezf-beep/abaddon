@@ -13,7 +13,8 @@
  * True Black and every palette that comes after them, and a brass hex typed in
  * here looks correct until the second palette is applied.
  *
- * Checked by .redesign/checks/base-literals.mjs.
+ * Checked by themes/tests/base.test.mjs, which fails on a hex, an rgb(), an
+ * hsl(), or a CSS colour name outside a comment.
  *
  * Values live here once. When a component needs the same number, it reads the
  * one this layer set rather than retyping it - GTK3 has no var(), so a repeated
