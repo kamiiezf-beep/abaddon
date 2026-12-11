@@ -558,3 +558,53 @@ failed a suite that did its job; the pattern is `res[\\/]css`.
 - Whether GTK3 paints a `box-shadow` annulus outside the widget allocation. Both
   rings are solid accent either way; this is a screenshot, not a tree.
 - Off on screen, and the 60-second idle CPU number. Both need the live client.
+
+### 2026-12-10 - Order 6 findings closed
+
+Fixed at `ce47e0a`. FreeBuff's review at `007e8c5` on `review/step-3`:
+`REQ-A11Y-1` pass, `REQ-PAINT-1` pass but its guard has a hole, `REQ-SET-1`
+unverified (his runner has no exe), `REQ-TOKENS-1a` and `-1b` pass.
+
+**The guard was still a parser, and that was the finding.** Two instruments in a
+row read a program as if it were text. The template-literal walker could not see
+a rule assembled through a JavaScript variable, could not pair a label with a
+wash on an ancestor selector, did not read `border-left-color`, and one backtick
+in a JavaScript comment unbalanced the entire walk.
+
+The guard now reads the eight generated sheets. They are committed, they are what
+installs, and a colour in them is a hex or an rgba with a known alpha - nothing
+to interpolate, nothing to concatenate, nothing to unbalance. Roles are parsed
+out of `THEMES` so a literal names itself; the arithmetic mirrors
+`contrast.mjs` exactly; the table stays the authority on what a pair is measured
+against. Each relation is measured, not merely looked up: 176 label-on-wash
+relations across 8 sheets.
+
+**Four attacks, planted and regenerated, all answered:**
+
+| plant | result |
+|---|---|
+| onAccent over a 90% accent wash on an ancestor selector | FAIL, `ink.css: .plant-parent label -> onAccent on accent@0.9` |
+| the same wash arriving through a JavaScript variable | FAIL, `ink.css: .plant-concat -> onAccent on accent@0.85` |
+| a 30% tint in `border-left-color` on a `:focus` rule | FAIL on all 8 sheets, the property named |
+| a backtick in a JavaScript comment outside every template | green, 49 checks, sheets byte-identical |
+
+A fifth check came with it: every label must be a palette role. `inherit`,
+`initial`, `unset`, `transparent` and `currentColor` are keywords, not literals.
+
+**`run-all.ps1` was reading half its own tally.** A suite printing
+`checks: 5   failures: 3` and exiting 0 reported green. The tally is the suite's
+own verdict and outranks its exit status now. Proved by replacing
+`tests/launcher.test.ps1` with a script that prints exactly that, then restoring
+it byte for byte.
+
+### Evidence
+
+- `themes/tests/tokens.test.mjs` -> 49 checks, 0 failures, 176 relations.
+- `tests/run-all.ps1` -> 14 green; a suite that lies about itself is RED 1.
+- `node .redesign/tools/contrast.mjs` -> 8 themes, 416 pairs, 0 failed.
+- Regeneration byte-identical.
+
+### Still unverified
+
+- Whether GTK3 paints a `box-shadow` annulus outside the widget allocation.
+- Off on screen, and the 60-second idle CPU number. Both need the live client.
