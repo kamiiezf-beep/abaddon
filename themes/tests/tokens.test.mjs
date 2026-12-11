@@ -189,147 +189,224 @@ ok("no colour literal outside the palette map", stray.length === 0, stray.slice(
 
 note(`${stray.length} stray literals, ${(uncommented.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).length} hex left outside the palettes`);
 
-/* ----- text on a tinted fill is gated ----- */
+/* ----- the sheet that ships is the sheet that gets read ----- */
 
-// A rule that paints a label on an rgba() wash is scoring a colour that neither
-// the label role nor the surface role is: it is the two blended. The contrast
-// table couldn't see those pairs, which is how a near-black label sat on a 35%
-// accent wash at 1.9:1 and passed. Every such rule has to name a pair in
-// .redesign/tools/contrast.mjs, and that file is read here rather than listed.
+// Two instruments, both wrong, both for the same reason: they read a program as
+// if it were text. Step 1.5 split the generator on "}" and read nothing at all.
+// Order 5 replaced it with a template-literal walker and a brace counter, and
+// Order 6 broke that too - a rule whose declaration is assembled inside ${...}
+// never appears as a rule, a label whose wash sits on a descendant selector is
+// never paired with it, `border-left-color` was outside the ring regex, and one
+// backtick in a JavaScript comment unbalanced the whole walk.
 //
-// The scan used to split the generator on "}" and call each piece a rule. That
-// is not a rule boundary in this file: every declaration whose value interpolates
-// a role ends in "${...}", and the closing brace of the interpolation is the
-// first "}" the split found. The walk therefore cut each declaration in half -
-// 101 label lines in the source, 0 matches, and both this check and the focus
-// check below stayed green for the whole of step 1.5. Order 5 proved it by
-// planting a 90% wash: 39 checks, 0 failures.
+// None of those are properties of the sheet. They are properties of trying to
+// parse a generator. So the guard reads the eight generated .css files instead:
+// they are committed, they are what installs, a colour in them is a hex or an
+// rgba with a known alpha, and there is no interpolation left to lose. The
+// contrast table stays the authority on what a pair is measured against; the
+// sheet is the authority on what exists.
 //
-// So the CSS is read properly: template literals only (the JavaScript around
-// them is not CSS), ${...} consumed as one opaque token by brace depth, and only
-// the braces left over delimit rules. Comments are stripped before that, because
-// a rule's comment is not its selector.
-function cssBodies(text) {
-  const bodies = [];
-  let buffer = "";
-  let inTemplate = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (!inTemplate) {
-      if (c === "`") inTemplate = true;
-      continue;
-    }
-    if (c === "\\") {
-      buffer += c + (text[i + 1] ?? "");
-      i++;
-      continue;
-    }
-    if (c === "`") {
-      inTemplate = false;
-      bodies.push(buffer);
-      buffer = "";
-      continue;
-    }
-    if (c === "$" && text[i + 1] === "{") {
-      let depth = 0;
-      let j = i + 1;
-      for (; j < text.length; j++) {
-        if (text[j] === "{") depth++;
-        else if (text[j] === "}" && --depth === 0) break;
-      }
-      buffer += text.slice(i, j + 1);
-      i = j;
-      continue;
-    }
-    buffer += c;
-  }
-  return bodies;
+// What this cannot see, said plainly: a wash with no colour in its own subtree
+// (the 2.5% message-hover tint inherits body text from the window) is not paired
+// by any rule, and is held by contrast.mjs alone.
+const contrast = readFileSync(join(themeDir, "..", ".redesign", "tools", "contrast.mjs"), "utf8");
+
+const gates = new Map([...contrast.matchAll(/const (gate_[a-z]+) = ([0-9.]+);/g)].map((m) => [m[1], Number(m[2])]));
+const pairs = new Map();
+for (const m of contrast.matchAll(
+  /push_washed\("text", "([^"]*)", "([A-Za-z]+)", "([A-Za-z]+)", ([0-9.]+), "([A-Za-z]+)", ([\w.]+),/g,
+)) {
+  pairs.set(`${m[2]} on ${m[3]}@${Number(m[4])}`, {
+    blurb: m[1],
+    surface: m[5],
+    need: gates.get(m[6]) ?? Number(m[6]),
+  });
 }
 
-function cssRules(text) {
+/* ----- palette roles, so a literal can be named ----- */
+
+const themeMapStart = source.indexOf("const THEMES = {");
+const themeMapEnd = source.indexOf("\n};", themeMapStart);
+const palettes = new Map();
+for (const line of source.slice(themeMapStart, themeMapEnd).split("\n")) {
+  const opened = line.match(/^ {2}([A-Za-z_]\w*): \{/);
+  if (opened) {
+    palettes.set(opened[1], new Map());
+    continue;
+  }
+  const current = [...palettes.values()].at(-1);
+  if (!current) continue;
+  for (const role of line.matchAll(/([A-Za-z_]\w*): "(#[0-9a-fA-F]{3,6})"/g)) current.set(role[1], role[2]);
+}
+ok("every palette is read out of the generator", palettes.size === 8, [...palettes.keys()].join(", "));
+
+/* ----- colour arithmetic, the same arithmetic the table does ----- */
+
+const hexToRgb = (hex) => {
+  const digits = hex.slice(1);
+  const wide = digits.length === 3 ? digits.replace(/./g, (d) => d + d) : digits;
+  return [0, 2, 4].map((i) => parseInt(wide.slice(i, i + 2), 16));
+};
+const linear = (value) => {
+  const s = value / 255;
+  return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+};
+const luminance = ([r, g, b]) => 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+const contrastRatio = (a, b) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+const blend = (fg, alpha, bg) => fg.map((c, i) => Math.round(c * alpha + bg[i] * (1 - alpha)));
+const hexOf = ([r, g, b]) => `#${[r, g, b].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+
+/* ----- the sheets, read as sheets ----- */
+
+function sheetRules(text) {
   const rules = [];
-  for (const raw of cssBodies(text)) {
-    const body = raw.replace(/\/\*[\s\S]*?\*\//g, "");
-    let selector = "";
-    let chunk = "";
-    let depth = 0;
-    for (const c of body) {
-      if (depth === 0) {
-        if (c === "{") {
-          depth = 1;
-          chunk = "";
-        } else {
-          selector += c;
-        }
-        continue;
-      }
-      if (c === "{") {
-        depth++;
-        chunk += c;
-        continue;
-      }
-      if (c === "}") {
-        depth--;
-        if (depth > 0) chunk += c;
-        else {
-          const lines = selector.split("\n").map((s) => s.trim()).filter(Boolean);
-          rules.push({ selector: lines.slice(-1)[0] ?? "", body: chunk });
-          selector = "";
-          chunk = "";
-        }
-        continue;
-      }
-      chunk += c;
-    }
+  for (const m of text.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selector = m[1].trim().replace(/\s+/g, " ");
+    if (selector.startsWith("@")) continue;
+    const declarations = m[2]
+      .split(";")
+      .map((d) => d.trim())
+      .filter(Boolean)
+      .map((d) => {
+        const at = d.indexOf(":");
+        return at < 0 ? null : { property: d.slice(0, at).trim(), value: d.slice(at + 1).trim() };
+      })
+      .filter(Boolean);
+    rules.push({ selector, declarations });
   }
   return rules;
 }
 
-const contrast = readFileSync(join(themeDir, "..", ".redesign", "tools", "contrast.mjs"), "utf8");
-const washed = new Set(
-  [...contrast.matchAll(/push_washed\("text", "[^"]*", "([A-Za-z]+)", "([A-Za-z]+)", ([0-9.]+),/g)].map(
-    (m) => `${m[1]} on ${m[2]}@${m[3]}`,
-  ),
-);
+// The selector a reader would call this one if the state were not in it:
+// `button.destructive-action:hover` and `button.destructive-action` are the same
+// box in two states, and a wash painted in one is behind the text in the other.
+const chainOf = (selector) =>
+  selector
+    .replace(/::?[a-zA-Z-]+(\([^)]*\))?/g, "")
+    .replace(/\*/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 
-const rules = cssRules(source);
-ok("the scanner finds the sheet's rules", rules.length > 100, `${rules.length} rules parsed`);
+const rgbaIn = (value) => [...value.matchAll(/rgba\(\s*(\d+),\s*(\d+),\s*(\d+),\s*([0-9.]+)\s*\)/g)];
+const backgroundsOf = (rule) =>
+  rule.declarations
+    .filter((d) => /^background(-color|-image)?$/.test(d.property))
+    .flatMap((d) => rgbaIn(d.value).map((m) => ({ alpha: Number(m[4]), rgb: [+m[1], +m[2], +m[3]] })))
+    .filter((tint) => tint.alpha < 1);
 
+const sheets = ["ink", "slate", "nord", "abyss", "gruvbox", "mocha", "onyx", "ink_black"];
 const unpaired = [];
-for (const rule of rules) {
-  const label = rule.body.match(/(?:^|;)\s*color:\s*\$\{p\.([A-Za-z]+)\};/);
-  if (!label) continue;
-  const backgrounds =
-    rule.body.match(/background(?:-color|-image)?:\s*[^;]*?tint\(p\.([A-Za-z]+), "([0-9.]+)"\)[^;]*;/g) ?? [];
-  for (const declaration of backgrounds) {
-    for (const [, role, alpha] of declaration.matchAll(/tint\(p\.([A-Za-z]+), "([0-9.]+)"\)/g)) {
-      const key = `${label[1]} on ${role}@${alpha}`;
-      if (!washed.has(key)) unpaired.push(`${rule.selector} -> ${key}`);
+const strayLabels = [];
+const washedRings = [];
+let relations = 0;
+
+for (const name of sheets) {
+  const palette = palettes.get(name);
+  if (!palette) {
+    unpaired.push(`${name}.css has no palette in the generator`);
+    continue;
+  }
+  const roleOf = new Map();
+  for (const [role, hex] of palette) {
+    const key = hex.toLowerCase();
+    roleOf.set(key, [...(roleOf.get(key) ?? []), role]);
+  }
+  const rules = sheetRules(readFileSync(join(themeDir, `${name}.css`), "utf8"));
+  ok(`${name}.css parses into more than a hundred rules`, rules.length > 100, `${rules.length} rules`);
+
+  const tinted = [];
+  for (const rule of rules) {
+    for (const tint of backgroundsOf(rule)) {
+      // Two roles can hold the same hex - abyss's accent and online are both
+      // #35d0ba - so a colour resolves to a set of names, not one name, and a
+      // wash is gated if any of those names has a pair.
+      const sourceRoles = roleOf.get(hexOf(tint.rgb));
+      if (!sourceRoles) {
+        unpaired.push(`${name}.css: ${rule.selector} paints a wash of ${hexOf(tint.rgb)}, which is no role`);
+        continue;
+      }
+      tinted.push({
+        selector: rule.selector,
+        chain: chainOf(rule.selector),
+        roles: sourceRoles,
+        alpha: tint.alpha,
+        rgb: tint.rgb,
+      });
+    }
+  }
+
+  for (const rule of rules) {
+    const chain = chainOf(rule.selector);
+
+    // Every label is a palette role. A label that is a literal is a colour with
+    // no pair behind it and no name to print when it fails. The four keywords
+    // that mean "not a colour here" are not literals: they take the colour from
+    // whatever the widget sits in, and the rule that names it is the one that
+    // gets measured.
+    const notAColour = new Set(["inherit", "initial", "unset", "transparent", "currentcolor"]);
+    const label = rule.declarations.find((d) => d.property === "color");
+    const labelRoles = label && !notAColour.has(label.value.toLowerCase()) ? roleOf.get(label.value.toLowerCase()) : null;
+    if (label && !notAColour.has(label.value.toLowerCase()) && !labelRoles) {
+      strayLabels.push(`${name}.css: ${rule.selector} labels with ${label.value}, which is no role`);
+    } else if (labelRoles) {
+      // The wash can be on this rule, in an ancestor rule, or in the same box
+      // in another state. All three put it behind this text.
+      for (const wash of tinted) {
+        if (!(chain === wash.chain || chain.startsWith(`${wash.chain} `))) continue;
+        relations++;
+        const gated = [];
+        for (const labelRole of labelRoles) {
+          for (const sourceRole of wash.roles) {
+            const key = `${labelRole} on ${sourceRole}@${wash.alpha}`;
+            const pair = pairs.get(key);
+            if (pair) gated.push({ key, pair, labelRole });
+          }
+        }
+        if (gated.length === 0) {
+          unpaired.push(`${name}.css: ${rule.selector} -> ${labelRoles[0]} on ${wash.roles[0]}@${wash.alpha}`);
+          continue;
+        }
+        for (const { key, pair, labelRole } of gated) {
+          const surface = palette.get(pair.surface);
+          if (!surface) {
+            unpaired.push(`${name}.css: ${rule.selector} -> surface ${pair.surface} is not a role`);
+            continue;
+          }
+          const behind = blend(wash.rgb, wash.alpha, hexToRgb(surface));
+          const measured = contrastRatio(hexToRgb(palette.get(labelRole)), behind);
+          if (measured < pair.need) {
+            unpaired.push(`${name}.css: ${rule.selector} -> ${measured.toFixed(2)} on ${key}, needs ${pair.need}`);
+          }
+        }
+      }
+    }
+
+    // A focus indicator is a colour, not a wash. The rings were 22% and 45%
+    // accent washes measuring 1.35-3.19; the table's ring row was green because
+    // it scores solid accent. Every edge property is read here, including the
+    // four-value shorthand and the per-side colours Order 6 slipped past.
+    if (/:focus/.test(rule.selector)) {
+      for (const d of rule.declarations) {
+        if (!/^(border|border-|outline|outline-|box-shadow)/.test(d.property)) continue;
+        if (!/rgba\(/.test(d.value)) continue;
+        washedRings.push(`${name}.css: ${rule.selector} -> ${d.property}: ${d.value}`);
+      }
     }
   }
 }
-ok("every label on a tinted fill is a gated composite pair", unpaired.length === 0, [...new Set(unpaired)].join(", "));
 
-note(`${washed.size} composite tints named in contrast.mjs, ${rules.length} rules walked`);
+ok("every label is a palette role", strayLabels.length === 0, [...new Set(strayLabels)].slice(0, 8).join(", "));
+ok(
+  "every label on a tinted fill is a gated composite pair that measures up",
+  unpaired.length === 0,
+  [...new Set(unpaired)].slice(0, 8).join("\n       "),
+);
+ok("no focus indicator is a tinted wash", washedRings.length === 0, washedRings.slice(0, 8).join(", "));
 
-/* ----- a focus indicator is a colour, not a wash ----- */
-
-// The focus rings were 22% and 45% accent washes: measured against the surface
-// they are drawn on they come to 1.35-3.19, and the table's accent-ring row was
-// green because it scores solid accent. A ring is the one place an interface
-// says "here" without words, so it is a solid colour from the palette, and no
-// :focus block may paint its indicator with tint(). The composer's caret edge
-// was the last one: a 55% accent border at 2.42 on slate, found by Order 5
-// because the same broken split meant this guard had never seen it either.
-const washed_rings = [];
-for (const rule of rules) {
-  if (!/:focus/.test(rule.selector)) continue;
-  const ring = rule.body.match(
-    /\b(?:box-shadow|outline|outline-color|border|border-(?:top|right|bottom|left|color|width|style)):\s*[^;]*tint\(/,
-  );
-  if (ring) washed_rings.push(`${rule.selector} -> ${ring[0].split(":").slice(0, 2).join(":").trim()}`);
-}
-ok("no focus indicator is a tinted wash", washed_rings.length === 0, washed_rings.join(", "));
+note(`${pairs.size} composite pairs in contrast.mjs, ${relations} label-on-wash relations measured across ${sheets.length} sheets`);
 
 /* ----- a duration always arrives with its curve ----- */
 

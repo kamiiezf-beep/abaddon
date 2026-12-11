@@ -72,6 +72,12 @@ function Invoke-Step([string]$name, [string]$exe, [string[]]$arguments) {
     # prints its own tally ("checks: N   failures: M"), so a run with no tally,
     # or a tally of zero checks, is recorded as 126 rather than green. A suite
     # that genuinely has nothing to check still has to say so with a number.
+    #
+    # The failures half of that tally is read too. Order 6 pointed out that the
+    # first version only looked at the check count: a suite printing
+    # "checks: 5   failures: 3" and exiting 0 reported green, because the exit
+    # code was the only thing being believed. The tally is the suite's own
+    # verdict and it outranks its exit status - a suite that says it failed did.
     if ($code -eq 0) {
         $text = ($output | Out-String)
         $tally = [regex]::Matches($text, "checks:\s*(\d+)\s+failures:\s*(\d+)")
@@ -81,6 +87,10 @@ function Invoke-Step([string]$name, [string]$exe, [string[]]$arguments) {
         } elseif ([int]$tally[$tally.Count - 1].Groups[1].Value -eq 0) {
             Write-Host "  the suite reported zero checks" -ForegroundColor Red
             $code = 126
+        } elseif ([int]$tally[$tally.Count - 1].Groups[2].Value -gt 0) {
+            $failed = [int]$tally[$tally.Count - 1].Groups[2].Value
+            Write-Host "  the suite reported $failed failures but exited 0" -ForegroundColor Red
+            $code = 1
         }
     }
 
