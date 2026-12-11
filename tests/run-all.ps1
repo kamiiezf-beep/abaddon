@@ -67,6 +67,23 @@ function Invoke-Step([string]$name, [string]$exe, [string[]]$arguments) {
     $code = $LASTEXITCODE
     $output | ForEach-Object { Write-Host "  $_" }
 
+    # An empty file exits 0 and printed nothing, which is the same lie as a
+    # missing one - green for a step that did no work. Every suite in this repo
+    # prints its own tally ("checks: N   failures: M"), so a run with no tally,
+    # or a tally of zero checks, is recorded as 126 rather than green. A suite
+    # that genuinely has nothing to check still has to say so with a number.
+    if ($code -eq 0) {
+        $text = ($output | Out-String)
+        $tally = [regex]::Matches($text, "checks:\s*(\d+)\s+failures:\s*(\d+)")
+        if ($tally.Count -eq 0) {
+            Write-Host "  no checks tally in the output - the suite ran nothing" -ForegroundColor Red
+            $code = 126
+        } elseif ([int]$tally[$tally.Count - 1].Groups[1].Value -eq 0) {
+            Write-Host "  the suite reported zero checks" -ForegroundColor Red
+            $code = 126
+        }
+    }
+
     $results.Add([pscustomobject]@{ Name = $name; Exit = $code })
 }
 

@@ -158,7 +158,7 @@ try {
     Ok "the first install writes a backup of the stock sheet" (Test-Path -LiteralPath $backup)
     Ok "the first install carries a line only res\css could give it" ((Read-Text $target).Contains($marker))
     $sourceLine = ($installOne -split "`n" | Where-Object { $_ -match "stock from" }) -join " "
-    Ok "the first install names res\css as its stock source" ($sourceLine -match "res\\css") $sourceLine.Trim()
+    Ok "the first install names res\css as its stock source" ($sourceLine -match "res[\\/]css") $sourceLine.Trim()
 
     $installTwo = (& $apply -Theme $themes[0] -InstallDir $app *>&1) -join "`n"
     $fromBackup = [System.IO.File]::ReadAllBytes($target)

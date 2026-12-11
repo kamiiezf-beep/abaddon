@@ -197,17 +197,94 @@ note(`${stray.length} stray literals, ${(uncommented.match(/#[0-9a-fA-F]{3,8}\b/
 // accent wash at 1.9:1 and passed. Every such rule has to name a pair in
 // .redesign/tools/contrast.mjs, and that file is read here rather than listed.
 //
-// The scan is the whole generator, not the sheet template. It used to stop at
-// the end of the template, so a wash and a near-black label appended to the
-// premium layer scored 1.9:1 and the suite stayed green - the same defect one
-// function further down the file. Splitting the source on "}" turns every CSS
-// rule into one chunk whatever literal it came from, so a new layer cannot
-// escape by being written somewhere this test does not look.
+// The scan used to split the generator on "}" and call each piece a rule. That
+// is not a rule boundary in this file: every declaration whose value interpolates
+// a role ends in "${...}", and the closing brace of the interpolation is the
+// first "}" the split found. The walk therefore cut each declaration in half -
+// 101 label lines in the source, 0 matches, and both this check and the focus
+// check below stayed green for the whole of step 1.5. Order 5 proved it by
+// planting a 90% wash: 39 checks, 0 failures.
 //
-// Backgrounds only: a tint in a border or a shadow is not behind the text, and
-// requiring a pair for one would train the reader to add noise pairs. A
-// gradient counts when the block also paints a solid colour under it - that is
-// the destructive button's hover, a wash of the label over the fill.
+// So the CSS is read properly: template literals only (the JavaScript around
+// them is not CSS), ${...} consumed as one opaque token by brace depth, and only
+// the braces left over delimit rules. Comments are stripped before that, because
+// a rule's comment is not its selector.
+function cssBodies(text) {
+  const bodies = [];
+  let buffer = "";
+  let inTemplate = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (!inTemplate) {
+      if (c === "`") inTemplate = true;
+      continue;
+    }
+    if (c === "\\") {
+      buffer += c + (text[i + 1] ?? "");
+      i++;
+      continue;
+    }
+    if (c === "`") {
+      inTemplate = false;
+      bodies.push(buffer);
+      buffer = "";
+      continue;
+    }
+    if (c === "$" && text[i + 1] === "{") {
+      let depth = 0;
+      let j = i + 1;
+      for (; j < text.length; j++) {
+        if (text[j] === "{") depth++;
+        else if (text[j] === "}" && --depth === 0) break;
+      }
+      buffer += text.slice(i, j + 1);
+      i = j;
+      continue;
+    }
+    buffer += c;
+  }
+  return bodies;
+}
+
+function cssRules(text) {
+  const rules = [];
+  for (const raw of cssBodies(text)) {
+    const body = raw.replace(/\/\*[\s\S]*?\*\//g, "");
+    let selector = "";
+    let chunk = "";
+    let depth = 0;
+    for (const c of body) {
+      if (depth === 0) {
+        if (c === "{") {
+          depth = 1;
+          chunk = "";
+        } else {
+          selector += c;
+        }
+        continue;
+      }
+      if (c === "{") {
+        depth++;
+        chunk += c;
+        continue;
+      }
+      if (c === "}") {
+        depth--;
+        if (depth > 0) chunk += c;
+        else {
+          const lines = selector.split("\n").map((s) => s.trim()).filter(Boolean);
+          rules.push({ selector: lines.slice(-1)[0] ?? "", body: chunk });
+          selector = "";
+          chunk = "";
+        }
+        continue;
+      }
+      chunk += c;
+    }
+  }
+  return rules;
+}
+
 const contrast = readFileSync(join(themeDir, "..", ".redesign", "tools", "contrast.mjs"), "utf8");
 const washed = new Set(
   [...contrast.matchAll(/push_washed\("text", "[^"]*", "([A-Za-z]+)", "([A-Za-z]+)", ([0-9.]+),/g)].map(
@@ -215,20 +292,25 @@ const washed = new Set(
   ),
 );
 
+const rules = cssRules(source);
+ok("the scanner finds the sheet's rules", rules.length > 100, `${rules.length} rules parsed`);
+
 const unpaired = [];
-for (const block of source.split("}")) {
-  const label = block.match(/^\s*color:\s*\$\{p\.([A-Za-z]+)\};/m);
+for (const rule of rules) {
+  const label = rule.body.match(/(?:^|;)\s*color:\s*\$\{p\.([A-Za-z]+)\};/);
   if (!label) continue;
-  const backgrounds = block.match(/background(?:-color|-image)?:\s*[^;]*?tint\(p\.([A-Za-z]+), "([0-9.]+)"\)/g) ?? [];
+  const backgrounds =
+    rule.body.match(/background(?:-color|-image)?:\s*[^;]*?tint\(p\.([A-Za-z]+), "([0-9.]+)"\)[^;]*;/g) ?? [];
   for (const declaration of backgrounds) {
-    const [, role, alpha] = declaration.match(/tint\(p\.([A-Za-z]+), "([0-9.]+)"\)/);
-    const key = `${label[1]} on ${role}@${alpha}`;
-    if (!washed.has(key)) unpaired.push(key);
+    for (const [, role, alpha] of declaration.matchAll(/tint\(p\.([A-Za-z]+), "([0-9.]+)"\)/g)) {
+      const key = `${label[1]} on ${role}@${alpha}`;
+      if (!washed.has(key)) unpaired.push(`${rule.selector} -> ${key}`);
+    }
   }
 }
 ok("every label on a tinted fill is a gated composite pair", unpaired.length === 0, [...new Set(unpaired)].join(", "));
 
-note(`${washed.size} composite tints named in contrast.mjs`);
+note(`${washed.size} composite tints named in contrast.mjs, ${rules.length} rules walked`);
 
 /* ----- a focus indicator is a colour, not a wash ----- */
 
@@ -236,16 +318,16 @@ note(`${washed.size} composite tints named in contrast.mjs`);
 // they are drawn on they come to 1.35-3.19, and the table's accent-ring row was
 // green because it scores solid accent. A ring is the one place an interface
 // says "here" without words, so it is a solid colour from the palette, and no
-// :focus block may paint its indicator with tint().
+// :focus block may paint its indicator with tint(). The composer's caret edge
+// was the last one: a 55% accent border at 2.42 on slate, found by Order 5
+// because the same broken split meant this guard had never seen it either.
 const washed_rings = [];
-for (const chunk of source.split("}")) {
-  const open = chunk.lastIndexOf("{");
-  if (open < 0) continue;
-  const selector = chunk.slice(0, open).trim().split("\n").slice(-8).join("\n");
-  if (!/:focus/.test(selector)) continue;
-  const body = chunk.slice(open + 1);
-  const ring = body.match(/(?:box-shadow|outline):\s*[^;]*tint\(/);
-  if (ring) washed_rings.push(`${selector.split("\n").pop().trim()} -> ${ring[0].trim()}`);
+for (const rule of rules) {
+  if (!/:focus/.test(rule.selector)) continue;
+  const ring = rule.body.match(
+    /\b(?:box-shadow|outline|outline-color|border|border-(?:top|right|bottom|left|color|width|style)):\s*[^;]*tint\(/,
+  );
+  if (ring) washed_rings.push(`${rule.selector} -> ${ring[0].split(":").slice(0, 2).join(":").trim()}`);
 }
 ok("no focus indicator is a tinted wash", washed_rings.length === 0, washed_rings.join(", "));
 

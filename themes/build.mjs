@@ -1135,7 +1135,13 @@ decoration {
 }
 
 .message-input textview:focus {
-    border: 1px solid ${tint(p.accent, "0.55")};
+    /* Solid accent, not a 55% wash. The wash measured 2.42 on slate, 2.94 on
+       gruvbox and 2.77 on nord against the surface behind it, which is the
+       requirement's own threshold missing by a mile - the table scored solid
+       accent and the sheet drew something else. One pixel of border plus one of
+       shadow is 2px of the colour the table proves. */
+    border: 1px solid ${p.accent};
+    box-shadow: 0 0 0 1px ${p.accent};
 }
 
 .message-input-browse-icon,

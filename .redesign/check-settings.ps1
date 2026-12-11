@@ -5,20 +5,27 @@
 # Feeds the loader five states of an abaddon.ini and reads what it decided:
 # the three migration answers (the old [gui] animations bool set true, set
 # false, and absent), plus two explicit [gui] motion values that must win over
-# the old key. Every state is loaded twice with the file's SHA-256 taken either
-# side of each run, because the requirement is not only "the mode is right" but
-# "loading twice changed nothing".
+# the old key. Every state is loaded twice with a fingerprint of the file taken
+# either side of each run, because the requirement is not only "the mode is
+# right" but "loading twice changed nothing".
+#
+# The fingerprint is content, length and write time together. A hash alone says
+# the bytes match; it does not say nobody wrote them, and a save that writes
+# identical content is exactly the failure this requirement exists to catch.
+# The instrument proves that about itself before it measures anything: it
+# rewrites a scratch file with its own bytes and shows the hash unchanged and
+# the fingerprint moved.
 #
 # What this proves and what it does not:
 #   - it runs the built client's real settings loader, not a reimplementation;
 #   - it takes the real exit path, SettingsManager::Close(), so the write path
-#     is exercised and the hash is measured rather than assumed;
+#     is exercised and the file is measured rather than assumed;
 #   - it does not open a window, so it says nothing about what the mode looks
 #     like. That is REQ-STATES-2 and the motion walkthrough in step 2.
 #
 # The fixtures carry no discord token on purpose: a token moves to the keychain
-# during load, which is a legitimate rewrite and would make the hash check a
-# lie about something that has nothing to do with motion.
+# during load, which is a legitimate rewrite and would make the check a lie
+# about something that has nothing to do with motion.
 
 [CmdletBinding()]
 param(
@@ -50,6 +57,18 @@ function Ok([string]$label, [bool]$condition, [string]$detail = "") {
 
 function Get-Sha256([string]$path) {
     return (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
+}
+
+# A hash says the bytes are the same, not that nobody wrote them. A save that
+# writes identical content leaves the hash untouched and moves the timestamp -
+# measured, not assumed: rewriting a fixture with its own bytes kept SHA-256
+# equal and moved LastWriteTimeUtc. The file is therefore fingerprinted by
+# content, length and write time together, and "a launch changes nothing" means
+# all three.
+function Get-Stamp([string]$path) {
+    $hash = Get-Sha256 $path
+    $info = Get-Item -LiteralPath $path
+    return "$hash|$($info.Length)|$($info.LastWriteTimeUtc.Ticks)"
 }
 
 # GUI subsystem binaries do not block a direct call and do not set
@@ -107,11 +126,11 @@ try {
         Write-Host ""
         Write-Host "== $($state.Name)"
 
-        $before = Get-Sha256 $config
+        $before = Get-Stamp $config
         $first = Invoke-Loader $config $sandbox "$count-a"
-        $mid = Get-Sha256 $config
+        $mid = Get-Stamp $config
         $second = Invoke-Loader $config $sandbox "$count-b"
-        $after = Get-Sha256 $config
+        $after = Get-Stamp $config
 
         $motion = if ($first.Text -match "motion=(\w+)") { $Matches[1] } else { "(none)" }
         $resolved = if ($first.Text -match "resolved=(\w+)") { $Matches[1] } else { "(none)" }
@@ -133,6 +152,25 @@ try {
     $env:ABADDON_CONFIG = $followConfig
     $probe = Invoke-Loader $followConfig $sandbox "follow"
     $followResolved = if ($probe.Text -match "resolved=(\w+)") { $Matches[1] } else { "(none)" }
+
+    # The fingerprint's own proof, before any of it is believed: write a file,
+    # rewrite it with its own bytes, and show the hash cannot tell while the
+    # fingerprint can. Order 5 measured this against the old check - identical
+    # write, same hash, moved timestamp - so the instrument now carries the
+    # measurement instead of a sentence about it.
+    Write-Host ""
+    Write-Host "== the fingerprint can see a rewrite that kept the bytes"
+    $scratch = Join-Path $sandbox "stamp-proof.txt"
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($scratch, "[gui]`nmotion=1`n", $utf8)
+    $hashBefore = Get-Sha256 $scratch
+    $stampBefore = Get-Stamp $scratch
+    Start-Sleep -Milliseconds 40
+    [System.IO.File]::WriteAllText($scratch, "[gui]`nmotion=1`n", $utf8)
+    $hashAfter = Get-Sha256 $scratch
+    $stampAfter = Get-Stamp $scratch
+    Ok "the same bytes produce the same hash, which is the blind spot" ($hashBefore -eq $hashAfter)
+    Ok "the fingerprint moves when the file is rewritten unchanged" ($stampBefore -ne $stampAfter) "$stampBefore -> $stampAfter"
 
     Write-Host ""
     Write-Host "== notes"
