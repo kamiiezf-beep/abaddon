@@ -362,6 +362,10 @@ out/
 build-standalone/
 dist/
 
+# the installed sheet the app loads from the repo root: stock + base + palette,
+# written by themes/apply.ps1 -InstallDir . and regenerated, never edited
+css/
+
 fonts/fonts.conf
 
 # To make sure no zipped resources are added to the repo

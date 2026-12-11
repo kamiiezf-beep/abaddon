@@ -112,7 +112,14 @@ try {
         @{ Name = "animations=false loads as Off";               Body = "[gui]`nanimations=false`n"; Want = "off" },
         @{ Name = "no motion key at all loads as Follow system"; Body = "[gui]`n";                  Want = "follow" },
         @{ Name = "an explicit motion=2 wins over animations=true"; Body = "[gui]`nanimations=true`nmotion=2`n"; Want = "off" },
-        @{ Name = "an explicit motion=1 wins over animations=false"; Body = "[gui]`nanimations=false`nmotion=1`n"; Want = "on" }
+        @{ Name = "an explicit motion=1 wins over animations=false"; Body = "[gui]`nanimations=false`nmotion=1`n"; Want = "on" },
+        # The shapes a file has before anything has been saved. They are here
+        # because both of them used to kill the process: the migration asked for
+        # [gui] motion before checking that [gui] existed, GKeyFile throws instead
+        # of answering "no", and the throw reached terminate() before a window was
+        # drawn. Every other fixture on this list has a [gui] group.
+        @{ Name = "no [gui] group at all loads as Follow system"; Body = "[discord]`ntoken=`n"; Want = "follow" },
+        @{ Name = "an empty file loads as Follow system";            Body = "";                        Want = "follow" }
     )
 
     $count = 0

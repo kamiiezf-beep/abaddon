@@ -471,6 +471,49 @@ ok(
 );
 note(`${asked.size} renderer colour names defined in ${sheets.length} sheets`);
 
+/* ----- the parser's own refusals ----- */
+
+// GTK3's CSS parser knows a fixed set of property names, and a declaration it
+// does not recognise is not ignored quietly: the reload in src/abaddon.cpp treats
+// any parse error as "this sheet is broken" and leaves the window on the last
+// clean sheet, so one bad line costs every colour in the theme. That is not
+// hypothetical - a single `line-height` in the base layer turned the whole of
+// Ink & Brass off, and nothing in this suite noticed, because the sheet was valid
+// CSS and invalid GTK CSS.
+//
+// Every name below was measured against the parser, not guessed: a sheet
+// declaring all of them plus four valid controls was loaded by the client, and
+// the log named exactly these and none of the controls. The controls that passed
+// are the ones it is easy to assume are unsupported - letter-spacing, box-shadow
+// and font-feature-settings are all fine in GTK3 3.24 - so nothing is added to
+// this list without the same one-minute measurement.
+const NOT_GTK3 = [
+  "line-height", "gap", "row-gap", "column-gap",
+  "flex", "flex-basis", "flex-grow", "flex-shrink", "flex-wrap",
+  "grid-template-columns", "text-transform", "word-spacing",
+  "filter", "backdrop-filter", "box-sizing", "object-fit", "text-overflow",
+  "margin-inline-start", "border-inline-start", "inset", "overflow-x",
+];
+const baseSource = readFileSync(join(themeDir, "base", "base.css"), "utf8");
+const everySheet = ["base"].concat(sheets).map((name) => [
+  name,
+  name === "base" ? baseSource : readFileSync(join(themeDir, `${name}.css`), "utf8"),
+]);
+const refused = [];
+for (const [name, text] of everySheet) {
+  const stripped = text.replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const property of NOT_GTK3) {
+    const pattern = new RegExp(`(^|[{;\\s])${property}\\s*:`, "m");
+    if (pattern.test(stripped)) refused.push(`${name}: ${property}`);
+  }
+}
+ok(
+  "no sheet declares a property GTK3's parser refuses",
+  refused.length === 0,
+  refused.slice(0, 6).join(", ") + " - a refused declaration rejects the whole sheet",
+);
+note(`${NOT_GTK3.length} measured-invalid property names checked in ${everySheet.length} sheets`);
+
 /* ----- a duration always arrives with its curve ----- */
 
 // GTK falls back to `ease` when only the duration is given, which is a curve

@@ -5,6 +5,7 @@
 #include "chatinput.hpp"
 #include "chatlist.hpp"
 #include "constants.hpp"
+#include "panestate.hpp"
 #include <gtkmm/button.h>
 #ifdef WITH_LIBHANDY
 #include "channeltabswitcherhandy.hpp"
@@ -209,15 +210,27 @@ void ChatWindow::UpdatePlaceholder(bool discord_started, bool discord_ready, boo
 
     m_placeholder_action_wants_token = false;
 
+    // The same three class names the channel and member panes use, so one family
+    // of rules styles all three lists. A list that is waiting and a list that is
+    // empty are different answers, and the sheet has to be able to say so without
+    // knowing which pane it is looking at. The names are spelled once, in
+    // panestate.cpp, and worn through ApplyPaneStateClass.
+    const auto mark_state = [ctx](PaneStateKind kind) {
+        ApplyPaneStateClass(ctx, kind);
+    };
+
     if (discord_started && !discord_ready) {
+        mark_state(PaneStateKind::Loading);
         m_placeholder_title->set_text("Connecting to Discord");
         m_placeholder_hint->set_text("This takes a few seconds.");
         m_placeholder_action->hide();
     } else if (discord_ready) {
+        mark_state(PaneStateKind::Empty);
         m_placeholder_title->set_text("Nothing open");
         m_placeholder_hint->set_text("Pick a conversation from the list.");
         m_placeholder_action->hide();
     } else if (!has_token) {
+        mark_state(PaneStateKind::Empty);
         // "Pick a conversation from the list" over an empty list is the kind of
         // small lie that makes a window feel broken. Signed out has its own words
         // and its own one action.
@@ -227,6 +240,7 @@ void ChatWindow::UpdatePlaceholder(bool discord_started, bool discord_ready, boo
         m_placeholder_action->show();
         m_placeholder_action_wants_token = true;
     } else if (token_rejected) {
+        mark_state(PaneStateKind::Error);
         // The dialog says "Discord rejected your token. Set a new one from the
         // Discord menu." and the window behind it said "Your token is saved.
         // Connect to load your conversations." over a Connect button - the
@@ -239,6 +253,7 @@ void ChatWindow::UpdatePlaceholder(bool discord_started, bool discord_ready, boo
         m_placeholder_action->show();
         m_placeholder_action_wants_token = true;
     } else {
+        mark_state(PaneStateKind::Empty);
         // A saved token is a sign-in. Saying "not signed in" to someone whose
         // token is on disk and merely unconnected is a small lie in the one place
         // a returning reader looks, and the hint under it repeated the button's

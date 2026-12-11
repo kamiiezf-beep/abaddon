@@ -440,6 +440,12 @@ void ChannelListTree::UpdateListingClassic() {
     AddPrivateChannels();
 }
 
+bool ChannelListTree::IsEmpty() const {
+    // Children of the root, which are the guild rows and the DM header. A guild
+    // with no channels is still a guild the reader joined, so it counts.
+    return m_model->children().empty();
+}
+
 void ChannelListTree::UpdateListing() {
     if (m_classic) {
         UpdateListingClassic();

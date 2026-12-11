@@ -219,6 +219,12 @@ MainWindow::MainWindow()
         m_signal_action_set_token.emit();
     });
 
+    // The channel list's error state offers the same retry the empty column does,
+    // for the same reason and through the same signal.
+    m_channel_list.signal_action_connect().connect([this]() {
+        m_signal_action_connect.emit();
+    });
+
     chat->set_vexpand(true);
     chat->set_hexpand(true);
     chat->show();
@@ -296,6 +302,10 @@ void MainWindow::UpdateComponents() {
     // of the three situations it is in every time anything about the connection
     // changes.
     m_chat.UpdatePlaceholder(discord_active, Abaddon::Get().IsDiscordReady(), !Abaddon::Get().GetDiscordToken().empty(), Abaddon::Get().IsTokenRejected());
+    // The same four facts, at the same moment, to the two panes that also have a
+    // state to show. Read once and passed down so all three cannot disagree.
+    m_channel_list.UpdatePlaceholder(discord_active, Abaddon::Get().IsDiscordReady(), Abaddon::Get().IsTokenRejected());
+    m_members.UpdatePlaceholder(discord_active, Abaddon::Get().IsDiscordReady(), Abaddon::Get().IsTokenRejected());
 
     if (!discord_active) {
         m_chat.Clear();
@@ -337,6 +347,8 @@ void MainWindow::ShowDisconnectedState() {
     m_left_pane.set_visible(false);
     m_chat.Clear();
     m_chat.UpdatePlaceholder(false, false, !Abaddon::Get().GetDiscordToken().empty(), Abaddon::Get().IsTokenRejected());
+    m_channel_list.UpdatePlaceholder(false, false, Abaddon::Get().IsTokenRejected());
+    m_members.UpdatePlaceholder(false, false, Abaddon::Get().IsTokenRejected());
     m_members.Clear();
 }
 

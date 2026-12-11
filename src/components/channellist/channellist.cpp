@@ -24,7 +24,43 @@ ChannelList::ChannelList() {
     m_tree.show();
     m_guilds_scroll.add(m_guilds);
     pack_start(m_guilds_scroll, false, false); // only take the space it needs
-    pack_start(m_tree, true, true);            // use all the remaining space
+    m_stack.add(m_tree, "list");
+    m_stack.add(m_state, "state");
+    m_stack.set_visible_child(m_tree);
+    m_stack.set_vexpand(true);
+    m_stack.show();
+    pack_start(m_stack, true, true); // use all the remaining space
+
+    m_state.signal_action().connect([this]() { m_signal_action_connect.emit(); });
+}
+
+bool ChannelList::IsEmpty() const {
+    return m_tree.IsEmpty();
+}
+
+void ChannelList::UpdatePlaceholder(bool discord_started, bool discord_ready, bool token_rejected) {
+    if (discord_ready && !IsEmpty()) {
+        // The only state that is not a state: there is a list, so show it.
+        m_stack.set_visible_child(m_tree);
+        return;
+    }
+
+    if (discord_started && !discord_ready) {
+        m_state.SetState(PaneStateKind::Loading, "Connecting to Discord", "Your servers and channels will appear in a moment.");
+        m_state.HideAction();
+    } else if (token_rejected) {
+        m_state.SetState(PaneStateKind::Error, "Token rejected", "Discord did not accept this token. Set a new one.");
+        m_state.SetAction("Retry connection");
+    } else if (discord_ready) {
+        m_state.SetState(PaneStateKind::Empty, "No servers", "Join a server and its channels will be listed here.");
+        m_state.HideAction();
+    } else {
+        m_state.SetState(PaneStateKind::Empty, "Not signed in", "Set a Discord token to load your servers.");
+        m_state.HideAction();
+    }
+
+    m_state.show();
+    m_stack.set_visible_child(m_state);
 }
 
 void ChannelList::UpdateListing() {
@@ -128,4 +164,7 @@ ChannelList::type_signal_action_guild_leave ChannelList::signal_action_guild_lea
 
 ChannelList::type_signal_action_guild_settings ChannelList::signal_action_guild_settings() {
     return m_signal_action_guild_settings;
+}
+ChannelList::type_signal_action_connect ChannelList::signal_action_connect() {
+    return m_signal_action_connect;
 }

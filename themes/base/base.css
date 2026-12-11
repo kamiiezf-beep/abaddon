@@ -23,18 +23,17 @@
 
 /* ---- message rhythm ---- */
 
-/* The brief's chat body: 1.45 line height. Stock sets none, so this is the
-   first line-height the message column has ever had. The palette generator
-   does not touch line-height, which is why this rule survives the cascade -
-   a base declaration the palette also sets is dead, and themes/tests/base
-   .test.mjs fails on one. */
-.message-text,
-.message-text text {
-    line-height: 1.45;
-}
+/* The brief's chat body asked for 1.45 leading, and this rule used to set it.
+   GTK3 has no line-height property: the parser rejects the declaration, and a
+   rejected declaration rejects the whole sheet - every colour in the theme went
+   with it, silently, because the failure is logged and the window is drawn by
+   the GTK theme alone. Removed. Leading is the font's own metrics; anything more
+   is a Pango attribute set in code, not a sheet. */
 
 /* Timestamps sit in a column beside the author. Proportional digits make that
-   column wobble as the clock changes; tabular ones hold it. */
+   column wobble as the clock changes; tabular ones hold it. The value is the
+   feature name alone - `"tnum" 1` parses as a string followed by junk and takes
+   the declaration, and the sheet, down with it. */
 .message-container-timestamp {
-    font-feature-settings: "tnum" 1;
+    font-feature-settings: "tnum";
 }

@@ -6,6 +6,7 @@
 #include <spdlog/sinks/stdout_color_sinks.h>
 #include <string>
 #include <algorithm>
+#include <vector>
 #include <gtkmm.h>
 #include "platform.hpp"
 #include "audio/manager.hpp"
@@ -32,6 +33,7 @@
 #include <system_error>
 
 bool g_stylebook = false;
+std::string g_state_probe;
 
 // The connection-info fetch is started once, at startup, and finished whenever
 // the two requests come back. Its state lives here rather than in Abaddon so the
@@ -359,42 +361,48 @@ int Abaddon::StartGTK() {
     gdk_event_handler_set(&MainEventHandler, m_main_window.get(), nullptr);
 #endif
 
-    if (!m_settings.IsValid()) {
-        // The file exists and was read, but GKeyFile rejected all of it. Rather
-        // than dropping the reader into defaults with no explanation, name the
-        // file and say what that means.
-        ConfirmDialog::ShowMessage(*m_main_window, "Settings",
-                                   "The settings file could not be read, so this session is using the built-in defaults. Nothing has been changed on disk.\n\n" + Platform::FindConfigFile());
-    } else if (!m_settings.GetIgnoredLines().empty()) {
-        // Repaired, not rejected: one unreadable line used to cost every setting
-        // in the file. The rest was kept, and the reader is told which lines went.
-        const auto &ignored = m_settings.GetIgnoredLines();
-        std::string detail;
-        for (const auto &line : ignored) {
-            detail += "\n" + line;
+    // The stylebook is a page of widgets, not a client. Every complaint below is
+    // a modal in front of the page - and a capture probe photographs whatever
+    // window is in front, so "the emoji index is missing" would be saved as a
+    // picture of the empty channel list and pass. The page needs none of it.
+    if (!g_stylebook) {
+        if (!m_settings.IsValid()) {
+            // The file exists and was read, but GKeyFile rejected all of it. Rather
+            // than dropping the reader into defaults with no explanation, name the
+            // file and say what that means.
+            ConfirmDialog::ShowMessage(*m_main_window, "Settings",
+                                       "The settings file could not be read, so this session is using the built-in defaults. Nothing has been changed on disk.\n\n" + Platform::FindConfigFile());
+        } else if (!m_settings.GetIgnoredLines().empty()) {
+            // Repaired, not rejected: one unreadable line used to cost every setting
+            // in the file. The rest was kept, and the reader is told which lines went.
+            const auto &ignored = m_settings.GetIgnoredLines();
+            std::string detail;
+            for (const auto &line : ignored) {
+                detail += "\n" + line;
+            }
+
+            // Counted, not templated: the commonest case by far is one stray line, and
+            // "1 line(s)" reads like a placeholder nobody finished.
+            const std::string count = ignored.size() == 1 ? "1 line" : std::to_string(ignored.size()) + " lines";
+            ConfirmDialog::ShowMessage(*m_main_window, "Settings",
+                                       "The settings file had " + count + " this build could not read, so " + (ignored.size() == 1 ? "it was" : "they were") + " ignored. Every other setting was kept." + detail);
         }
 
-        // Counted, not templated: the commonest case by far is one stray line, and
-        // "1 line(s)" reads like a placeholder nobody finished.
-        const std::string count = ignored.size() == 1 ? "1 line" : std::to_string(ignored.size()) + " lines";
-        ConfirmDialog::ShowMessage(*m_main_window, "Settings",
-                                   "The settings file had " + count + " this build could not read, so " + (ignored.size() == 1 ? "it was" : "they were") + " ignored. Every other setting was kept." + detail);
-    }
+        if (!m_emojis.Load()) {
+            ConfirmDialog::ShowMessage(*m_main_window, "Emoji", "The emoji file couldn't be loaded!");
+        }
 
-    if (!m_emojis.Load()) {
-        ConfirmDialog::ShowMessage(*m_main_window, "Emoji", "The emoji file couldn't be loaded!");
-    }
-
-    if (!m_discord.IsStoreValid()) {
-        ConfirmDialog::ShowMessage(*m_main_window, "Cache", "The Discord cache could not be created!");
-        return 1;
-    }
+        if (!m_discord.IsStoreValid()) {
+            ConfirmDialog::ShowMessage(*m_main_window, "Cache", "The Discord cache could not be created!");
+            return 1;
+        }
 
 #ifdef WITH_VOICE
-    if (!m_audio.OK()) {
-        ConfirmDialog::ShowMessage(*m_main_window, "Audio", "The audio engine could not be initialized!");
-    }
+        if (!m_audio.OK()) {
+            ConfirmDialog::ShowMessage(*m_main_window, "Audio", "The audio engine could not be initialized!");
+        }
 #endif
+    }
 
 #ifdef _WIN32
     if (m_settings.GetSettings().HideConsole) {
@@ -1460,21 +1468,33 @@ void Abaddon::ActionReloadCSS() {
 
     auto provider = Gtk::CssProvider::create();
 
-    std::string parse_error;
+    // Every error, not only the first. The reload below is all-or-nothing, so one
+    // unsupported property rejects the whole sheet - and when just the first is
+    // reported, finding the rest costs one launch per property. Before this, a
+    // single `line-height` in the base layer hid whatever came after it.
+    std::vector<std::string> parse_errors;
     auto conn = provider->signal_parsing_error().connect(
-        [&parse_error](const Glib::RefPtr<const Gtk::CssSection> &section, const Glib::Error &error) {
-            if (parse_error.empty()) parse_error = error.what();
+        [&parse_errors](const Glib::RefPtr<const Gtk::CssSection> &section, const Glib::Error &error) {
+            parse_errors.push_back(error.what());
         });
 
     try {
         provider->load_from_path(path);
     } catch (const Glib::Error &e) {
-        parse_error = e.what();
+        parse_errors.push_back(e.what());
     }
     conn.disconnect();
 
-    if (!parse_error.empty()) {
-        ReportCSSFailure(parse_error);
+    for (const auto &message : parse_errors) {
+        spdlog::get("ui")->error("stylesheet {} parse error: {}", GetSettings().MainCSS, message);
+    }
+
+    if (!parse_errors.empty()) {
+        std::string detail = parse_errors.front();
+        if (parse_errors.size() > 1) {
+            detail += " (and " + std::to_string(parse_errors.size() - 1) + " more, all of them in the log)";
+        }
+        ReportCSSFailure(detail);
         return;
     }
 
@@ -1558,8 +1578,10 @@ void Abaddon::on_window_hide() {
 int main(int argc, char **argv) {
     bool print_motion = false;
     for (int i = 1; i < argc; i++) {
-        if (std::string(argv[i]) == "--stylebook") g_stylebook = true;
-        else if (std::string(argv[i]) == "--print-motion") print_motion = true;
+        const std::string arg = argv[i];
+        if (arg == "--stylebook") g_stylebook = true;
+        else if (arg == "--print-motion") print_motion = true;
+        else if (arg.rfind("--state=", 0) == 0) g_state_probe = arg.substr(8);
     }
 
     if (std::getenv("ABADDON_NO_FC") == nullptr) {
@@ -1610,6 +1632,14 @@ int main(int argc, char **argv) {
     //
     // The file may carry no token: this is a settings instrument, and a file
     // with a token is a file the keychain path is allowed to rewrite.
+    // The probe flag names a state, and a state only exists on the stylebook
+    // surface. A client asked to show "loading" without connecting would be
+    // showing a picture of the thing rather than the thing.
+    if (!g_state_probe.empty() && !g_stylebook) {
+        std::fprintf(stderr, "--state= needs --stylebook\n");
+        return 2;
+    }
+
     if (print_motion) {
         SettingsManager settings(Platform::FindConfigFile());
         const int mode = settings.GetSettings().MotionMode;
@@ -1624,9 +1654,19 @@ int main(int argc, char **argv) {
     // touches the settings file, the cache or the recordings folder the winner is
     // using. Nothing is said with a dialog: the user asked for their client, and
     // the answer is the client, already open.
-    if (!Platform::ClaimSingleInstance()) {
+    //
+    // The stylebook claims a name of its own. It is a developer surface: it opens
+    // without a Discord connection, writes nothing, and reads nothing the client
+    // holds open, so the only thing sharing the client's claim achieved was that
+    // looking at the theme required closing the client. It also does not raise the
+    // existing window, because the window an unclaimed stylebook would raise is
+    // whichever abaddon.exe window comes first - the client.
+    const wchar_t *instance_claim = g_stylebook
+        ? L"Local\\abaddon-stylebook-single-instance"
+        : L"Local\\abaddon-single-instance";
+    if (!Platform::ClaimSingleInstance(instance_claim)) {
         log_ui->info("abaddon is already running, raising that copy instead of starting a second one");
-        if (!Platform::ActivateExistingInstance()) {
+        if (!g_stylebook && !Platform::ActivateExistingInstance()) {
             log_ui->warn("could not find the running copy's window to raise");
         }
         return 0;

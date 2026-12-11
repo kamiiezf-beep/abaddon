@@ -240,6 +240,14 @@ void SettingsManager::ReadSettings() {
 }
 
 void SettingsManager::MigrateMotionPreference() {
+    // has_key throws when the group itself is absent, and "absent" is the shape a
+    // settings file has before anything has been saved: a first launch, or a file
+    // whose only section is [discord]. Uncaught, that throw reached terminate()
+    // and the client died on startup before drawing a window - and every fixture
+    // in .redesign/check-settings.ps1 had a [gui] group, so the instrument was
+    // green over a crash. The group is checked first for that reason.
+    if (!m_file.has_group("gui")) return;
+
     // An explicit motion key wins over anything the old one said: the user has
     // answered this question directly, in this file, after the key appeared.
     if (m_file.has_key("gui", "motion")) return;

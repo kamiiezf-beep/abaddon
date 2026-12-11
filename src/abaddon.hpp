@@ -22,6 +22,11 @@
 // empty state and no way to look at a channel row or a message.
 extern bool g_stylebook;
 
+// --state=list:kind puts one pane state on screen by itself, which is what the
+// capture probe photographs. Only meaningful with --stylebook: a client that
+// skipped the connection to show a connection state would be lying.
+extern std::string g_state_probe;
+
 class AudioManager;
 
 class Abaddon {

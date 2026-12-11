@@ -29,6 +29,7 @@ private:
     void BuildControls();
     void BuildRail();
     void BuildPlaceholder();
+    void BuildStates();
     void BuildMessages();
     void BuildEmbed();
     void BuildLists();

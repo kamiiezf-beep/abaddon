@@ -23,7 +23,13 @@ bool SetWindowPosition(Gtk::Window &window, int x, int y);
 // Whether this process is the only copy of the client running. The claim lives as
 // long as the process does: a crash, a kill or a clean exit all release it, so the
 // next launch is never refused because the last one died badly.
-bool ClaimSingleInstance();
+//
+// The name is the claim's identity, not its location. The client and the stylebook
+// hold different names because they are different surfaces: the stylebook opens
+// without a Discord connection, writes nothing and reads nothing the client holds
+// open, and taking the client's claim used to mean closing the client to look at
+// the theme.
+bool ClaimSingleInstance(const wchar_t *name = L"Local\\abaddon-single-instance");
 
 // Best effort: bring the copy that already holds the claim to the front. False
 // when it could not be found or the platform has no such notion.

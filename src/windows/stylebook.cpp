@@ -11,6 +11,11 @@
 #include <gtkmm/separator.h>
 #include <gtkmm/switch.h>
 
+#include "abaddon.hpp"
+#include "components/panestate.hpp"
+
+#include <string>
+
 #include <string>
 #include <tuple>
 #include <utility>
@@ -32,6 +37,99 @@ Gtk::Label *MakeLabel(const Glib::ustring &text, float xalign = 0.0) {
 Gtk::Button *MakeButton(const Glib::ustring &text) {
     return Gtk::make_managed<Gtk::Button>(text);
 }
+
+// The nine states, in the words the client uses. This table is a copy of the
+// strings at the call sites on purpose: it exists so one state can be put on
+// screen and photographed on its own, and a photograph is only worth taking of
+// the words that ship. Rewording a call site means rewording its row here; the
+// capture is a rendering check, not a wording check.
+struct StateCopy {
+    const char *list;
+    const char *kind;
+    const char *title;
+    const char *hint;
+    bool action; // the state offers a button
+    bool chat;   // the message column keeps its own placeholder widget
+};
+
+const StateCopy ProbeStates[] = {
+    {"channel", "empty", "No servers", "Join a server and its channels will be listed here.", false, false},
+    {"channel", "loading", "Connecting to Discord", "Your servers and channels will appear in a moment.", false, false},
+    {"channel", "error", "Token rejected", "Discord did not accept this token. Set a new one.", true, false},
+    {"member", "empty", "No members listed", "Direct messages have no member list.", false, false},
+    {"member", "loading", "Connecting to Discord", "Members will appear once the guild loads.", false, false},
+    {"member", "error", "Token rejected", "Discord did not accept this token.", true, false},
+    {"message", "empty", "Nothing open", "Pick a conversation from the list.", false, true},
+    {"message", "loading", "Connecting to Discord", "This takes a few seconds.", false, true},
+    {"message", "error", "Token rejected", "Discord did not accept this token. Set a new one.", true, true},
+};
+
+PaneStateKind KindFromName(const std::string &name) {
+    if (name == "loading") return PaneStateKind::Loading;
+    if (name == "error") return PaneStateKind::Error;
+    return PaneStateKind::Empty;
+}
+
+// One cell: the real widget tree for that pane and that state, in a fixed-size
+// frame so nine of them can sit in a grid and one can be photographed alone.
+Gtk::Widget *MakeStateCell(const StateCopy &copy, int width, int height) {
+    auto *frame = Gtk::make_managed<Gtk::Box>(Gtk::ORIENTATION_VERTICAL);
+    frame->set_size_request(width, height);
+    frame->set_hexpand(false);
+
+    const auto kind = KindFromName(copy.kind);
+
+    if (!copy.chat) {
+        auto *state = Gtk::make_managed<PaneState>();
+        state->SetState(kind, copy.title, copy.hint);
+        if (copy.action) {
+            state->SetAction("Retry connection");
+        } else {
+            state->HideAction();
+        }
+        frame->pack_start(*state, Gtk::PACK_EXPAND_WIDGET);
+    } else {
+        // The message column's own placeholder, wearing the same family: the
+        // class names are the contract, and it is the widget the client uses.
+        auto *pane = Gtk::make_managed<Gtk::Box>(Gtk::ORIENTATION_VERTICAL, 8);
+        pane->get_style_context()->add_class("chat-placeholder");
+        ApplyPaneStateClass(pane->get_style_context(), kind);
+        pane->set_halign(Gtk::ALIGN_CENTER);
+        pane->set_valign(Gtk::ALIGN_CENTER);
+        pane->set_hexpand(true);
+        pane->set_vexpand(true);
+
+        // The real hint wraps and measures itself against the chat column, which
+        // is hundreds of pixels wide. A cell is not, and an unwrapped sentence
+        // drawn in one runs off both edges of the photograph. The measure is
+        // derived from the cell so the grid's narrower cells wrap sooner.
+        const int measure = (width - 28) / 7;
+
+        auto *title = Gtk::make_managed<Gtk::Label>(copy.title);
+        title->get_style_context()->add_class("chat-placeholder-title");
+        title->set_line_wrap(true);
+        title->set_justify(Gtk::JUSTIFY_CENTER);
+        auto *hint = Gtk::make_managed<Gtk::Label>(copy.hint);
+        hint->get_style_context()->add_class("chat-placeholder-hint");
+        hint->set_line_wrap(true);
+        hint->set_justify(Gtk::JUSTIFY_CENTER);
+        hint->set_max_width_chars(measure > 20 ? measure : 20);
+        pane->pack_start(*title, Gtk::PACK_SHRINK);
+        pane->pack_start(*hint, Gtk::PACK_SHRINK);
+
+        if (copy.action) {
+            auto *button = MakeButton("Set Token");
+            button->get_style_context()->add_class("suggested-action");
+            button->set_halign(Gtk::ALIGN_CENTER);
+            button->set_margin_top(6);
+            pane->pack_start(*button, Gtk::PACK_SHRINK);
+        }
+
+        frame->pack_start(*pane, Gtk::PACK_EXPAND_WIDGET);
+    }
+
+    return frame;
+}
 } // namespace
 
 StylebookWindow::StylebookWindow()
@@ -50,6 +148,40 @@ StylebookWindow::StylebookWindow()
     set_titlebar(m_header);
     m_header.show();
 
+    // One pane, one state, one window. This is the surface a capture probe
+    // photographs: the same widget tree the client builds, at a size that fits an
+    // image, with nothing else on screen to crop around. It is only meaningful
+    // together with --stylebook, and main() refuses the two apart.
+    if (!g_state_probe.empty()) {
+        m_header.set_subtitle(g_state_probe);
+        // Tall enough for a wrapped hint and an action button under it: the
+        // message column's error is three lines of text and a button in a cell
+        // this narrow, and a clipped caption is not a rendering check.
+        set_default_size(272, 208);
+
+        Gtk::Widget *cell = nullptr;
+        const auto colon = g_state_probe.find(':');
+        if (colon != std::string::npos) {
+            const auto list = g_state_probe.substr(0, colon);
+            const auto kind = g_state_probe.substr(colon + 1);
+            for (const auto &candidate : ProbeStates) {
+                if (list == candidate.list && kind == candidate.kind) {
+                    cell = MakeStateCell(candidate, 236, 152);
+                    break;
+                }
+            }
+        }
+
+        if (cell != nullptr) {
+            add(*cell);
+        } else {
+            add(*Gtk::make_managed<Gtk::Label>("unknown state: " + g_state_probe));
+        }
+
+        show_all_children();
+        return;
+    }
+
     m_scroll.get_style_context()->add_class("stylebook-scroll");
     m_scroll.set_policy(Gtk::POLICY_NEVER, Gtk::POLICY_AUTOMATIC);
     m_scroll.set_hexpand(true);
@@ -66,6 +198,7 @@ StylebookWindow::StylebookWindow()
     BuildControls();
     BuildRail();
     BuildPlaceholder();
+    BuildStates();
     BuildMessages();
     BuildEmbed();
     BuildLists();
@@ -424,9 +557,9 @@ void StylebookWindow::BuildLists() {
     auto *channel_list = Gtk::make_managed<Gtk::ListBox>();
     channel_list->get_style_context()->add_class("channel-list");
     channel_list->set_selection_mode(Gtk::SELECTION_SINGLE);
-    channel_list->append(*MakeLabel("#  general"));
-    channel_list->append(*MakeLabel("#  design"));
-    channel_list->append(*MakeLabel("#  off-topic"));
+    channel_list->append(*MakeLabel("general"));
+    channel_list->append(*MakeLabel("design"));
+    channel_list->append(*MakeLabel("off-topic"));
     channel_list->select_row(*channel_list->get_row_at_index(0));
     channels->pack_start(*channel_list, Gtk::PACK_SHRINK);
     row.pack_start(*channels, Gtk::PACK_SHRINK);
@@ -481,4 +614,35 @@ void StylebookWindow::BuildInput() {
     composer->pack_start(*send, Gtk::PACK_SHRINK);
 
     m_page.pack_start(*composer, Gtk::PACK_SHRINK);
+}
+void StylebookWindow::BuildStates() {
+    AddSection("List states");
+
+    // One column per pane, three conditions down each: nothing to show, waiting,
+    // and a connection that was refused. A row of panes is a comparison; a column
+    // is what one reader meets in order, and the order is the point - an empty
+    // pane that looks the same as a loading one is the failure this section exists
+    // to make visible.
+    auto *row = Gtk::make_managed<Gtk::Box>(Gtk::ORIENTATION_HORIZONTAL, 16);
+    row->set_margin_bottom(16);
+    m_page.pack_start(*row, Gtk::PACK_SHRINK);
+    row->show();
+
+    for (const char *list : {"channel", "member", "message"}) {
+        auto *column = Gtk::make_managed<Gtk::Box>(Gtk::ORIENTATION_VERTICAL, 8);
+        column->set_valign(Gtk::ALIGN_START);
+
+        Glib::ustring caption_text(list);
+        auto *caption = Gtk::make_managed<Gtk::Label>(caption_text.uppercase());
+        caption->set_halign(Gtk::ALIGN_START);
+        caption->get_style_context()->add_class("stylebook-caption");
+        column->pack_start(*caption, Gtk::PACK_SHRINK);
+
+        for (const auto &candidate : ProbeStates) {
+            if (Glib::ustring(list) != candidate.list) continue;
+            column->pack_start(*MakeStateCell(candidate, 210, 132), Gtk::PACK_SHRINK);
+        }
+
+        row->pack_start(*column, Gtk::PACK_SHRINK);
+    }
 }

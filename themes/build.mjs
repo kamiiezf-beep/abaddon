@@ -847,6 +847,68 @@ checkbutton:disabled label {
     margin-top: ${space.room}px;
 }
 
+/* ---- the three list states ----
+ *
+ * The channel list, the message list and the member list each go empty, each wait
+ * for data, and each can fail to get it. Before this only the message column said
+ * so; the other two were bare rectangles that looked the same whether the pane had
+ * nothing in it or had not loaded.
+ *
+ * One family of class names for all three - the chat column wears these too - so a
+ * state reads the same wherever it appears, and so there is one place to change
+ * what "waiting" looks like.
+ *
+ * The title is the state's whole voice; the hint is one sentence of why. An error
+ * is the only one that raises its voice, and it raises it to dnd, which is the
+ * colour the rest of the interface already uses for a thing that did not work.
+ * Loading stays muted rather than accent: a spinner that is not a spinner should
+ * not draw the eye the way the accent does. */
+
+.pane-state {
+    background-color: transparent;
+}
+
+.pane-state-title {
+    color: ${p.text};
+    font-size: ${type.strong}px;
+    font-weight: 600;
+}
+
+.pane-state-hint {
+    color: ${p.dim};
+    font-size: ${type.small}px;
+}
+
+/* Empty is the quiet one: the title states the reader's own situation plainly and
+   the hint is one step down from it. Written before the two that overrule it, so
+   loading and error win without either of them having to undo this. */
+.pane-state-empty .pane-state-title {
+    color: ${p.text};
+}
+
+.pane-state-empty .pane-state-hint {
+    color: ${p.dim};
+}
+
+.pane-state-loading .pane-state-title {
+    color: ${p.muted};
+}
+
+.pane-state-error .pane-state-title {
+    color: ${p.dnd};
+}
+
+.pane-state-error .pane-state-hint {
+    color: ${p.muted};
+}
+
+/* The action is a button, and a button in a state is the same button the rest of
+   the interface draws. It keeps suggested-action's fill; this only says it sits
+   under the sentence rather than beside it. */
+.pane-state-action {
+    padding: ${space.snug}px 18px ${space.snug}px 18px;
+}
+
 /* ---- voice ---- */
 
 .voice-info {

@@ -370,10 +370,10 @@ BOOL CALLBACK FindClientWindow(HWND hwnd, LPARAM param) {
 }
 } // namespace
 
-bool Platform::ClaimSingleInstance() {
+bool Platform::ClaimSingleInstance(const wchar_t *name) {
     if (g_single_instance != nullptr) return true; // this process already holds it
 
-    const HANDLE mutex = CreateMutexW(nullptr, FALSE, L"Local\\abaddon-single-instance");
+    const HANDLE mutex = CreateMutexW(nullptr, FALSE, name);
     // Cannot create it: the answer is unknown, and an unknown answer must never
     // keep the user out of their client.
     if (mutex == nullptr) return true;
@@ -415,7 +415,7 @@ bool Platform::ActivateExistingInstance() {
     return true;
 }
 #else
-bool Platform::ClaimSingleInstance() {
+bool Platform::ClaimSingleInstance(const wchar_t *) {
     return true;
 }
 

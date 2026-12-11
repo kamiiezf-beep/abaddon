@@ -50,10 +50,55 @@ MemberList::MemberList()
     });
 
     Abaddon::Get().GetDiscordClient().signal_presence_update().connect(sigc::mem_fun(*this, &MemberList::OnPresenceUpdate));
+
+    m_stack.add(m_main, "list");
+    m_stack.add(m_state, "state");
+    m_stack.set_visible_child(m_main);
+    m_stack.set_vexpand(true);
+    m_stack.show();
+    m_main.show();
 }
 
 Gtk::Widget *MemberList::GetRoot() {
-    return &m_main;
+    return &m_stack;
+}
+
+void MemberList::UpdatePlaceholder(bool discord_started, bool discord_ready, bool token_rejected) {
+    if (!discord_ready) {
+        if (token_rejected) {
+            m_state.SetState(PaneStateKind::Error, "Token rejected", "Discord did not accept this token.");
+        } else if (discord_started) {
+            m_state.SetState(PaneStateKind::Loading, "Connecting to Discord", "Members will appear once the guild loads.");
+        } else {
+            m_state.SetState(PaneStateKind::Empty, "Not signed in", "Set a Discord token to see members.");
+        }
+        m_state.HideAction();
+        m_state.show();
+        m_stack.set_visible_child(m_state);
+        return;
+    }
+
+    if (!m_active_channel.IsValid()) {
+        m_state.SetState(PaneStateKind::Empty, "No conversation open", "A member list belongs to a conversation.");
+        m_state.HideAction();
+        m_state.show();
+        m_stack.set_visible_child(m_state);
+        return;
+    }
+
+    if (m_model->children().empty()) {
+        // A direct message has no member list, and a channel whose list has not
+        // arrived yet has an empty one. Both are empty; only one of them is worth
+        // a sentence, and the reader cannot tell which they are looking at
+        // without it.
+        m_state.SetState(PaneStateKind::Empty, "No members listed", "Direct messages have no member list.");
+        m_state.HideAction();
+        m_state.show();
+        m_stack.set_visible_child(m_state);
+        return;
+    }
+
+    m_stack.set_visible_child(m_main);
 }
 
 void MemberList::UpdateMemberList() {

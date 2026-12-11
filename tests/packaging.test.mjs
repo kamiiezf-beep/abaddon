@@ -358,8 +358,18 @@ ok(
   "a bad stylesheet leaves the window wearing the last good one",
   /auto provider = Gtk::CssProvider::create\(\);/.test(abaddonSource) &&
     /m_css_provider = provider;/.test(abaddonSource) &&
-    /if \(!parse_error\.empty\(\)\) \{\s*ReportCSSFailure\(parse_error\);\s*return;/.test(abaddonSource),
+    /if \(!parse_errors\.empty\(\)\) \{[\s\S]{0,400}?ReportCSSFailure\(detail\);\s*return;/.test(abaddonSource),
   "remove-then-load turns every typo into an unthemed window"
+);
+// One unsupported property rejects the whole sheet, and the loader that reports
+// only the first one turns that into one launch per property: a single
+// `line-height` in the base layer hid a second bad declaration behind it, and
+// every colour in the theme was gone in the meantime.
+ok(
+  "every stylesheet parse error is reported, not just the first",
+  /std::vector<std::string> parse_errors;/.test(abaddonSource) &&
+    /for \(const auto &message : parse_errors\) \{\s*spdlog::get\("ui"\)->error\("stylesheet \{\} parse error/.test(abaddonSource),
+  "the sheet is all-or-nothing, so the error list is the whole list"
 );
 ok(
   "a stylesheet failure uses the client's own dialog",
@@ -674,16 +684,25 @@ ok(
 // launch is never refused because the last one died badly.
 ok(
   "the claim is a named mutex, and its handle is the whole record of it",
-  /CreateMutexW\(nullptr, FALSE, L"Local\\\\abaddon-single-instance"\)/.test(positionPlatformSource) &&
+  /ClaimSingleInstance\(const wchar_t \*name = L"Local\\\\abaddon-single-instance"\)/.test(positionPlatformHeader) &&
+    /CreateMutexW\(nullptr, FALSE, name\)/.test(positionPlatformSource) &&
     /if \(GetLastError\(\) == ERROR_ALREADY_EXISTS\) \{\s*CloseHandle\(mutex\);\s*return false;\s*\}/.test(positionPlatformSource) &&
     /g_single_instance = mutex;/.test(positionPlatformSource) &&
     !/CloseHandle\(g_single_instance\)/.test(positionPlatformSource),
   "a lock file is state that outlives the process that wrote it, which is the exact bug a crashed copy would leave behind"
 );
+// The stylebook is a developer surface that opens without a connection and holds
+// nothing the client holds open, so sharing the client's claim only meant the
+// theme could not be looked at while the client was running.
+ok(
+  "the stylebook claims a name of its own",
+  /const wchar_t \*instance_claim = g_stylebook[\s\S]{0,120}?abaddon-stylebook-single-instance[\s\S]{0,60}?abaddon-single-instance/.test(abaddonSource),
+  "one claim for both meant closing the client to look at a page of widgets"
+);
 ok(
   "a copy that loses the claim leaves before GTK is started",
   (() => {
-    const claim = abaddonSource.indexOf("Platform::ClaimSingleInstance()");
+    const claim = abaddonSource.indexOf("Platform::ClaimSingleInstance(instance_claim)");
     const gtk = abaddonSource.indexOf("Gtk::Main::init_gtkmm_internals");
     if (claim < 0 || gtk < 0 || claim > gtk) return false;
     const between = abaddonSource.slice(claim, gtk);
@@ -700,7 +719,7 @@ ok(
 );
 ok(
   "a platform without the notion still opens the client",
-  /#else\r?\nbool Platform::ClaimSingleInstance\(\) \{\r?\n    return true;\r?\n\}[\s\S]{0,80}?bool Platform::ActivateExistingInstance\(\) \{\r?\n    return false;\r?\n\}/.test(positionPlatformSource),
+  /#else\r?\nbool Platform::ClaimSingleInstance\(const wchar_t \*\) \{\r?\n    return true;\r?\n\}[\s\S]{0,80}?bool Platform::ActivateExistingInstance\(\) \{\r?\n    return false;\r?\n\}/.test(positionPlatformSource),
   "failing closed on a platform with no lock would be a client that never opens"
 );
 
@@ -1060,7 +1079,7 @@ const themeScript = read("themes/build.mjs");
 
 // With no token the client is one empty state, so a channel row, a member row,
 // a message and an embed are all unreachable - and all four carry theme rules.
-ok("--stylebook is parsed", /argv\[i\]\) == "--stylebook"/.test(abaddonBody));
+ok("--stylebook is parsed", /arg == "--stylebook"/.test(abaddonBody));
 ok(
   "the stylebook is a separate application id",
   /g_stylebook \? "io\.github\.uowuo\.abaddon\.stylebook" : "io\.github\.uowuo\.abaddon"/.test(abaddonBody),

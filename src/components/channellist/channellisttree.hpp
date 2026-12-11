@@ -28,6 +28,10 @@ public:
     void UpdateListing();
     void SetActiveChannel(Snowflake id, bool expand_to);
 
+    // Whether the listing has anything in it. A guild with no channels is still
+    // a guild the reader joined, so it counts.
+    [[nodiscard]] bool IsEmpty() const;
+
     // channel list should be populated when this is called
     void UseExpansionState(const ExpansionStateRoot &state);
     ExpansionStateRoot GetExpansionState() const;

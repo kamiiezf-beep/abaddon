@@ -3,11 +3,13 @@
 
 #include <gdkmm/pixbuf.h>
 #include <gtkmm/scrolledwindow.h>
+#include <gtkmm/stack.h>
 #include <gtkmm/treemodel.h>
 #include <gtkmm/treestore.h>
 #include <gtkmm/treeview.h>
 
 #include "cellrenderermemberlist.hpp"
+#include "components/panestate.hpp"
 #include "discord/user.hpp"
 #include "discord/snowflake.hpp"
 
@@ -19,6 +21,11 @@ public:
     void UpdateMemberList();
     void Clear();
     void SetActiveChannel(Snowflake id);
+
+    // The pane's three non-list states. Called from the same place the chat
+    // column is told the same four facts, so the two panes cannot disagree about
+    // whether the client is connected.
+    void UpdatePlaceholder(bool discord_started, bool discord_ready, bool token_rejected);
 
 private:
     void OnCellRender(uint64_t id);
@@ -52,6 +59,11 @@ private:
     Gtk::TreePath m_path_for_menu;
 
     Gtk::ScrolledWindow m_main;
+
+    // The pane used to be the scrolled window on its own, so "no members" and
+    // "not loaded yet" and "not connected" were the same empty rectangle.
+    Gtk::Stack m_stack;
+    PaneState m_state;
 
     Snowflake m_active_channel;
     Snowflake m_active_guild;
