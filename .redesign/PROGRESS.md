@@ -510,3 +510,51 @@ gate nobody knows the shape of.
 - `tests/packaging.test.mjs` -> 193 checks, 0 failures.
 - Fourteen suites green, exit 0.
 - Regeneration byte-identical across two consecutive runs.
+
+### 2026-12-10 - Order 5 findings closed
+
+Fixed at `1653e56`. FreeBuff's verdicts at `c4dbf72`: `REQ-PAINT-1` pass,
+`REQ-TOKENS-1a` pass (52 pairs), `REQ-TOKENS-1b` pass (416 pairs),
+`REQ-A11Y-1` fail, `REQ-SET-1` unverified - the last only because his runner has
+no `build-standalone\abaddon.exe`; it is green here.
+
+**The scanner was blind, and that is the finding that matters.** The tinted-label
+walk split `build.mjs` on `}` and called each piece a rule. Every declaration
+that interpolates a role ends in `${...}`, so the split cut at the
+interpolation's own brace: 101 label lines, 0 matches, 226 pieces, both this
+check and the focus-ring check green since they were written. Order 5 proved it
+by planting a 90% wash and a 30% ring and watching the suite stay 39/0. The CSS
+is now read as CSS - template literals only, `${...}` consumed as one opaque
+token by brace depth, comments stripped, only the remaining braces delimiting
+rules - and the same two plants now fail with the rule named.
+
+**The composer ring was the last wash.** `tint(accent, "0.55")` on the message
+input: 2.42 slate, 2.94 gruvbox, 2.77 nord. Solid accent border plus solid
+accent shadow now.
+
+**Two gates were believing themselves.** A hash cannot see a rewrite that kept
+the bytes - measured by rewriting a fixture with its own content: same SHA-256,
+moved `LastWriteTimeUtc`. The settings instrument now fingerprints content,
+length and write time, and proves the fingerprint against a scratch file before
+it measures anything. `run-all.ps1` now reads each suite's tally: no
+`checks: N failures: M`, or zero checks, records exit 126. Proved by truncating
+`closure.test.ps1` to zero bytes: RED 126, then restored byte for byte.
+
+`apply.test.ps1` matched `res\css`, so a POSIX host that printed `res/css`
+failed a suite that did its job; the pattern is `res[\\/]css`.
+
+### Evidence
+
+- `themes/tests/tokens.test.mjs` -> 40 checks, 0 failures; two planted defects
+  fail it, restore is green.
+- `.redesign/check-settings.ps1` -> 27 checks, 0 failures, including the
+  fingerprint self-proof.
+- `tests/run-all.ps1` -> 14 green; an emptied suite file is RED 126.
+- `node .redesign/tools/contrast.mjs` -> 8 themes, 416 pairs, 0 failed.
+- Regeneration byte-identical.
+
+### Still unverified
+
+- Whether GTK3 paints a `box-shadow` annulus outside the widget allocation. Both
+  rings are solid accent either way; this is a screenshot, not a tree.
+- Off on screen, and the 60-second idle CPU number. Both need the live client.
