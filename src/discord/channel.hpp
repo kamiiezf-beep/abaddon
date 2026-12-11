@@ -84,6 +84,10 @@ struct ChannelData {
     void update_from_json(const nlohmann::json &j);
 
     [[nodiscard]] bool NSFW() const;
+    // A private thread that has been locked. The metadata carries it as an
+    // optional bool, and "absent" means a channel that is not a thread at all,
+    // so an absent value is false rather than unknown here.
+    [[nodiscard]] bool Locked() const;
     [[nodiscard]] bool IsDM() const noexcept;
     [[nodiscard]] bool IsThread() const noexcept;
     [[nodiscard]] bool IsJoinedThread() const;

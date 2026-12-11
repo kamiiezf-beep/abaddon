@@ -98,9 +98,35 @@ ChannelListTree::ChannelListTree()
     });
 
     m_filter_model->set_visible_func([this](const Gtk::TreeModel::const_iterator &iter) -> bool {
-        if (!m_classic || m_updating_listing) return true;
+        if (m_updating_listing) return true;
 
         const RenderType type = (*iter)[m_columns.m_type];
+
+        // Hiding muted channels is not a classic-mode courtesy. A channel the
+        // reader has muted is one they have already said they do not want to
+        // read, and the setting has to work in whichever layout they are using -
+        // the old filter only ever ran in the classic list, so the same switch
+        // would have done nothing in the default one.
+        //
+        // Categories, guilds and DM headers are left alone: they are rows the
+        // reader did not mute, and removing a category because its only channel
+        // is muted would take the category's name with it.
+        if (Abaddon::Get().GetSettings().HideMutedChannels) {
+            switch (type) {
+                case RenderType::TextChannel:
+                case RenderType::Thread:
+                case RenderType::VoiceChannel:
+                case RenderType::VoiceStage: {
+                    const auto id = static_cast<Snowflake>((*iter)[m_columns.m_id]);
+                    if (Abaddon::Get().GetDiscordClient().IsChannelMuted(id)) return false;
+                    break;
+                }
+                default:
+                    break;
+            }
+        }
+
+        if (!m_classic) return true;
 
         if (m_classic_selected_dms) {
             if (iter->parent()) return true;
@@ -127,6 +153,7 @@ ChannelListTree::ChannelListTree()
     column->add_attribute(renderer->property_id(), m_columns.m_id);
     column->add_attribute(renderer->property_expanded(), m_columns.m_expanded);
     column->add_attribute(renderer->property_nsfw(), m_columns.m_nsfw);
+    column->add_attribute(renderer->property_locked(), m_columns.m_locked);
     column->add_attribute(renderer->property_color(), m_columns.m_color);
     column->add_attribute(renderer->property_voice_state(), m_columns.m_voice_flags);
     m_view.append_column(*column);
@@ -522,8 +549,9 @@ void ChannelListTree::UpdateChannel(Snowflake id) {
 
     // refresh stuff that might have changed
     const bool is_orphan_TMP = !channel->ParentID.has_value();
-    (*iter)[m_columns.m_name] = "#" + Glib::Markup::escape_text(*channel->Name);
+    (*iter)[m_columns.m_name] = Glib::Markup::escape_text(*channel->Name);
     (*iter)[m_columns.m_nsfw] = channel->NSFW();
+    (*iter)[m_columns.m_locked] = channel->Locked();
     (*iter)[m_columns.m_sort] = *channel->Position + (is_orphan_TMP ? OrphanChannelSortOffset : 0);
 
     // check if the parent has changed
@@ -555,8 +583,9 @@ void ChannelListTree::UpdateCreateChannel(const ChannelData &channel) {
     }
     channel_row[m_columns.m_type] = IsTextChannel(channel.Type) ? RenderType::TextChannel : RenderType::VoiceChannel;
     channel_row[m_columns.m_id] = channel.ID;
-    channel_row[m_columns.m_name] = "#" + Glib::Markup::escape_text(*channel.Name);
+    channel_row[m_columns.m_name] = Glib::Markup::escape_text(*channel.Name);
     channel_row[m_columns.m_nsfw] = channel.NSFW();
+    channel_row[m_columns.m_locked] = channel.Locked();
     if (orphan)
         channel_row[m_columns.m_sort] = *channel.Position + OrphanChannelSortOffset;
     else
@@ -608,7 +637,7 @@ void ChannelListTree::OnThreadDelete(const ThreadDeleteData &data) {
 void ChannelListTree::OnThreadUpdate(const ThreadUpdateData &data) {
     auto iter = GetIteratorForRowFromID(data.Thread.ID);
     if (iter)
-        (*iter)[m_columns.m_name] = "- " + Glib::Markup::escape_text(*data.Thread.Name);
+        (*iter)[m_columns.m_name] = Glib::Markup::escape_text(*data.Thread.Name);
 
     if (data.Thread.ThreadMetadata->IsArchived)
         DeleteThreadRow(data.Thread.ID);
@@ -971,7 +1000,7 @@ Gtk::TreeModel::iterator ChannelListTree::AddGuild(const GuildData &guild, const
         auto channel_row = *m_model->append(guild_row.children());
         if (IsTextChannel(channel.Type)) {
             channel_row[m_columns.m_type] = RenderType::TextChannel;
-            channel_row[m_columns.m_name] = "#" + Glib::Markup::escape_text(*channel.Name);
+            channel_row[m_columns.m_name] = Glib::Markup::escape_text(*channel.Name);
         } else if (channel.Type == ChannelType::GUILD_STAGE_VOICE) {
             channel_row[m_columns.m_type] = RenderType::VoiceStage;
             channel_row[m_columns.m_name] = Glib::Markup::escape_text(*channel.Name);
@@ -984,6 +1013,7 @@ Gtk::TreeModel::iterator ChannelListTree::AddGuild(const GuildData &guild, const
         channel_row[m_columns.m_id] = channel.ID;
         channel_row[m_columns.m_sort] = *channel.Position + OrphanChannelSortOffset;
         channel_row[m_columns.m_nsfw] = channel.NSFW();
+        channel_row[m_columns.m_locked] = channel.Locked();
         add_threads(channel, channel_row);
         m_tmp_row_map[channel.ID] = channel_row;
     }
@@ -1004,7 +1034,7 @@ Gtk::TreeModel::iterator ChannelListTree::AddGuild(const GuildData &guild, const
             auto channel_row = *m_model->append(cat_row.children());
             if (IsTextChannel(channel.Type)) {
                 channel_row[m_columns.m_type] = RenderType::TextChannel;
-                channel_row[m_columns.m_name] = "#" + Glib::Markup::escape_text(*channel.Name);
+                channel_row[m_columns.m_name] = Glib::Markup::escape_text(*channel.Name);
             } else if (channel.Type == ChannelType::GUILD_STAGE_VOICE) {
                 channel_row[m_columns.m_type] = RenderType::VoiceStage;
                 channel_row[m_columns.m_name] = Glib::Markup::escape_text(*channel.Name);
@@ -1017,6 +1047,7 @@ Gtk::TreeModel::iterator ChannelListTree::AddGuild(const GuildData &guild, const
             channel_row[m_columns.m_id] = channel.ID;
             channel_row[m_columns.m_sort] = *channel.Position;
             channel_row[m_columns.m_nsfw] = channel.NSFW();
+            channel_row[m_columns.m_locked] = channel.Locked();
             add_threads(channel, channel_row);
             m_tmp_row_map[channel.ID] = channel_row;
         }
@@ -1044,9 +1075,10 @@ Gtk::TreeModel::iterator ChannelListTree::CreateThreadRow(const Gtk::TreeNodeChi
     auto thread_row = *thread_iter;
     thread_row[m_columns.m_type] = RenderType::Thread;
     thread_row[m_columns.m_id] = channel.ID;
-    thread_row[m_columns.m_name] = "- " + Glib::Markup::escape_text(*channel.Name);
+    thread_row[m_columns.m_name] = Glib::Markup::escape_text(*channel.Name);
     thread_row[m_columns.m_sort] = static_cast<int64_t>(channel.ID);
     thread_row[m_columns.m_nsfw] = false;
+    thread_row[m_columns.m_locked] = channel.Locked();
 
     return thread_iter;
 }
@@ -1570,6 +1602,7 @@ ChannelListTree::ModelColumns::ModelColumns() {
     add(m_icon_anim);
     add(m_sort);
     add(m_nsfw);
+    add(m_locked);
     add(m_expanded);
     add(m_color);
     add(m_voice_flags);

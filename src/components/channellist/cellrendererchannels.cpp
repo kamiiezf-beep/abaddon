@@ -11,48 +11,181 @@ constexpr static int MentionsRightPad = 7;
 constexpr static double M_PI = 3.14159265358979;
 #endif
 
+void AddUnreadIndicator(const Cairo::RefPtr<Cairo::Context> &cr, Gtk::Widget &widget, const Gdk::Rectangle &background_area);
+
+/* ---- the icon family ----
+ *
+ * Every channel type is drawn here, by one function, with one pen. Before this
+ * the list mixed three families: a "#" typed into the label for text channels,
+ * an emoji for voice and stage, and a "- " typed into the label for threads. The
+ * hash and the dash were characters, so they took their size from the text
+ * renderer, their baseline from the text renderer, and their antialiasing from
+ * whatever Pango decided that row; the emoji was a 14pt layout in "sans" at an
+ * optical size nothing else shared. A column of channels therefore read as three
+ * lists stacked on top of each other, and the one thing a navigation list has to
+ * be is one object.
+ *
+ * The geometry below is a 12x12 box at the origin, stroked at one weight with
+ * round caps. Nothing here is a character, so nothing here moves when the font
+ * changes and nothing inherits a baseline it did not choose.
+ */
+
+namespace {
+
+enum class Glyph {
+    Hash,
+    Lock,
+    Speaker,
+    Tower,
+    Thread,
+};
+
+constexpr double GlyphBox = 12.0;
+constexpr double GlyphPen = 1.4;
+
+// The colour the sheet says an icon is. The palette layer defines these names
+// (@define-color in themes/build.mjs) so the stylesheet owns the colour and this
+// file only asks for it by role. When a style context cannot resolve one - a
+// stylesheet from before this change, or a theme that is not ours - the row's
+// own text colour is the fallback, which is where the hash got its colour from
+// before anyway.
+Gdk::RGBA LookupIconColour(Gtk::Widget &widget, const Glib::ustring &name) {
+    Gdk::RGBA colour;
+    if (widget.get_style_context()->lookup_color(name, colour)) {
+        return colour;
+    }
+    return widget.get_style_context()->get_color(Gtk::STATE_FLAG_NORMAL);
+}
+
+Gdk::RGBA IconColour(Gtk::Widget &widget, bool selected, bool unread) {
+    if (selected) return LookupIconColour(widget, "abaddon_glyph_selected");
+    if (unread) return LookupIconColour(widget, "abaddon_glyph_unread");
+    return LookupIconColour(widget, "abaddon_glyph");
+}
+
+void StrokeGlyph(const Cairo::RefPtr<Cairo::Context> &cr, double x, double y, Glyph glyph) {
+    cr->save();
+    cr->translate(x, y);
+    cr->set_line_width(GlyphPen);
+    cr->set_line_cap(Cairo::LINE_CAP_ROUND);
+    cr->set_line_join(Cairo::LINE_JOIN_ROUND);
+
+    switch (glyph) {
+        case Glyph::Hash:
+            // Two rails, two ties, the rails leaning the way a hash leans. A
+            // typed "#" leans differently in every font.
+            cr->move_to(4.7, 1.5);
+            cr->line_to(3.3, 10.5);
+            cr->move_to(8.7, 1.5);
+            cr->line_to(7.3, 10.5);
+            cr->move_to(1.5, 4.4);
+            cr->line_to(10.5, 4.4);
+            cr->move_to(1.5, 7.6);
+            cr->line_to(10.5, 7.6);
+            break;
+
+        case Glyph::Lock:
+            cr->rectangle(2.0, 5.5, 8.0, 5.0);
+            cr->move_to(4.0, 5.5);
+            cr->line_to(4.0, 4.0);
+            cr->curve_to(4.0, 1.4, 8.0, 1.4, 8.0, 4.0);
+            cr->line_to(8.0, 5.5);
+            break;
+
+        case Glyph::Speaker:
+            cr->move_to(1.5, 4.4);
+            cr->line_to(4.0, 4.4);
+            cr->line_to(6.8, 1.5);
+            cr->line_to(6.8, 10.5);
+            cr->line_to(4.0, 7.6);
+            cr->line_to(1.5, 7.6);
+            cr->close_path();
+            // One wave. Two at this size is a smudge, and the second one is the
+            // first one's job.
+            cr->move_to(9.0, 3.6);
+            cr->curve_to(10.7, 5.0, 10.7, 7.0, 9.0, 8.4);
+            break;
+
+        case Glyph::Tower:
+            // A broadcast mark: the dot is the stage, the arcs are the room
+            // hearing it. new_sub_path, not new_path - the dot and the arcs are
+            // one stroke at one weight, not three trips to the pen.
+            cr->arc(6.0, 8.6, 1.2, 0.0, 2.0 * M_PI);
+            cr->begin_new_sub_path();
+            cr->arc(6.0, 8.6, 3.4, M_PI * 1.18, M_PI * 1.82);
+            cr->begin_new_sub_path();
+            cr->arc(6.0, 8.6, 5.0, M_PI * 1.20, M_PI * 1.80);
+            break;
+
+        case Glyph::Thread:
+            // A conversation with a tail: the same box as a channel, with a
+            // corner pulled out of it.
+            CairoUtil::PathRoundedRect(cr, 1.5, 1.5, 9.0, 7.0, 2.0);
+            cr->move_to(3.8, 8.5);
+            cr->line_to(3.8, 10.6);
+            cr->line_to(6.2, 8.5);
+            break;
+    }
+
+    cr->stroke();
+    cr->restore();
+}
+
+// One chevron, two angles. Collapsed points along the row, expanded points down
+// it: a quarter turn of the same three points, not a second polygon. The old
+// shape drew two different polylines for the two states, so "the same chevron,
+// rotated" was a claim nothing in the code could keep true.
+void RenderExpander(int x_offset, const Cairo::RefPtr<Cairo::Context> &cr, Gtk::Widget &widget, const Gdk::Rectangle &background_area, bool is_expanded) {
+    constexpr static double half = 4.0;
+
+    cr->save();
+    cr->translate(background_area.get_x() + x_offset + GlyphBox / 2.0,
+                  background_area.get_y() + background_area.get_height() / 2.0);
+    cr->rotate(is_expanded ? M_PI / 2.0 : 0.0);
+
+    cr->move_to(-half * 0.5, -half);
+    cr->line_to(half * 0.5, 0.0);
+    cr->line_to(-half * 0.5, half);
+
+    auto expander_color = Gdk::RGBA(Abaddon::Get().GetSettings().ChannelsExpanderColor);
+    if (expander_color.get_alpha_u() == 0) {
+        expander_color = LookupIconColour(widget, "abaddon_glyph");
+    }
+    cr->set_source_rgba(expander_color.get_red(), expander_color.get_green(), expander_color.get_blue(), expander_color.get_alpha());
+    cr->set_line_width(GlyphPen);
+    cr->set_line_cap(Cairo::LINE_CAP_ROUND);
+    cr->set_line_join(Cairo::LINE_JOIN_ROUND);
+    cr->stroke();
+    cr->restore();
+}
+
+// The row's bold weight is the second half of the unread signal: the bar says a
+// channel moved, the weight says which name it is. Both have to survive motion
+// being off, so neither of them animates.
+void SetUnreadWeight(Gtk::CellRendererText &text, bool unread) {
+    text.property_weight() = unread ? Pango::WEIGHT_BOLD : Pango::WEIGHT_NORMAL;
+}
+
+} // namespace
+
 void AddUnreadIndicator(const Cairo::RefPtr<Cairo::Context> &cr, Gtk::Widget &widget, const Gdk::Rectangle &background_area) {
     static const auto color_setting = Gdk::RGBA(Abaddon::Get().GetSettings().UnreadIndicatorColor);
 
-    const auto color = color_setting.get_alpha_u() > 0 ? color_setting : widget.get_style_context()->get_background_color(Gtk::STATE_FLAG_SELECTED);
+    const auto color = color_setting.get_alpha_u() > 0 ? color_setting : LookupIconColour(widget, "abaddon_unread");
 
-    cr->set_source_rgb(color.get_red(), color.get_green(), color.get_blue());
+    cr->set_source_rgba(color.get_red(), color.get_green(), color.get_blue(), color.get_alpha());
     const auto x = background_area.get_x();
     const auto y = background_area.get_y();
     const auto w = background_area.get_width();
     const auto h = background_area.get_height();
-    cr->rectangle(x, y, 3, h);
+    // A rounded bar, inset from the row's edges so it reads as a mark on the row
+    // rather than a border of it. The row's own radius clips nothing here - this
+    // is a filled shape, not an edge - so the inset is what keeps it inside the
+    // pill at every radius the palette asks for.
+    CairoUtil::PathRoundedRect(cr, x + 1.5, y + 2.0, 3.0, std::max(h - 4.0, 4.0), 1.5);
     cr->fill();
 }
 
-void RenderExpander(int x_offset, const Cairo::RefPtr<Cairo::Context> &cr, Gtk::Widget &widget, const Gdk::Rectangle &background_area, bool is_expanded) {
-    constexpr static int len = 5;
-    int x1, y1, x2, y2, x3, y3;
-    if (is_expanded) {
-        x1 = background_area.get_x() + x_offset;
-        y1 = background_area.get_y() + background_area.get_height() / 2 - len;
-        x2 = background_area.get_x() + x_offset + len;
-        y2 = background_area.get_y() + background_area.get_height() / 2 + len;
-        x3 = background_area.get_x() + x_offset + len * 2;
-        y3 = background_area.get_y() + background_area.get_height() / 2 - len;
-    } else {
-        x1 = background_area.get_x() + x_offset;
-        y1 = background_area.get_y() + background_area.get_height() / 2 - len;
-        x2 = background_area.get_x() + x_offset + len * 2;
-        y2 = background_area.get_y() + background_area.get_height() / 2;
-        x3 = background_area.get_x() + x_offset;
-        y3 = background_area.get_y() + background_area.get_height() / 2 + len;
-    }
-    cr->move_to(x1, y1);
-    cr->line_to(x2, y2);
-    cr->line_to(x3, y3);
-    auto expander_color = Gdk::RGBA(Abaddon::Get().GetSettings().ChannelsExpanderColor);
-    if (expander_color.get_alpha_u() == 0) {
-        expander_color = widget.get_style_context()->get_background_color(Gtk::STATE_FLAG_SELECTED);
-    }
-    cr->set_source_rgb(expander_color.get_red(), expander_color.get_green(), expander_color.get_blue());
-    cr->stroke();
-}
 
 CellRendererChannels::CellRendererChannels()
     : Glib::ObjectBase(typeid(CellRendererChannels))
@@ -64,6 +197,7 @@ CellRendererChannels::CellRendererChannels()
     , m_property_pixbuf_animation(*this, "pixbuf-animation")
     , m_property_expanded(*this, "expanded")
     , m_property_nsfw(*this, "nsfw")
+    , m_property_locked(*this, "locked")
     , m_property_color(*this, "color")
     , m_property_voice_state(*this, "voice-state") {
     property_mode() = Gtk::CELL_RENDERER_MODE_ACTIVATABLE;
@@ -100,6 +234,10 @@ Glib::PropertyProxy<bool> CellRendererChannels::property_expanded() {
 
 Glib::PropertyProxy<bool> CellRendererChannels::property_nsfw() {
     return m_property_nsfw.get_proxy();
+}
+
+Glib::PropertyProxy<bool> CellRendererChannels::property_locked() {
+    return m_property_locked.get_proxy();
 }
 
 Glib::PropertyProxy<std::optional<Gdk::RGBA>> CellRendererChannels::property_color() {
@@ -219,9 +357,9 @@ void CellRendererChannels::render_vfunc(const Cairo::RefPtr<Cairo::Context> &cr,
         case RenderType::Thread:
             return render_vfunc_thread(cr, widget, background_area, cell_area, flags);
         case RenderType::VoiceChannel:
-            return render_vfunc_voice_channel(cr, widget, background_area, cell_area, flags, "\U0001F50A");
+            return render_vfunc_voice_channel(cr, widget, background_area, cell_area, flags, false);
         case RenderType::VoiceStage:
-            return render_vfunc_voice_channel(cr, widget, background_area, cell_area, flags, "\U0001F4E1");
+            return render_vfunc_voice_channel(cr, widget, background_area, cell_area, flags, true);
         case RenderType::VoiceParticipant:
             return render_vfunc_voice_participant(cr, widget, background_area, cell_area, flags);
         case RenderType::DMHeader:
@@ -465,7 +603,10 @@ void CellRendererChannels::render_vfunc_channel(const Cairo::RefPtr<Cairo::Conte
     Gtk::Requisition minimum_size, natural_size;
     m_renderer_text.get_preferred_size(widget, minimum_size, natural_size);
 
-    const int text_x = background_area.get_x() + 21;
+    constexpr static double IconX = 6.0;
+    constexpr static double TextX = 21.0;
+
+    const int text_x = background_area.get_x() + TextX;
     const int text_y = background_area.get_y() + background_area.get_height() / 2 - natural_size.height / 2;
     const int text_w = natural_size.width;
     const int text_h = natural_size.height;
@@ -475,6 +616,21 @@ void CellRendererChannels::render_vfunc_channel(const Cairo::RefPtr<Cairo::Conte
     auto &discord = Abaddon::Get().GetDiscordClient();
     const auto id = m_property_id.get_value();
     const bool is_muted = discord.IsChannelMuted(id);
+    const bool unreads = Abaddon::Get().GetSettings().Unreads;
+    const int unread_state = unreads ? discord.GetUnreadStateForChannel(id) : -1;
+
+    // The glyph and the label share a colour, a weight and a state, so they are
+    // decided once here rather than twice in two places that can disagree.
+    const bool selected = (flags & Gtk::CELL_RENDERER_SELECTED) != 0;
+    auto glyph_colour = IconColour(widget, selected, unread_state > 0);
+    if (is_muted) glyph_colour.set_alpha(0.6);
+
+    cr->save();
+    cr->set_source_rgba(glyph_colour.get_red(), glyph_colour.get_green(), glyph_colour.get_blue(), glyph_colour.get_alpha());
+    StrokeGlyph(cr, background_area.get_x() + IconX,
+                background_area.get_y() + background_area.get_height() / 2.0 - GlyphBox / 2.0,
+                property_locked() ? Glyph::Lock : Glyph::Hash);
+    cr->restore();
 
     static const auto nsfw_color = Gdk::RGBA(Abaddon::Get().GetSettings().NSFWChannelColor);
 
@@ -482,14 +638,13 @@ void CellRendererChannels::render_vfunc_channel(const Cairo::RefPtr<Cairo::Conte
     if (property_nsfw()) color = nsfw_color;
     if (is_muted) color.set_alpha(0.6);
 
+    SetUnreadWeight(m_renderer_text, unread_state > 0);
     m_renderer_text.property_foreground_rgba() = color;
     m_renderer_text.render(cr, widget, background_area, text_cell_area, flags);
     m_renderer_text.property_foreground_set() = false;
 
     // unread
-    if (!Abaddon::Get().GetSettings().Unreads) return;
-
-    const auto unread_state = discord.GetUnreadStateForChannel(id);
+    if (!unreads) return;
     if (unread_state < 0) return;
 
     if (!is_muted) {
@@ -527,7 +682,13 @@ void CellRendererChannels::render_vfunc_thread(const Cairo::RefPtr<Cairo::Contex
     Gtk::Requisition minimum_size, natural_size;
     m_renderer_text.get_preferred_size(widget, minimum_size, natural_size);
 
-    const int text_x = background_area.get_x() + 26;
+    // One indent past a channel: 21 for the glyph, 36 for the label. A thread is
+    // a channel that lives inside a channel, and the list says so by position
+    // rather than by typing a dash in front of the name.
+    constexpr static double IconX = 21.0;
+    constexpr static double TextX = 36.0;
+
+    const int text_x = background_area.get_x() + TextX;
     const int text_y = background_area.get_y() + background_area.get_height() / 2 - natural_size.height / 2;
     const int text_w = natural_size.width;
     const int text_h = natural_size.height;
@@ -537,13 +698,30 @@ void CellRendererChannels::render_vfunc_thread(const Cairo::RefPtr<Cairo::Contex
     auto &discord = Abaddon::Get().GetDiscordClient();
     const auto id = m_property_id.get_value();
     const bool is_muted = discord.IsChannelMuted(id);
+    const bool unreads = Abaddon::Get().GetSettings().Unreads;
+    const int unread_state = unreads ? discord.GetUnreadStateForChannel(id) : -1;
 
+    const bool selected = (flags & Gtk::CELL_RENDERER_SELECTED) != 0;
+    auto glyph_colour = IconColour(widget, selected, unread_state > 0);
+    if (is_muted) glyph_colour.set_alpha(0.6);
+
+    cr->save();
+    cr->set_source_rgba(glyph_colour.get_red(), glyph_colour.get_green(), glyph_colour.get_blue(), glyph_colour.get_alpha());
+    StrokeGlyph(cr, background_area.get_x() + IconX,
+                background_area.get_y() + background_area.get_height() / 2.0 - GlyphBox / 2.0,
+                property_locked() ? Glyph::Lock : Glyph::Thread);
+    cr->restore();
+
+    auto color = widget.get_style_context()->get_color(Gtk::STATE_FLAG_NORMAL);
+    if (is_muted) color.set_alpha(0.6);
+
+    SetUnreadWeight(m_renderer_text, unread_state > 0);
+    m_renderer_text.property_foreground_rgba() = color;
     m_renderer_text.render(cr, widget, background_area, text_cell_area, flags);
+    m_renderer_text.property_foreground_set() = false;
 
     // unread
-    if (!Abaddon::Get().GetSettings().Unreads) return;
-
-    const auto unread_state = discord.GetUnreadStateForChannel(id);
+    if (!unreads) return;
     if (unread_state < 0) return;
 
     if (!is_muted) {
@@ -577,44 +755,62 @@ void CellRendererChannels::get_preferred_height_for_width_vfunc_voice_channel(Gt
     m_renderer_text.get_preferred_height_for_width(widget, width, minimum_height, natural_height);
 }
 
-void CellRendererChannels::render_vfunc_voice_channel(const Cairo::RefPtr<Cairo::Context> &cr, Gtk::Widget &widget, const Gdk::Rectangle &background_area, const Gdk::Rectangle &cell_area, Gtk::CellRendererState flags, const char *emoji) {
+void CellRendererChannels::render_vfunc_voice_channel(const Cairo::RefPtr<Cairo::Context> &cr, Gtk::Widget &widget, const Gdk::Rectangle &background_area, const Gdk::Rectangle &cell_area, Gtk::CellRendererState flags, bool is_stage) {
     // channel name text
     Gtk::Requisition minimum_size, natural_size;
     m_renderer_text.get_preferred_size(widget, minimum_size, natural_size);
 
-    const int text_x = background_area.get_x() + 35;
+    // Chevron, then glyph, then label: 7 + 12 = 19, glyph at 21, label at 36.
+    // The chevron used to sit at 24 with an emoji drawn at x=1 from a 14pt Pango
+    // layout in "sans" - a speaker that was three times the weight of the text
+    // beside it and painted white regardless of palette.
+    constexpr static double ChevronX = 7.0;
+    constexpr static double IconX = 21.0;
+    constexpr static double TextX = 36.0;
+
+    const int text_x = background_area.get_x() + TextX;
     const int text_y = background_area.get_y() + background_area.get_height() / 2 - natural_size.height / 2;
     const int text_w = natural_size.width;
     const int text_h = natural_size.height;
 
     Gdk::Rectangle text_cell_area(text_x, text_y, text_w, text_h);
+
+    auto &discord = Abaddon::Get().GetDiscordClient();
+    const auto id = m_property_id.get_value();
+    const bool is_muted = discord.IsChannelMuted(id);
+    const bool unreads = Abaddon::Get().GetSettings().Unreads;
+    const int unread_state = unreads ? discord.GetUnreadStateForChannel(id) : -1;
+
+    const bool selected = (flags & Gtk::CELL_RENDERER_SELECTED) != 0;
+    auto glyph_colour = IconColour(widget, selected, unread_state > 0);
+    if (is_muted) glyph_colour.set_alpha(0.6);
+
+    cr->save();
+    cr->set_source_rgba(glyph_colour.get_red(), glyph_colour.get_green(), glyph_colour.get_blue(), glyph_colour.get_alpha());
+    StrokeGlyph(cr, background_area.get_x() + IconX,
+                background_area.get_y() + background_area.get_height() / 2.0 - GlyphBox / 2.0,
+                is_stage ? Glyph::Tower : Glyph::Speaker);
+    cr->restore();
+
+    RenderExpander(ChevronX, cr, widget, background_area, property_expanded());
+
+    auto color = widget.get_style_context()->get_color(Gtk::STATE_FLAG_NORMAL);
+    if (is_muted) color.set_alpha(0.6);
+
+    SetUnreadWeight(m_renderer_text, unread_state > 0);
+    m_renderer_text.property_foreground_rgba() = color;
     m_renderer_text.render(cr, widget, background_area, text_cell_area, flags);
-
-    // speaker character
-    Pango::FontDescription font;
-    font.set_family("sans 14");
-
-    auto layout = widget.create_pango_layout(emoji);
-    layout->set_font_description(font);
-    layout->set_alignment(Pango::ALIGN_LEFT);
-    cr->set_source_rgba(1.0, 1.0, 1.0, 1.0);
-    int width, height;
-    layout->get_pixel_size(width, height);
-    cr->move_to(
-        background_area.get_x() + 1,
-        cell_area.get_y() + cell_area.get_height() / 2.0 - height / 2.0);
-    layout->show_in_cairo_context(cr);
-
-    RenderExpander(24, cr, widget, background_area, property_expanded());
+    m_renderer_text.property_foreground_set() = false;
 
     // unread
-    if (!Abaddon::Get().GetSettings().Unreads) return;
+    if (!unreads) return;
+    if (unread_state < 0) return;
 
-    const auto id = m_property_id.get_value();
-    const auto unread_state = Abaddon::Get().GetDiscordClient().GetUnreadStateForChannel(id);
+    if (!is_muted) {
+        AddUnreadIndicator(cr, widget, background_area);
+    }
 
     if (unread_state < 1) return;
-
     auto *paned = dynamic_cast<Gtk::Paned *>(widget.get_ancestor(Gtk::Paned::get_type()));
     if (paned != nullptr) {
         const auto edge = std::min(paned->get_position(), cell_area.get_width());

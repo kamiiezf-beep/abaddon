@@ -337,6 +337,7 @@ For example, memory_db would be set by adding `memory_db = true` under the line 
 | `animated_guild_hover_only`    | boolean | true    | only animate guild icons when the guild is being hovered over                                                              |
 | `owner_crown`                  | boolean | true    | show a crown next to the owner                                                                                             |
 | `unreads`                      | boolean | true    | show unread indicators and mention badges                                                                                  |
+| `hide_muted_channels`          | boolean | false   | hide channels the account has muted instead of drawing them dimmed                                                         |
 | `save_state`                   | boolean | true    | save the state of the gui (active channels, tabs, expanded channels)                                                       |
 | `alt_menu`                     | boolean | false   | keep the menu hidden unless revealed with alt key                                                                          |
 | `hide_to_tray`                 | boolean | false   | hide abaddon to the system tray on window close                                                                            |

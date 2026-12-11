@@ -80,6 +80,7 @@ protected:
         Gtk::TreeModelColumn<Glib::RefPtr<Gdk::PixbufAnimation>> m_icon_anim;
         Gtk::TreeModelColumn<int64_t> m_sort;
         Gtk::TreeModelColumn<bool> m_nsfw;
+        Gtk::TreeModelColumn<bool> m_locked;
         Gtk::TreeModelColumn<std::optional<Gdk::RGBA>> m_color; // for folders right now
         Gtk::TreeModelColumn<VoiceStateFlags> m_voice_flags;
         // Gtk::CellRenderer's property_is_expanded only works how i want it to if it has children

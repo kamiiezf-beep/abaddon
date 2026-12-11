@@ -35,6 +35,7 @@ public:
     Glib::PropertyProxy<Glib::RefPtr<Gdk::PixbufAnimation>> property_icon_animation();
     Glib::PropertyProxy<bool> property_expanded();
     Glib::PropertyProxy<bool> property_nsfw();
+    Glib::PropertyProxy<bool> property_locked();
     Glib::PropertyProxy<std::optional<Gdk::RGBA>> property_color();
     Glib::PropertyProxy<VoiceStateFlags> property_voice_state();
 
@@ -114,7 +115,7 @@ protected:
                                     const Gdk::Rectangle &background_area,
                                     const Gdk::Rectangle &cell_area,
                                     Gtk::CellRendererState flags,
-                                    const char *emoji);
+                                    bool is_stage);
 
     // voice participant
     void get_preferred_width_vfunc_voice_participant(Gtk::Widget &widget, int &minimum_width, int &natural_width) const;
@@ -162,6 +163,7 @@ private:
     Glib::Property<Glib::RefPtr<Gdk::PixbufAnimation>> m_property_pixbuf_animation; // guild
     Glib::Property<bool> m_property_expanded;                                       // category
     Glib::Property<bool> m_property_nsfw;                                           // channel
+    Glib::Property<bool> m_property_locked;                                         // channel
     Glib::Property<std::optional<Gdk::RGBA>> m_property_color;                      // folder
     Glib::Property<VoiceStateFlags> m_property_voice_state;
 

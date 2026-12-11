@@ -263,7 +263,13 @@ const hexOf = ([r, g, b]) => `#${[r, g, b].map((c) => c.toString(16).padStart(2,
 
 function sheetRules(text) {
   const rules = [];
-  for (const m of text.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+  // At-rules are consumed first. `@define-color name #hex;` has no braces, so
+  // left in place it would glue itself to the front of the next rule's selector
+  // and the first rule in every sheet would be skipped as "starts with @".
+  const body = text
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/^[ \t]*@[^;{}]*;/gm, "");
+  for (const m of body.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const selector = m[1].trim().replace(/\s+/g, " ");
     if (selector.startsWith("@")) continue;
     const declarations = m[2]
@@ -407,6 +413,63 @@ ok(
 ok("no focus indicator is a tinted wash", washedRings.length === 0, washedRings.slice(0, 8).join(", "));
 
 note(`${pairs.size} composite pairs in contrast.mjs, ${relations} label-on-wash relations measured across ${sheets.length} sheets`);
+
+/* ----- the names the renderer asks for ----- */
+
+// The channel list draws its marks in Cairo, so it cannot be styled by selector.
+// It asks the sheet for a colour by name (StyleContext::lookup_color) and paints
+// with whatever comes back. That means two things can fail silently: a name the
+// sheet never defines (lookup returns false and the caller falls back to a colour
+// the sheet did not choose), and a name the sheet defines that no code ever looks
+// up (a role printed into eight files for nothing).
+//
+// Both directions are checked against the source, not against a list here. The
+// names are read out of the C++ and out of the sheets, and the two sets have to
+// be the same set.
+const renderer = readFileSync(
+  join(themeDir, "..", "src", "components", "channellist", "cellrendererchannels.cpp"),
+  "utf8",
+);
+const asked = new Set([...renderer.matchAll(/LookupIconColour\(\w+, "(abaddon_\w+)"\)/g)].map((m) => m[1]));
+const askedForPip = new Set([...renderer.matchAll(/lookup_color\(\w+, "(abaddon_\w+)"/g)].map((m) => m[1]));
+for (const name of askedForPip) asked.add(name);
+ok("the renderer asks the sheet for at least one colour by name", asked.size > 0, [...asked].join(", "));
+
+const definedPerSheet = new Map();
+for (const name of sheets) {
+  const text = readFileSync(join(themeDir, `${name}.css`), "utf8");
+  const defined = new Map(
+    [...text.matchAll(/@define-color\s+(abaddon_\w+)\s+(#[0-9a-fA-F]{3,6})\s*;/g)].map((m) => [
+      m[1],
+      m[2].toLowerCase(),
+    ]),
+  );
+  definedPerSheet.set(name, defined);
+
+  const palette = palettes.get(name);
+  const roleOf = new Set(palette ? [...palette.values()].map((hex) => hex.toLowerCase()) : []);
+
+  const missing = [...asked].filter((name) => !defined.has(name));
+  if (missing.length) {
+    strayLabels.push(`${name}.css: the renderer asks for ${missing.join(", ")} and the sheet does not define it`);
+  }
+  const stray = [...defined].filter(([, hex]) => !roleOf.has(hex));
+  if (stray.length) {
+    strayLabels.push(`${name}.css: ${stray.map(([n, hex]) => `${n} is ${hex}`).join(", ")}, which is no role`);
+  }
+  const unasked = [...defined.keys()].filter((name) => !asked.has(name));
+  if (unasked.length) {
+    strayLabels.push(`${name}.css: ${unasked.join(", ")} is defined and nothing looks it up`);
+  }
+}
+ok(
+  "every colour name the renderer asks for is defined in every sheet, names a palette role, and is asked for",
+  ![...definedPerSheet.values()].some((defined) => [...defined.keys()].some((n) => !asked.has(n))) &&
+    sheets.every((name) => [...asked].every((want) => definedPerSheet.get(name).has(want))) &&
+    strayLabels.length === 0,
+  [...new Set(strayLabels)].slice(0, 6).join("\n       "),
+);
+note(`${asked.size} renderer colour names defined in ${sheets.length} sheets`);
 
 /* ----- a duration always arrives with its curve ----- */
 

@@ -156,6 +156,7 @@ void SettingsManager::DefineSettings() {
     AddSetting("gui", "save_state", true, &Settings::SaveState);
     AddSetting("gui", "stock_emojis", false, &Settings::ShowStockEmojis);
     AddSetting("gui", "unreads", true, &Settings::Unreads);
+    AddSetting("gui", "hide_muted_channels", false, &Settings::HideMutedChannels);
     AddSetting("gui", "alt_menu", false, &Settings::AltMenu);
     AddSetting("gui", "hide_to_tray", false, &Settings::HideToTray);
     AddSetting("gui", "show_deleted_indicator", true, &Settings::ShowDeletedIndicator);

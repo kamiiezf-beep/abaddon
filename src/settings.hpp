@@ -40,6 +40,10 @@ public:
         bool SaveState;
         bool ShowStockEmojis;
         bool Unreads;
+        // A muted channel is drawn dimmed, because muting is a statement about
+        // attention and not about existence. A reader who has finished deciding
+        // that can say so here and have the row leave the list instead.
+        bool HideMutedChannels;
         bool AltMenu;
         bool HideToTray;
         bool ShowDeletedIndicator;

@@ -11,6 +11,25 @@
  * time, not trusted from this comment.
  */
 
+/* ---- colours the C++ renderer asks for by name ----
+ *
+ * The channel list draws its icons, its chevron and its unread pill in Cairo,
+ * not in CSS, so the sheet cannot colour them with a selector. What it can do is
+ * publish the roles under names, and Gtk::StyleContext::lookup_color resolves
+ * them at paint time - which means a redrawn mark takes the same palette as the
+ * text beside it and moves when the palette moves.
+ *
+ * These are the only places a role is repeated below. Each one is the role the
+ * surrounding row already uses, so an icon can never be a colour the row it sits
+ * in is not: a glyph is muted like an idle channel, an unread glyph and an unread
+ * pill are the accent that marks unread everywhere else, and a selected glyph is
+ * the same champagne the selected label is painted.
+ */
+@define-color abaddon_glyph #8b94a7;
+@define-color abaddon_glyph_unread #e7eaf0;
+@define-color abaddon_glyph_selected #a78bfa;
+@define-color abaddon_unread #8e72ff;
+
 /* ---- base surfaces ---- */
 
 .app-window {

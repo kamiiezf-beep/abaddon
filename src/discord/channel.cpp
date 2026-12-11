@@ -66,6 +66,10 @@ bool ChannelData::NSFW() const {
     return IsNSFW.has_value() && *IsNSFW;
 }
 
+bool ChannelData::Locked() const {
+    return ThreadMetadata.has_value() && ThreadMetadata->IsLocked.value_or(false);
+}
+
 bool ChannelData::IsDM() const noexcept {
     return Type == ChannelType::DM ||
            Type == ChannelType::GROUP_DM;
