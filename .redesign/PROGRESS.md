@@ -608,3 +608,70 @@ it byte for byte.
 
 - Whether GTK3 paints a `box-shadow` annulus outside the widget allocation.
 - Off on screen, and the 60-second idle CPU number. Both need the live client.
+
+### 2026-12-10 - Step 3 done: navigation
+
+At `9a0e968`. Plan row 3, gate: every channel type renders with one icon family;
+unread survives animations-off. The first half is now true by construction - one
+function, one pen, five glyphs - and the second is true by construction too: the
+weight and the pill are paint, not transition.
+
+**What was actually wrong.** The list carried three icon families at once. A text
+channel typed a `#` into its own label, a thread typed `- `, and a voice channel
+and a stage each drew a different emoji from a 14pt Pango layout in "sans". Four
+types, four sources: the hash took its size from the text renderer, the dash its
+baseline, the speaker was an emoji at an optical size nothing else shared painted
+solid white. One column that read as three lists stacked.
+
+**One family.** `Glyph::Hash / Lock / Speaker / Tower / Thread`, a 12x12 box at
+one weight, round caps and joins, `CairoUtil::PathRoundedRect` where a shape is
+rounded. `ChannelData::Locked()` reads `ThreadMetadata::IsLocked` - the parser was
+already logging that field and nothing consumed it - so a locked private thread
+shows a lock.
+
+**One chevron.** It drew two different polylines for its two states, so "the same
+chevron, rotated" was a claim the code could not keep true. One path, a quarter
+turn.
+
+**Unread.** The pill is a rounded bar inset 1.5/2.0 so it reads as a mark on the
+row rather than a border of it; the label goes to `Pango::WEIGHT_BOLD`.
+
+**Colour from the sheet.** The list is Cairo, so no selector reaches it. Eight
+sheets now carry `@define-color abaddon_glyph / abaddon_glyph_unread /
+abaddon_glyph_selected / abaddon_unread`, each one a role the row already uses,
+and `StyleContext::lookup_color` resolves them at paint time. Settings still win
+when set.
+
+**The gate for that, both directions.** `tokens.test.mjs` reads the names out of
+`cellrendererchannels.cpp` and out of all eight sheets and requires the sets to be
+the same: a name the sheet forgets makes `lookup_color` return false and the
+renderer falls back to a colour the sheet did not choose; a name nobody looks up
+is a role printed into eight files for nothing. 51 checks.
+
+`@define-color` has no braces, so left in place it glued itself to the front of
+the next rule's selector and the first rule in every sheet was skipped as
+"starts with @". At-rules are stripped before the walk now.
+
+**[gui] hide_muted_channels**, default false. Dimmed stays the default because
+muting is a statement about attention, not existence; this lets the row leave the
+list. The filter it lives in only ever ran in classic mode, so the switch would
+have done nothing in the default layout - it runs for both now. Categories,
+guilds and DM headers are left alone.
+
+**Grid:** channel glyph 6 / label 21, thread 21 / 36, voice chevron 7 / glyph 21 /
+label 36. The voice chevron moved off 24 and the emoji off x=1.
+
+### Evidence
+
+- `node themes/tests/tokens.test.mjs` -> 51 checks, 0 failures, 4 names x 8 sheets.
+- `node .redesign/tools/contrast.mjs` -> 8 themes, 416 pairs, 0 failed.
+- `tests/run-all.ps1` -> 14 green. `packaging.test.mjs` already ties every
+  `AddSetting` to a README row, so the new key is covered by an existing suite.
+- Regeneration byte-identical.
+- `ninja -C build-standalone` links clean.
+
+### Still unverified
+
+- What any of it looks like. Every mark above is Cairo and needs the live client.
+  The running instance holds the single-instance claim and the exe.
+- The 60-second idle CPU number, and Off on screen. Same reason.
