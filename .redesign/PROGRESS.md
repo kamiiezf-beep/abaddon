@@ -675,3 +675,86 @@ label 36. The voice chevron moved off 24 and the emoji off x=1.
 - What any of it looks like. Every mark above is Cairo and needs the live client.
   The running instance holds the single-instance claim and the exe.
 - The 60-second idle CPU number, and Off on screen. Same reason.
+
+### 2026-12-10 - Step 3.5, the three list states
+
+Committed at `882c40a`. Evidence in `.redesign/evidence/states-882c40a/`, nine
+PNGs, one per list per state, produced by `.redesign/capture-states.ps1` against
+that commit's binary.
+
+**The gap this closes.** Three lists - channels, members, messages - could each be
+empty, waiting, or refused, and only the message column said so out loud. The
+channel list was a bare rectangle and the member pane was a scrolled window that
+looked identical whether a channel had no members or the guild had not loaded.
+`REQ-STATES-1` was the finding; `REQ-STATES-2` was that nothing had ever been
+seen.
+
+**One widget, one vocabulary.** `src/components/panestate.{hpp,cpp}`. The kind is a
+style class rather than a parameter to a drawing call, so the sheet decides what
+each state looks like and the widget decides nothing about colour.
+`ApplyPaneStateClass` is the only place the three names are spelled, and the chat
+column wears them through it - it keeps its own placeholder widget because it has
+an action and a lead variant, but it no longer keeps a second copy of the string
+literals, which is what `theme.test.mjs` reads. Both lists are `Gtk::Stack`s with
+a state child now; `ChannelListTree::IsEmpty()` is the trigger; `MainWindow` feeds
+all three panes from the same three facts it already had.
+
+**What the capture turned up, and it is the reason the section exists.**
+
+Two of these were shipped defects that every instrument in the repo was green
+over:
+
+| what | how it hid |
+|---|---|
+| `line-height` in the base layer | GTK3 has no such property. One refused declaration rejects the whole sheet; the strict reload keeps the last clean one, and on a cold launch there is none, so the window is drawn by the GTK theme alone. Every capture up to this point was a photograph of the wrong thing. |
+| `font-feature-settings: "tnum" 1` | the trailing integer is junk to the parser, same consequence. Hidden behind the first one because the loader reported only the first error. |
+| `MigrateMotionPreference` before `has_group` | `GKeyFile` throws instead of answering "no", the throw reached `terminate()` before a window, and every fixture in `check-settings.ps1` had a `[gui]` group - the instrument was green over a startup crash. |
+| `show_all` un-hiding the action button | a state with no action drew a small blank accent pill under its sentence. `no_show_all` on the hint and the action; visibility is now a decision, not a default. |
+
+The reload now logs **every** parse error instead of the first, because the sheet
+is all-or-nothing and one error per launch is a fix loop measured in launches. The
+21 property names in `tokens.test.mjs`'s `NOT_GTK3` were **measured** against the
+parser, not guessed: a sheet declaring all of them plus four controls was loaded
+and the log named exactly the 21. `letter-spacing`, `box-shadow` and
+`font-feature-settings` are valid in GTK3 3.24 and are not on it.
+
+**The capture is an instrument, not a screenshot script.** It fails when a state
+opens no window, when the window in front is a dialog rather than the page, when
+the frame is blank, when the frame was drawn without the theme's own sheet (it
+reads the parse log), when a file is missing, and when two states of one list are
+byte-identical. 47 checks. `--state=<list>:<kind>` exists only with `--stylebook`
+and exits 2 without it.
+
+**Stylebook.** The page gained a three-column state grid and the probe flag; the
+probe carries its own single-instance mutex so it opens while the client runs, and
+does not raise the client the way an unclaimed second copy would. Startup
+dialogs - settings, emoji, cache, audio - are skipped in stylebook mode: a modal
+in front of the page is what the capture would photograph.
+
+### Evidence
+
+- `pwsh .redesign/capture-states.ps1` -> 47 checks, 0 failures, nine PNGs, all
+  PrintWindow, 274x251, 74-119 distinct colours each.
+- `node themes/tests/tokens.test.mjs` -> 52 checks, 0 failures, 21 measured
+  property names x 9 sheets.
+- `node tests/packaging.test.mjs` -> 196 checks, 0 failures.
+- `tests/run-all.ps1` -> 15 suites green, 16 with the states suite.
+- `node .redesign/tools/contrast.mjs` -> 8 themes, 416 pairs, 0 failed.
+- `.redesign/check-settings.ps1` -> 37 checks, 0 failures.
+- `ninja -C build-standalone` links clean. Sheet regeneration at 230 rules.
+
+### By eye
+
+The nine read as designed. Empty is quiet, loading is muted, error is `dnd` with
+one action, and the chart placeholder's sentence wraps in a cell instead of
+running off both edges. The pane title is `type.strong` now: at `type.small` it
+was the same size as its own hint, and a headline that is the same size as the
+sentence under it is not a headline.
+
+### Still unverified
+
+- The 60-second idle CPU number, and Off on screen with `motion=0/1/2`. Both need
+  the machine quiet.
+- Whether GTK3 paints a `box-shadow` annulus outside the widget allocation.
+- The states inside the live client, in their real panes: the capture photographs
+  the widget tree at cell size, not the client's layout.
